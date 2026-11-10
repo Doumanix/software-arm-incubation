@@ -8,7 +8,7 @@
  *                          RAM    0x100000d4 / 8 KB - 0xd4 (bus updater copies 0xd4 bytes)
  *
  * Start-up code: src/startup_lpc11xx.cpp (symbols __data_load__, __data_start__, __bss_start__ ...),
- * heap and abort(): src/libc_stubs.cpp (no NXP run-time library)
+ * heap (up to __StackLimit) and abort(): src/libc_stubs.cpp (no NXP run-time library)
  *
  * Copyright (c) 2026 Doumanix <doumanix@gmx.de>
  *
@@ -168,9 +168,17 @@ SECTIONS
        PROVIDE(__end_noinit_RamLoc8 = .) ;
     } > RamLoc8 AT> RamLoc8
 
-    /* Heap from here up to the stack (_sbrk), stack from the top of RAM downwards */
+    /* Heap from here up to the stack reserve (_sbrk), stack from the top of RAM downwards */
     __HeapBase = .;
     __StackTop = __top_RamLoc8;
+
+    /* Stack reserve, _sbrk() keeps the heap below __StackLimit.
+     * 2 KB: estimated stack use (call graph, two interrupt levels) about 0.5 KB Release, 1 KB Debug;
+     * the rest covers indirect calls. The heap (about 1 KB, allocated by the constructors) keeps >= 5 KB.
+     */
+    __StackSize = 0x800;
+    __StackLimit = __StackTop - __StackSize;
+    ASSERT(__HeapBase <= __StackLimit, "Static RAM (.data, .bss, .noinit) reaches the stack reserve")
 
     /* Checksum of the vectors 0..6 for the LPC boot ROM, stored in vector 7 by the start-up code */
     __valid_user_code_checksum = 0 - (__StackTop
