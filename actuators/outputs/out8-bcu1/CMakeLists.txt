@@ -42,6 +42,11 @@ endif()
 if(NOT EXISTS "${SBLPC_DIR}")
     message(FATAL_ERROR "CMSIS_CORE_LPC11xx project not found. Check setting of SBLPC_DIR (${SBLPC_DIR})")
 endif()
+# Build check of the code read protection word at 0x2FC, the same script as for the bootloader of the sblib
+set(OUT8_CHECK_CRP_SCRIPT "${_sblib_repo}/firmware_updater/bootloader/check_crp_word.cmake")
+if(NOT EXISTS "${OUT8_CHECK_CRP_SCRIPT}")
+    message(FATAL_ERROR "CRP check script not found (${OUT8_CHECK_CRP_SCRIPT}). Check setting of SB_PATH_TO_SBLIB_REPO")
+endif()
 if(NOT EXISTS "${SB_COMMON_DIR}/bus_voltage")
     message(FATAL_ERROR "common directory not found. Check setting of SB_COMMON_DIR (${SB_COMMON_DIR})")
 endif()
@@ -140,6 +145,12 @@ function(out8_add_firmware name flashStart)
         VERBATIM
     )
     if(flashStart STREQUAL "")
+        # Standalone images start at 0x0: stop if the word at 0x2FC is a code read protection value
+        # (Release and Debug, both are flashed from 0x0)
+        add_custom_command(TARGET ${target} POST_BUILD
+            COMMAND ${CMAKE_COMMAND} -DIMAGE=${_base}.bin -P ${OUT8_CHECK_CRP_SCRIPT}
+            VERBATIM
+        )
         set(OUT8_STANDALONE_TARGETS ${OUT8_STANDALONE_TARGETS} ${target} PARENT_SCOPE)
     else()
         # As in MCUXpresso, bootloader variants are Release only: Debug images do not fit
