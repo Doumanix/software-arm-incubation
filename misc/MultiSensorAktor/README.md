@@ -81,6 +81,11 @@ Output `.axf`, `.hex`, `.bin`, `.map` in `cmake-build/<preset>/<config>/`, creat
 `software-arm-lib/lpc11xx/lpc11xx_firmware.cmake` (own start-up code and linker script,
 CRP check at 0x2FC for images from 0x0).
 
+## Unit tests
+
+`test/` builds the unit tests on the host (x64) against the CPU emulation and Catch of the sblib repository,
+see `test/README.md`.
+
 ## Configuration memory
 
 ETS writes two ranges: the user EEPROM of mask 0701 (0x3F00-0x4AFF, 3072 bytes: tables, load states, the
