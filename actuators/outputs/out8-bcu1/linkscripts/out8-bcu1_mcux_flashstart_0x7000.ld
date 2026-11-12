@@ -13,6 +13,10 @@
  *
  * Copyright (c) 2026 Doumanix <doumanix@gmx.de>
  *
+ * Copyright 2008-2013 Code Red Technologies Ltd,
+ * Copyright 2013-2026 NXP
+ * SPDX-License-Identifier: BSD-3-Clause
+ *
  * Variant: out8-bcu1_mcux_flashstart_0x7000
  */
 

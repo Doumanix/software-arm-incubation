@@ -7,6 +7,10 @@
  *   - "Flashstart 0xWXYZ":  flash  0xWXYZ / 60 KB - 0xWXYZ,
  *                          RAM    0x100000d4 / 8 KB - 0xd4 (bus updater copies 0xd4 bytes)
  *
+ * Copyright 2008-2013 Code Red Technologies Ltd,
+ * Copyright 2013-2026 NXP
+ * SPDX-License-Identifier: BSD-3-Clause
+ *
  * Variant: @IN4_LD_VARIANT@
  */
 
