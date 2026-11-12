@@ -27,6 +27,7 @@ else()
 endif()
 set(SBLPC_DIR "${_sblib_repo}/vendor/CMSIS_CORE_LPC11xx" CACHE PATH "Path to the 'CMSIS_CORE_LPC11xx' directory")
 set(SBLIB_PATH "${_sblib_repo}/sblib" CACHE PATH "Path to the sblib")
+set(SB_COMMON_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../../common" CACHE PATH "Path to the incubation 'common' directory")
 
 # Toolchain file is set in CMakePresets.json or on command line
 if(CMAKE_CROSSCOMPILING AND NOT DEFINED CMAKE_TOOLCHAIN_FILE)
@@ -41,6 +42,9 @@ endif()
 if(NOT EXISTS "${SBLPC_DIR}")
     message(FATAL_ERROR "CMSIS_CORE_LPC11xx project not found. Check setting of SBLPC_DIR (${SBLPC_DIR})")
 endif()
+if(NOT EXISTS "${SB_COMMON_DIR}/lpc11xx")
+    message(FATAL_ERROR "common directory not found. Check setting of SB_COMMON_DIR (${SB_COMMON_DIR})")
+endif()
 if(NOT CMAKE_CROSSCOMPILING)
     message(FATAL_ERROR "Unknown architecture. Only cross-compiling for ARM is supported.")
 endif()
@@ -53,22 +57,16 @@ set(IN4_FLASH_END "0xF000" CACHE STRING "End of the flash area usable for code (
 set(IN4_SW_VERSION "${PROJECT_VERSION}" CACHE STRING "Software version used in the artifact names (keep in sync with APP_VERSION in app_main.cpp)")
 
 include(in4-bcu2.cmake)
+# Own start-up code and linker script, MCUXpresso uses src/cr_startup_lpc11xx.cpp instead
+include(${SB_COMMON_DIR}/lpc11xx/lpc11xx_firmware.cmake)
 
 # Firmware as the Debug and Release configurations of the MCUXpresso project
 set(target "${PROJECT_NAME}")
-set(IN4_LD_VARIANT "${target}")
-set(IN4_FLASH_ORIGIN "0x0")
-set(IN4_FLASH_LENGTH "${IN4_FLASH_END}")
-set(IN4_RAM_ORIGIN "0x10000000")
-set(IN4_RAM_LENGTH "0x2000")
-set(linkerScript "${CMAKE_CURRENT_BINARY_DIR}/linkscripts/${target}.ld")
-configure_file("${CMAKE_CURRENT_SOURCE_DIR}/linkscripts/in4-bcu2.ld.in" "${linkerScript}" @ONLY)
 
 add_executable(${target} ${IN4_BCU2_SRC})
 set_target_properties(${target} PROPERTIES
     OUTPUT_NAME "${target}_v${IN4_SW_VERSION}"
     SUFFIX ".axf"
-    LINK_DEPENDS "${linkerScript}"
 )
 target_include_directories(${target} PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/src
@@ -89,20 +87,6 @@ target_compile_options(${target} PRIVATE
     $<$<NOT:$<CONFIG:Debug>>:-Os>
 )
 target_link_libraries(${target} PRIVATE CMSIS_CORE_LPC11xx_arm sblib_arm)
-target_link_options(${target} PRIVATE
-    # Keep the handlers global with LTO, otherwise DEFINED() in the linker script is false and
-    # __valid_user_code_checksum (LPC boot ROM "valid user code" check) is calculated wrong.
-    -Wl,--undefined=NMI_Handler
-    -Wl,--undefined=HardFault_Handler
-    -T "${linkerScript}"
-    -Xlinker -Map=$<TARGET_FILE_DIR:${target}>/${target}_v${IN4_SW_VERSION}.map
-)
-
-set(_base "$<TARGET_FILE_DIR:${target}>/${target}_v${IN4_SW_VERSION}")
-add_custom_command(TARGET ${target} POST_BUILD
-    COMMAND ${CMAKE_SIZE} $<TARGET_FILE:${target}>
-    COMMAND ${CMAKE_OBJCOPY} -O ihex $<TARGET_FILE:${target}> ${_base}.hex
-    COMMAND ${CMAKE_OBJCOPY} -O binary $<TARGET_FILE:${target}> ${_base}.bin
-    VERBATIM
-)
+# Linker script, .map, .hex, .bin and CRP check
+sb_lpc11xx_firmware(${target} ${IN4_FLASH_END})
 add_custom_target(${PROJECT_NAME}_all DEPENDS ${target})
