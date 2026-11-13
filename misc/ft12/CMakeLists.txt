@@ -13,6 +13,7 @@ set(SB_PATH_TO_SBLIB_REPO "../../../software-arm-lib" CACHE PATH "Path to the sb
 
 set(SBLPC_DIR ${CMAKE_CURRENT_SOURCE_DIR}/${SB_PATH_TO_SBLIB_REPO}/vendor/CMSIS_CORE_LPC11xx CACHE PATH "Path to the 'CMSIS_CORE_LPC11xx' directory")
 set(SBLIB_PATH "${CMAKE_SOURCE_DIR}/${SB_PATH_TO_SBLIB_REPO}/sblib" CACHE PATH "Path to the sblib")
+set(SB_COMMON_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../common" CACHE PATH "Path to the incubation 'common' directory")
 
 # Toolchain file is set in CMakePresets.json or on command line
 if(CMAKE_CROSSCOMPILING AND NOT DEFINED CMAKE_TOOLCHAIN_FILE)
@@ -30,6 +31,9 @@ if (NOT EXISTS "${SBLIB_PATH}")
 endif()
 if (NOT EXISTS "${SBLPC_DIR}")
     message(FATAL_ERROR "CMSIS_CORE_LPC11xx project not found. Check setting of SBLPC_DIR (${SBLPC_DIR})")
+endif()
+if (NOT EXISTS "${SB_COMMON_DIR}/lpc11xx")
+    message(FATAL_ERROR "common directory not found. Check setting of SB_COMMON_DIR (${SB_COMMON_DIR})")
 endif()
 
 
@@ -55,6 +59,8 @@ add_compile_options(
 )
 
 include(ft12.cmake)
+# Own start-up code and linker script, MCUXpresso uses src/cr_startup_lpc11xx.cpp instead
+include(${SB_COMMON_DIR}/lpc11xx/lpc11xx_firmware.cmake)
 
 # definitions for all targets and builds
 add_compile_definitions(
@@ -82,15 +88,9 @@ if(CMAKE_CROSSCOMPILING)
         $<$<CONFIG:Release>: -Os>
     )
 
-    target_link_options(${TARGET_ARM} PRIVATE -T ${CMAKE_CURRENT_SOURCE_DIR}/linkscripts/ft12_Debug_combined.ld)
-    target_link_options(${TARGET_ARM} PRIVATE -Xlinker -Map=$<TARGET_FILE_DIR:${TARGET_ARM}>/${TARGET_ARM}.map)
+    # Linker script, .map, .hex, .bin and CRP check (flash 0x0..0xF000, last 4 KB sector = UserEeprom)
+    sb_lpc11xx_firmware(${TARGET_ARM} 0xF000)
 
-    add_custom_command(TARGET ${TARGET_ARM} POST_BUILD
-        COMMAND ${CMAKE_OBJCOPY} -O ihex $<TARGET_FILE:${TARGET_ARM}> $<TARGET_FILE_DIR:${TARGET_ARM}>/${TARGET_ARM}.hex
-    )
-    add_custom_command(TARGET ${TARGET_ARM} POST_BUILD
-        COMMAND ${CMAKE_OBJCOPY} -O binary $<TARGET_FILE:${TARGET_ARM}> $<TARGET_FILE_DIR:${TARGET_ARM}>/${TARGET_ARM}.bin
-    )
     # Create a second copy of the binary with the name expected by the BootloaderUpdater (bootloader.bin)
     add_custom_command(TARGET ${TARGET_ARM} POST_BUILD
         COMMAND ${CMAKE_OBJCOPY} -O binary $<TARGET_FILE:${TARGET_ARM}> $<TARGET_FILE_DIR:${TARGET_ARM}>/bootloader.bin

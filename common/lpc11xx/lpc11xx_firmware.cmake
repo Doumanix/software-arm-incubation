@@ -1,0 +1,63 @@
+# Own start-up code, C library hooks and linker script for the LPC1115 apps built with CMake
+# (no NXP start-up code, no NXP run-time library).
+#
+# Only CMake uses this directory. The MCUXpresso projects of these apps compile their own src/
+# with cr_startup_lpc11xx.cpp; this directory is not part of any MCUXpresso project.
+#
+# Usage in the CMakeLists.txt of an app, after add_executable(<target> ...) without cr_startup_lpc11xx.cpp
+# and cr_cpp_config.cpp:
+#   include(${SB_COMMON_DIR}/lpc11xx/lpc11xx_firmware.cmake)
+#   sb_lpc11xx_firmware(<target> <flashEnd>)
+#
+# Requires SBLIB_PATH (sblib directory of the sblib repository) for the CRP check script.
+
+set(SB_LPC11XX_DIR "${CMAKE_CURRENT_LIST_DIR}")
+
+# Adds the start-up code to a firmware target that starts at flash address 0x0 and links it with its own linker script.
+#   target:   executable target
+#   flashEnd: end of the flash area usable for code (start of the UserEeprom sector), e.g. 0xF000
+# Writes <name>.map, <name>.hex and <name>.bin next to the executable (<name> = OUTPUT_NAME or target name)
+# and stops the build if the word at 0x2FC is a code read protection value.
+function(sb_lpc11xx_firmware target flashEnd)
+    set(_crpScript "${SBLIB_PATH}/../firmware_updater/bootloader/check_crp_word.cmake")
+    if(NOT EXISTS "${_crpScript}")
+        message(FATAL_ERROR "CRP check script not found (${_crpScript}). Check setting of SBLIB_PATH")
+    endif()
+
+    get_target_property(_name ${target} OUTPUT_NAME)
+    if(NOT _name)
+        set(_name "${target}")
+    endif()
+
+    set(SB_LPC11XX_LD_TARGET "${target}")
+    set(SB_LPC11XX_FLASH_ORIGIN "0x0")
+    set(SB_LPC11XX_FLASH_LENGTH "${flashEnd}")
+    set(SB_LPC11XX_RAM_ORIGIN "0x10000000")
+    set(SB_LPC11XX_RAM_LENGTH "0x2000")
+    set(_linkerScript "${CMAKE_CURRENT_BINARY_DIR}/linkscripts/${target}.ld")
+    configure_file("${SB_LPC11XX_DIR}/lpc11xx_app.ld.in" "${_linkerScript}" @ONLY)
+
+    target_sources(${target} PRIVATE
+        ${SB_LPC11XX_DIR}/libc_stubs.cpp
+        ${SB_LPC11XX_DIR}/startup_lpc11xx.cpp
+    )
+    set_target_properties(${target} PROPERTIES LINK_DEPENDS "${_linkerScript}")
+    target_link_options(${target} PRIVATE
+        # Keep the handlers global with LTO, otherwise DEFINED() in the linker script is false and
+        # __valid_user_code_checksum (LPC boot ROM "valid user code" check) is calculated wrong.
+        -Wl,--undefined=NMI_Handler
+        -Wl,--undefined=HardFault_Handler
+        -T "${_linkerScript}"
+        -Xlinker -Map=$<TARGET_FILE_DIR:${target}>/${_name}.map
+    )
+
+    set(_base "$<TARGET_FILE_DIR:${target}>/${_name}")
+    add_custom_command(TARGET ${target} POST_BUILD
+        COMMAND ${CMAKE_SIZE} $<TARGET_FILE:${target}>
+        COMMAND ${CMAKE_OBJCOPY} -O ihex $<TARGET_FILE:${target}> ${_base}.hex
+        COMMAND ${CMAKE_OBJCOPY} -O binary $<TARGET_FILE:${target}> ${_base}.bin
+        # The image starts at 0x0: stop if the word at 0x2FC is a code read protection value
+        COMMAND ${CMAKE_COMMAND} -DIMAGE=${_base}.bin -P ${_crpScript}
+        VERBATIM
+    )
+endfunction()
