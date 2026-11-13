@@ -43,8 +43,9 @@ endif()
 
 add_subdirectory(${SBLIB_PATH} sblib_arm)
 add_subdirectory(${SBLPC_DIR} CMSIS_CORE_LPC11xx_arm)
-# As in MCUXpresso, where the Debug configurations link the Release build of sblib: with sblib -O0 the
-# Debug images do not fit into the flash. sblib is optimized for size in Debug too (DEBUG stays defined).
+# Only the optimization follows MCUXpresso, where the Debug configurations link the Release build of sblib: with sblib -O0
+# the Debug images do not fit into the flash, so sblib is built with -Os in Debug too. Unlike the Release sblib linked
+# by the IDE, DEBUG stays defined here.
 target_compile_options(sblib_arm PRIVATE $<$<CONFIG:Debug>:-Os>)
 
 # The last flash sector (4 KB) holds the sblib UserEeprom, as configured in the MCUXpresso project (MFlash64 = 0xF000)
@@ -74,8 +75,9 @@ set(APP_SRC
     src/shutter.h
 )
 
-# Firmware as the standalone configurations of the MCUXpresso project (build variables channel_count, bus_fail, hand_actuation),
-# each Debug and Release. Format: "<name>|<define>,<define>,..."
+# Firmware variants of the standalone configurations of the MCUXpresso project (build variables channel_count, bus_fail,
+# hand_actuation). CMake builds every variant as Debug and Release. The IDE has Debug only for 4ch_bf_ha and 8ch_bf, and
+# only Release for 4ch_ha, so Debug 4ch_ha is an addition to the IDE. Format: "<name>|<define>,<define>,..."
 set(APP_VARIANTS
     "4ch_bf_ha|CHANNEL_COUNT=4,BUSFAIL,HAND_ACTUATION"
     "4ch_ha|CHANNEL_COUNT=4,HAND_ACTUATION"
