@@ -5,7 +5,7 @@
  */
 
 #include <sblib/eib/bcu_base.h>
-#include <sblib/i2c.h>
+#include <sblib/i2c_master.h>
 #include <sblib/digital_pin.h>
 
 #include <PCA9555DItem.h>
@@ -86,15 +86,24 @@ PCA9555DItem::PCA9555DItem(uint8_t firstComIndex, PCA9555DConfig *config, Generi
 
 void PCA9555DItem::initPCA()
 {
-	uint8_t bytesTransferred = 0;
+	bool allOk = true;
  	unsigned char tempBytes1[] = { 0x02, (uint8_t)(outFlag), (uint8_t)(outFlag >> 8) };
-	bytesTransferred += Chip_I2C_MasterSend(I2C0, 0x20 | config->Address, tempBytes1 , 3);
+	if (i2cMaster.writeWithRetry(0x20 | config->Address, tempBytes1, 3) != I2cMasterResult::Ok)
+	{
+		allOk = false;
+	}
 	unsigned char tempBytes2[] = { 0x04, 0X00, 0x00 };
-	bytesTransferred += Chip_I2C_MasterSend(I2C0, 0x20 | config->Address, tempBytes2 , 3);
+	if (i2cMaster.writeWithRetry(0x20 | config->Address, tempBytes2, 3) != I2cMasterResult::Ok)
+	{
+		allOk = false;
+	}
 	unsigned char tempBytes3[] = { 0x06, (uint8_t)inOutConfig, (uint8_t)(inOutConfig >> 8) };
-	bytesTransferred += Chip_I2C_MasterSend(I2C0, 0x20 | config->Address, tempBytes3, 3);
+	if (i2cMaster.writeWithRetry(0x20 | config->Address, tempBytes3, 3) != I2cMasterResult::Ok)
+	{
+		allOk = false;
+	}
 
-	if (bytesTransferred != 9)
+	if (!allOk)
 	{
 		configured = false;
 	}
@@ -121,7 +130,7 @@ void PCA9555DItem::Loop(uint32_t now, int updatedObjectNo)
 		outFlag = newState;
 		uint16_t output = outFlag;
 		unsigned char tempBytes1[] = { 0x02, (uint8_t)(output), (uint8_t)(output >> 8) };
-		Chip_I2C_MasterSend(I2C0, 0x20 + config->Address, tempBytes1 , 3);
+		i2cMaster.writeWithRetry(0x20 + config->Address, tempBytes1, 3);
 	}
 
 	if (config->IntPin == 99 || (config->IntPin >= 0 && config->IntPin <=32 && !digitalRead(ARMPinItem::PortPins[config->IntPin])))
@@ -132,7 +141,8 @@ void PCA9555DItem::Loop(uint32_t now, int updatedObjectNo)
 	if (forceCheckTill > now)
 	{
 		uint16_t inputStatus = 0;
-		if (Chip_I2C_MasterCmdRead(I2C0, 0x20 | config->Address, 0, (uint8_t*)&inputStatus, 2) != 2)
+		const uint8_t inputCommand = 0x00;
+		if (i2cMaster.writeReadWithRetry(0x20 | config->Address, &inputCommand, 1, (uint8_t*)&inputStatus, 2) != I2cMasterResult::Ok)
 		{
 			return;
 		}
