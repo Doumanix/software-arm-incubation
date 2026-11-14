@@ -1,8 +1,10 @@
 # Own start-up code, C library hooks and linker script for the LPC1115 apps built with CMake
 # (no NXP start-up code, no NXP run-time library).
 #
-# Only CMake uses this directory. The MCUXpresso projects of these apps compile their own src/
-# with cr_startup_lpc11xx.cpp; this directory is not part of any MCUXpresso project.
+# CMake uses this file and lpc11xx_app.ld.in. MCUXpresso projects that are switched to the own start-up code
+# (e.g. misc/MultiSensorAktor, sensors/binary-inputs/in16-bim112) link this directory as src/lpc11xx and include
+# lpc11xx_app_sections.ld from their linkscripts/<project>_mcux_<layout>.ld; the other MCUXpresso projects
+# still compile their own src/ with cr_startup_lpc11xx.cpp.
 #
 # Usage in the CMakeLists.txt of an app, after add_executable(<target> ...) without cr_startup_lpc11xx.cpp
 # and cr_cpp_config.cpp:
