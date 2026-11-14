@@ -27,7 +27,7 @@ lux <    10 ==> MTreg = 138
 I use cmake for building, but a sparsely maintained MCUxpresso project is there
 as i use that occasionally for stepping through code.
 
-This project is based on my version of sblib and it uses Oliver Stefans ported i2c_lpcopen I2C driver as well as my ported BH1750 driver from  https://github.com/claws/BH1750/.
+This project is based on my version of sblib and it uses the polling I2C master of the sblib (i2c_master) as well as my ported BH1750 driver from  https://github.com/claws/BH1750/.
 
 There is a logging facility which uses the ARM serial port, so no semihosting is
 needed. Specifying `-DLOGGING` for cmake or adding `LOGGING` to the C++ Preprocessor
