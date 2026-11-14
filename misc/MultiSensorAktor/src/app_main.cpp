@@ -7,7 +7,7 @@
 #include <sblib/eib/bcu_base.h>
 #include <sblib/eibMASK0701.h>
 #include <sblib/spi.h>
-#include <sblib/i2c.h>
+#include <sblib/i2c_master.h>
 #include <cstring>
 
 #include <GenericItem.h>
@@ -83,8 +83,7 @@ BcuBase* setup()
 
     if (deviceConfig->BusSwitches & BusSwitch::I2C)
     {
-    	i2c_lpcopen_init();
-    	Chip_I2C_SetClockRate(I2C0, 400000);
+    	i2cMaster.init(I2cMasterSpeed::Fast400kHz);
 
     	for (int i = 0; i < deviceConfig->PCA9555DCount; i++)
     	{
