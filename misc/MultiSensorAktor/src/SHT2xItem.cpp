@@ -5,7 +5,6 @@
  */
 
 #include <sblib/eib/bcu_base.h>
-#include <sblib/i2c.h>
 #include <sblib/timer.h>
 
 #include <SHT2xItem.h>
