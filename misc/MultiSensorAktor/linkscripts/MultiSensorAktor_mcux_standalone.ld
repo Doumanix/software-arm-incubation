@@ -30,8 +30,9 @@ MEMORY
 
 /* Stack reserve, _sbrk() keeps the heap below __StackTop - __StackSize.
  * 1 KB instead of 2 KB (CMake) for the heap: sblib MASK0701 needs 4488 B, the items up to 3220 B with 35 ports.
- * Not measured on hardware. Static upper bound from the machine code (main + 2 nested ISRs, 2 levels of indirect
- * calls): 1488 B Release, 1624 B Debug; direct calls only: 468 B / 548 B. in16-bim112 measured max. 680 B with 1 KB.
+ * Not measured on hardware. Static estimate from the machine code (main + 2 nested ISRs, indirect calls followed
+ * 2 levels, not a strict bound): about 1.5 KB Release, 1.6 KB Debug, above 1 KB.
+ * in16-bim112 measured max. 680 B with 1 KB.
  */
 __StackSize = 0x400;
 
