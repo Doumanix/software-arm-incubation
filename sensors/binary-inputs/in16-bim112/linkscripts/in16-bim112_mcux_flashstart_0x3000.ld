@@ -28,8 +28,11 @@ MEMORY
       __top_RamLoc8 = 0x100000D4 + 0x1F2C;
       __top_RAM = 0x100000D4 + 0x1F2C;
 
-/* Stack reserve, _sbrk() keeps the heap below __StackTop - __StackSize */
-__StackSize = 0x800;
+/* Stack reserve, _sbrk() keeps the heap below __StackTop - __StackSize.
+ * 1 KB instead of 2 KB (CMake) for the heap: sblib MASK0701 needs 4488 B, 16 channels and 4 logic blocks up to 1520 B.
+ * Measured on the LPC test module (Debug, reserve 1 KB): stack max. 680 B, heap up to 6008 B, no overflow.
+ */
+__StackSize = 0x400;
 
 /* Path relative to the build directory sensors/binary-inputs/in16-bim112/<configuration> */
 INCLUDE ../../../../common/lpc11xx/lpc11xx_app_sections.ld
