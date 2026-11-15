@@ -28,8 +28,12 @@ MEMORY
       __top_RamLoc8 = 0x10000000 + 0x2000;
       __top_RAM = 0x10000000 + 0x2000;
 
-/* Stack reserve, _sbrk() keeps the heap below __StackTop - __StackSize */
-__StackSize = 0x800;
+/* Stack reserve, _sbrk() keeps the heap below __StackTop - __StackSize.
+ * 1 KB instead of 2 KB (CMake) for the heap: sblib MASK0701 needs 4488 B, the items up to 3220 B with 35 ports.
+ * Not measured on hardware. Static upper bound from the machine code (main + 2 nested ISRs, 2 levels of indirect
+ * calls): 1488 B Release, 1624 B Debug; direct calls only: 468 B / 548 B. in16-bim112 measured max. 680 B with 1 KB.
+ */
+__StackSize = 0x400;
 
 /* Path relative to the build directory misc/MultiSensorAktor/<configuration> */
 INCLUDE ../../../common/lpc11xx/lpc11xx_app_sections.ld
