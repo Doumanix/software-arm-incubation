@@ -1,13 +1,12 @@
 /*
- * Sections of the linker scripts of the LPC1115/303 MCUXpresso projects with own start-up code.
+ * Sections of the linker scripts of the LPC1115/303 apps with own start-up code (CMake and MCUXpresso).
  *
- * Included at the end of linkscripts/<project>_mcux_<layout>.ld, which defines MEMORY (MFlash64, RamLoc8),
- * the symbols __base_* / __top_* and __StackSize:
- *   INCLUDE ../../../common/lpc11xx/lpc11xx_app_sections.ld
- * (path relative to the build directory <project>/<configuration>, one ../ more per folder level of the project).
- *
- * Same content as the part after MEMORY of common/lpc11xx/lpc11xx_app.ld.in, the template of the CMake build
- * (keep in sync). Only __StackSize is set by the including script.
+ * Included at the end of the script that defines MEMORY (MFlash64, RamLoc8), the symbols __base_* / __top_*
+ * and __StackSize:
+ * - CMake: common/lpc11xx/lpc11xx_app.ld.in (sb_lpc11xx_firmware() in lpc11xx_firmware.cmake)
+ * - MCUXpresso: linkscripts/<project>_mcux_<layout>.ld with
+ *     INCLUDE ../../../common/lpc11xx/lpc11xx_app_sections.ld
+ *   (path relative to the build directory <project>/<configuration>, one ../ more per folder level of the project).
  *
  * Start-up code: startup_lpc11xx.cpp (symbols __data_load__, __data_start__, __bss_start__ ...),
  * heap (up to __StackLimit) and abort(): libc_stubs.cpp (no NXP run-time library)

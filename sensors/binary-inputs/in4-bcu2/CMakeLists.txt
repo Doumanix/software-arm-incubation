@@ -57,7 +57,7 @@ set(IN4_FLASH_END "0xF000" CACHE STRING "End of the flash area usable for code (
 set(IN4_SW_VERSION "${PROJECT_VERSION}" CACHE STRING "Software version used in the artifact names (keep in sync with APP_VERSION in app_main.cpp)")
 
 include(in4-bcu2.cmake)
-# Own start-up code and linker script, MCUXpresso uses src/cr_startup_lpc11xx.cpp instead
+# Own start-up code and linker script, MCUXpresso uses the same start-up code via src/lpc11xx
 include(${SB_COMMON_DIR}/lpc11xx/lpc11xx_firmware.cmake)
 
 # Firmware as the Debug and Release configurations of the MCUXpresso project

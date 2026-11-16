@@ -47,7 +47,7 @@ add_subdirectory(${SBLPC_DIR} CMSIS_CORE_LPC11xx_arm)
 # The last flash sector (4 KB) holds the sblib UserEeprom, as configured in the MCUXpresso project (MFlash64 = 0xF000)
 set(APP_FLASH_END "0xF000" CACHE STRING "End of the flash area usable for code (start of the UserEeprom sector)")
 
-# Own start-up code and linker script, MCUXpresso uses src/cr_startup_lpc11xx.cpp and src/cr_cpp_config.cpp instead
+# Own start-up code and linker script, MCUXpresso uses the same start-up code via src/lpc11xx
 include(${SB_COMMON_DIR}/lpc11xx/lpc11xx_firmware.cmake)
 
 # All sources of src/ as in the MCUXpresso project, without its start-up code
