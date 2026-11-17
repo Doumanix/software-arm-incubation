@@ -10,20 +10,22 @@
 # Usage in the CMakeLists.txt of an app, after add_executable(<target> ...) without cr_startup_lpc11xx.cpp
 # and cr_cpp_config.cpp:
 #   include(${SB_COMMON_DIR}/lpc11xx/lpc11xx_firmware.cmake)
-#   sb_lpc11xx_firmware(<target> <flashEnd> [STACK_SIZE <bytes>])
+#   sb_lpc11xx_firmware(<target> <flashEnd> [FLASH_START <address>] [STACK_SIZE <bytes>])
 #
 # Requires SBLIB_PATH (sblib directory of the sblib repository) for the CRP check script.
 
 set(SB_LPC11XX_DIR "${CMAKE_CURRENT_LIST_DIR}")
 
-# Adds the start-up code to a firmware target that starts at flash address 0x0 and links it with its own linker script.
+# Adds the start-up code to a firmware target and links it with its own linker script.
 #   target:   executable target
 #   flashEnd: end of the flash area usable for code (start of the UserEeprom sector), e.g. 0xF000
+#   FLASH_START: optional, start address of an image behind the Selfbus bootloader, e.g. 0x3000 (default 0x0).
+#             RAM then starts at 0x100000d4, the bus updater copies 0xd4 bytes in jumpToApplication().
 #   STACK_SIZE: optional, stack reserve __StackSize, _sbrk() keeps the heap below it (default 0x800)
-# Writes <name>.map, <name>.hex and <name>.bin next to the executable (<name> = OUTPUT_NAME or target name)
-# and stops the build if the word at 0x2FC is a code read protection value.
+# Writes <name>.map, <name>.hex and <name>.bin next to the executable (<name> = OUTPUT_NAME or target name).
+# Images starting at 0x0: stops the build if the word at 0x2FC is a code read protection value.
 function(sb_lpc11xx_firmware target flashEnd)
-    cmake_parse_arguments(PARSE_ARGV 2 _arg "" "STACK_SIZE" "")
+    cmake_parse_arguments(PARSE_ARGV 2 _arg "" "FLASH_START;STACK_SIZE" "")
     if(_arg_UNPARSED_ARGUMENTS)
         message(FATAL_ERROR "sb_lpc11xx_firmware(): unknown arguments ${_arg_UNPARSED_ARGUMENTS}")
     endif()
@@ -37,6 +39,9 @@ function(sb_lpc11xx_firmware target flashEnd)
         endif()
         set(SB_LPC11XX_STACK_SIZE "${_arg_STACK_SIZE}")
     endif()
+    if(DEFINED _arg_FLASH_START AND NOT _arg_FLASH_START MATCHES "^0x[0-9A-Fa-f]+$")
+        message(FATAL_ERROR "sb_lpc11xx_firmware(): FLASH_START must be a hex address, not '${_arg_FLASH_START}'")
+    endif()
 
     set(_crpScript "${SBLIB_PATH}/../firmware_updater/bootloader/check_crp_word.cmake")
     if(NOT EXISTS "${_crpScript}")
@@ -49,10 +54,17 @@ function(sb_lpc11xx_firmware target flashEnd)
     endif()
 
     set(SB_LPC11XX_LD_TARGET "${target}")
-    set(SB_LPC11XX_FLASH_ORIGIN "0x0")
-    set(SB_LPC11XX_FLASH_LENGTH "${flashEnd}")
-    set(SB_LPC11XX_RAM_ORIGIN "0x10000000")
-    set(SB_LPC11XX_RAM_LENGTH "0x2000")
+    if(NOT DEFINED _arg_FLASH_START)
+        set(SB_LPC11XX_FLASH_ORIGIN "0x0")
+        set(SB_LPC11XX_FLASH_LENGTH "${flashEnd}")
+        set(SB_LPC11XX_RAM_ORIGIN "0x10000000")
+        set(SB_LPC11XX_RAM_LENGTH "0x2000")
+    else()
+        math(EXPR SB_LPC11XX_FLASH_LENGTH "${flashEnd} - ${_arg_FLASH_START}" OUTPUT_FORMAT HEXADECIMAL)
+        set(SB_LPC11XX_FLASH_ORIGIN "${_arg_FLASH_START}")
+        set(SB_LPC11XX_RAM_ORIGIN "0x100000d4") # bus updater copies 0xd4 bytes in jumpToApplication()
+        set(SB_LPC11XX_RAM_LENGTH "0x1f2c")
+    endif()
     set(_linkerScript "${CMAKE_CURRENT_BINARY_DIR}/linkscripts/${target}.ld")
     configure_file("${SB_LPC11XX_DIR}/lpc11xx_app.ld.in" "${_linkerScript}" @ONLY)
 
@@ -75,8 +87,13 @@ function(sb_lpc11xx_firmware target flashEnd)
         COMMAND ${CMAKE_SIZE} $<TARGET_FILE:${target}>
         COMMAND ${CMAKE_OBJCOPY} -O ihex $<TARGET_FILE:${target}> ${_base}.hex
         COMMAND ${CMAKE_OBJCOPY} -O binary $<TARGET_FILE:${target}> ${_base}.bin
-        # The image starts at 0x0: stop if the word at 0x2FC is a code read protection value
-        COMMAND ${CMAKE_COMMAND} -DIMAGE=${_base}.bin -P ${_crpScript}
         VERBATIM
     )
+    if(NOT DEFINED _arg_FLASH_START)
+        # The image starts at 0x0: stop if the word at 0x2FC is a code read protection value
+        add_custom_command(TARGET ${target} POST_BUILD
+            COMMAND ${CMAKE_COMMAND} -DIMAGE=${_base}.bin -P ${_crpScript}
+            VERBATIM
+        )
+    endif()
 endfunction()
