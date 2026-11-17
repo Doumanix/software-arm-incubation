@@ -90,11 +90,6 @@ if(CMAKE_CROSSCOMPILING)
 
     # Linker script, .map, .hex, .bin and CRP check (flash 0x0..0xF000, last 4 KB sector = UserEeprom)
     sb_lpc11xx_firmware(${TARGET_ARM} 0xF000)
-
-    # Create a second copy of the binary with the name expected by the BootloaderUpdater (bootloader.bin)
-    add_custom_command(TARGET ${TARGET_ARM} POST_BUILD
-        COMMAND ${CMAKE_OBJCOPY} -O binary $<TARGET_FILE:${TARGET_ARM}> $<TARGET_FILE_DIR:${TARGET_ARM}>/bootloader.bin
-    )
 else()
     message(FATAL_ERROR "Unknown architecture. Only cross-compiling for ARM is supported.")
 endif()
