@@ -12,6 +12,11 @@
 #   include(${SB_COMMON_DIR}/lpc11xx/lpc11xx_firmware.cmake)
 #   sb_lpc11xx_firmware(<target> <flashEnd> [FLASH_START <address>] [STACK_SIZE <bytes>])
 #
+# Or one call per build variant (MCUXpresso build configuration without Debug/Release), which also creates the target:
+#   sb_lpc11xx_add_app_variant(<variant> FLASH_END <address> SOURCES <files...>
+#       [INCLUDE_DIRECTORIES <dirs...>] [DEFINES <defines...>] [LIBRARIES <targets...>]
+#       [FLASH_START <address>] [VERSION <version>] [STACK_SIZE <bytes>])
+#
 # Requires SBLIB_PATH (sblib directory of the sblib repository) for the CRP check script.
 
 set(SB_LPC11XX_DIR "${CMAKE_CURRENT_LIST_DIR}")
@@ -96,4 +101,75 @@ function(sb_lpc11xx_firmware target flashEnd)
             VERBATIM
         )
     endif()
+endfunction()
+
+# Adds the firmware target of one build variant with the artifact names of the MCUXpresso projects:
+#   <project>[_Flashstart_<address>][_<variant>]_v<version>.axf (+ .map, .hex, .bin), <project> = PROJECT_NAME.
+#   variant:     variant name as in the MCUXpresso build configuration without Debug/Release, e.g. "o8_4t_bf_ha";
+#                "" for an app with only the configurations Debug and Release
+#   FLASH_END:   end of the flash area usable for code (start of the UserEeprom sector), e.g. 0xF000
+#   SOURCES:     sources of the app, without start-up code (added by sb_lpc11xx_firmware())
+#   INCLUDE_DIRECTORIES, DEFINES, LIBRARIES: optional, private include directories, compile definitions
+#                (common and variant specific) and link libraries of the target
+#   FLASH_START: optional, start address of an image behind the Selfbus bootloader, e.g. 0x3000
+#   VERSION:     optional, software version in the artifact names (default PROJECT_VERSION)
+#   STACK_SIZE:  optional, see sb_lpc11xx_firmware()
+# Compiles with -O0 in Debug, otherwise -Os. Standalone targets (from 0x0) are part of "all" and of <project>_all.
+# As in MCUXpresso, bootloader variants (FLASH_START) are Release only: Debug images do not fit between the
+# bootloader and the UserEeprom sector. They are not part of "all", only of <project>_flashstart.
+function(sb_lpc11xx_add_app_variant variant)
+    cmake_parse_arguments(PARSE_ARGV 1 _arg "" "FLASH_END;FLASH_START;VERSION;STACK_SIZE"
+        "SOURCES;INCLUDE_DIRECTORIES;DEFINES;LIBRARIES")
+    if(_arg_UNPARSED_ARGUMENTS)
+        message(FATAL_ERROR "sb_lpc11xx_add_app_variant(): unknown arguments ${_arg_UNPARSED_ARGUMENTS}")
+    endif()
+    if(_arg_KEYWORDS_MISSING_VALUES)
+        message(FATAL_ERROR "sb_lpc11xx_add_app_variant(): ${_arg_KEYWORDS_MISSING_VALUES} needs a value")
+    endif()
+    if(NOT DEFINED _arg_FLASH_END OR NOT _arg_SOURCES)
+        message(FATAL_ERROR "sb_lpc11xx_add_app_variant(): FLASH_END and SOURCES are required")
+    endif()
+    set(_version "${PROJECT_VERSION}")
+    if(DEFINED _arg_VERSION)
+        set(_version "${_arg_VERSION}")
+    endif()
+
+    set(target "${PROJECT_NAME}")
+    set(_firmwareArgs "")
+    if(DEFINED _arg_FLASH_START)
+        string(APPEND target "_Flashstart_${_arg_FLASH_START}")
+        list(APPEND _firmwareArgs FLASH_START ${_arg_FLASH_START})
+    endif()
+    if(NOT variant STREQUAL "")
+        string(APPEND target "_${variant}")
+    endif()
+    if(DEFINED _arg_STACK_SIZE)
+        list(APPEND _firmwareArgs STACK_SIZE ${_arg_STACK_SIZE})
+    endif()
+
+    add_executable(${target} ${_arg_SOURCES})
+    set_target_properties(${target} PROPERTIES
+        OUTPUT_NAME "${target}_v${_version}"
+        SUFFIX ".axf"
+    )
+    target_include_directories(${target} PRIVATE ${_arg_INCLUDE_DIRECTORIES})
+    target_compile_definitions(${target} PRIVATE ${_arg_DEFINES})
+    target_compile_options(${target} PRIVATE
+        $<$<CONFIG:Debug>:-O0>
+        $<$<NOT:$<CONFIG:Debug>>:-Os>
+    )
+    target_link_libraries(${target} PRIVATE ${_arg_LIBRARIES})
+    # Linker script, .map, .hex, .bin and CRP check
+    sb_lpc11xx_firmware(${target} ${_arg_FLASH_END} ${_firmwareArgs})
+
+    if(NOT DEFINED _arg_FLASH_START)
+        set(_group "${PROJECT_NAME}_all")
+    else()
+        set_target_properties(${target} PROPERTIES EXCLUDE_FROM_ALL TRUE)
+        set(_group "${PROJECT_NAME}_flashstart")
+    endif()
+    if(NOT TARGET ${_group})
+        add_custom_target(${_group})
+    endif()
+    add_dependencies(${_group} ${target})
 endfunction()
