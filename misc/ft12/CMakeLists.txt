@@ -59,7 +59,7 @@ add_compile_options(
 )
 
 include(ft12.cmake)
-# Own start-up code and linker script, MCUXpresso uses src/cr_startup_lpc11xx.cpp instead
+# Own start-up code and linker script, MCUXpresso uses the same start-up code via src/lpc11xx
 include(${SB_COMMON_DIR}/lpc11xx/lpc11xx_firmware.cmake)
 
 # definitions for all targets and builds
