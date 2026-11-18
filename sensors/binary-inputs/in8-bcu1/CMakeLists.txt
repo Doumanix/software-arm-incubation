@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.28)
 
-project(in8-bcu1 LANGUAGES C CXX)
+project(in8-bcu1 LANGUAGES C CXX VERSION 1.11)
 
 set(CMAKE_VERBOSE_MAKEFILE ON CACHE BOOL "Enable verbose output from the build system")
 set(CMAKE_C_STANDARD 17)
@@ -21,9 +21,9 @@ set(SBLPC_DIR "${_sblib_repo}/vendor/CMSIS_CORE_LPC11xx" CACHE PATH "Path to the
 set(SBLIB_PATH "${_sblib_repo}/sblib" CACHE PATH "Path to the sblib")
 set(SB_COMMON_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../../common" CACHE PATH "Path to the incubation 'common' directory")
 
-# Toolchain file is set on the command line
+# Toolchain file is set in CMakePresets.json or on command line
 if(CMAKE_CROSSCOMPILING AND NOT DEFINED CMAKE_TOOLCHAIN_FILE)
-    message(FATAL_ERROR "Cross-compiling but CMAKE_TOOLCHAIN_FILE not set. Configure with -DCMAKE_TOOLCHAIN_FILE=<path to>/arm-none-eabi_mcuxpresso.cmake")
+    message(FATAL_ERROR "Cross-compiling but CMAKE_TOOLCHAIN_FILE not set. Set in CMakePresets.json or configure with -DCMAKE_TOOLCHAIN_FILE=<path to>/arm-none-eabi_mcuxpresso.cmake")
 endif()
 if(CMAKE_CROSSCOMPILING AND DEFINED CMAKE_TOOLCHAIN_FILE AND NOT EXISTS "${CMAKE_TOOLCHAIN_FILE}")
     message(FATAL_ERROR "Toolchain file does not exist: ${CMAKE_TOOLCHAIN_FILE}")
@@ -44,26 +44,19 @@ endif()
 add_subdirectory(${SBLIB_PATH} sblib_arm)
 add_subdirectory(${SBLPC_DIR} CMSIS_CORE_LPC11xx_arm)
 
+# Build options
+option(APP_BUILD_FLASHSTART "Additionally build the Release variants for use with the Selfbus bootloader" ON)
+set(APP_FLASHSTART_ADDRESS "0x3000" CACHE STRING "Application start address when used with the Selfbus bootloader")
 # The last flash sector (4 KB) holds the sblib UserEeprom, as configured in the MCUXpresso project (MFlash64 = 0xF000)
 set(APP_FLASH_END "0xF000" CACHE STRING "End of the flash area usable for code (start of the UserEeprom sector)")
+set(APP_SW_VERSION "${PROJECT_VERSION}" CACHE STRING "Software version used in the artifact names (sw_version of the MCUXpresso project)")
 
+include(in8-bcu1.cmake)
 # Own start-up code and linker script, MCUXpresso uses the same start-up code via src/lpc11xx
 include(${SB_COMMON_DIR}/lpc11xx/lpc11xx_firmware.cmake)
 
-# All sources of src/ as in the MCUXpresso project, without its start-up code
-file(GLOB APP_SRC CONFIGURE_DEPENDS src/*.cpp src/*.c src/*.h)
-list(FILTER APP_SRC EXCLUDE REGEX "/cr_[^/]*\\.cpp$")
-
-# Firmware as the Debug and Release configurations of the MCUXpresso project
-set(target "${PROJECT_NAME}")
-add_executable(${target} ${APP_SRC})
-set_target_properties(${target} PROPERTIES SUFFIX ".axf")
-target_include_directories(${target} PRIVATE
-    ${CMAKE_CURRENT_SOURCE_DIR}/src
-    ${SBLPC_DIR}/inc
-    ${SBLIB_PATH}/inc
-)
-target_compile_definitions(${target} PRIVATE
+# Definitions for all variants (as in the MCUXpresso build configurations)
+set(APP_COMMON_DEFINES
     __USE_CMSIS=CMSIS_CORE_LPC11xx
     __LPC11XX__
     __NEWLIB__
@@ -72,11 +65,24 @@ target_compile_definitions(${target} PRIVATE
     $<$<CONFIG:Debug>:DEBUG>
     $<$<NOT:$<CONFIG:Debug>>:NDEBUG>
 )
-target_compile_options(${target} PRIVATE
-    $<$<CONFIG:Debug>:-O0>
-    $<$<NOT:$<CONFIG:Debug>>:-Os>
+
+# One firmware target per configuration of the MCUXpresso project (sb_lpc11xx_add_app_variant() in
+# common/lpc11xx/lpc11xx_firmware.cmake), artifacts
+# in8-bcu1[_Flashstart_<address>]_v<version>.axf (+ .map, .hex, .bin):
+# standalone from 0x0, Debug and Release (target in8-bcu1_all), and with APP_BUILD_FLASHSTART for the
+# Selfbus bootloader from APP_FLASHSTART_ADDRESS, Release only (target in8-bcu1_flashstart)
+set(_args
+    FLASH_END ${APP_FLASH_END}
+    VERSION ${APP_SW_VERSION}
+    SOURCES ${IN8_BCU1_SRC}
+    INCLUDE_DIRECTORIES
+        ${CMAKE_CURRENT_SOURCE_DIR}/src
+        ${SBLPC_DIR}/inc
+        ${SBLIB_PATH}/inc
+    DEFINES ${APP_COMMON_DEFINES}
+    LIBRARIES CMSIS_CORE_LPC11xx_arm sblib_arm
 )
-target_link_libraries(${target} PRIVATE CMSIS_CORE_LPC11xx_arm sblib_arm)
-# Linker script, .map, .hex, .bin and CRP check
-sb_lpc11xx_firmware(${target} ${APP_FLASH_END})
-add_custom_target(${PROJECT_NAME}_all DEPENDS ${target})
+sb_lpc11xx_add_app_variant("" ${_args})
+if(APP_BUILD_FLASHSTART)
+    sb_lpc11xx_add_app_variant("" ${_args} FLASH_START ${APP_FLASHSTART_ADDRESS})
+endif()

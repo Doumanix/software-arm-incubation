@@ -1,0 +1,15 @@
+set(IN8_BCU1_SRC
+    src/app_in8.cpp
+    src/app_in8.h
+    src/app_main.cpp
+    src/com_objs.h
+    src/dimEncoder.cpp
+    src/dimEncoder.h
+    src/dimmer.cpp
+    src/dimmer.h
+    src/jalo.cpp
+    src/jalo.h
+    src/params.h
+    src/switch.cpp
+    src/switch.h
+)
