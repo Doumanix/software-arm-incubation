@@ -42,7 +42,7 @@
             "configurePreset": "arm",
             "configuration": "Debug",
             "displayName": "ARM Target Debug Build",
-            "description": "Build MultiSensorAktor in Debug configuration (standalone)",
+            "description": "Build MultiSensorAktor in Debug configuration (standalone; does not fit in flash, MCUXpresso links the Release libraries)",
             "hidden": false,
             "targets": [
                 "MultiSensorAktor_all"
@@ -64,7 +64,7 @@
     "workflowPresets": [
         {
             "name": "build-arm-all",
-            "description": "Build MultiSensorAktor in Debug and Release configurations",
+            "description": "Build MultiSensorAktor in Release configuration (the Debug image does not fit in flash, see README)",
             "displayName": "Build ARM (all configs)",
             "steps": [
                 {
@@ -74,10 +74,6 @@
                 {
                     "type": "build",
                     "name": "release-arm"
-                },
-                {
-                    "type": "build",
-                    "name": "debug-arm"
                 }
             ]
         }
