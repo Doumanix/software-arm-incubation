@@ -49,6 +49,17 @@
             ]
         },
         {
+            "name": "debug-flashstart-arm",
+            "configurePreset": "arm",
+            "configuration": "Debug",
+            "displayName": "ARM Target Debug Build (Selfbus bootloader)",
+            "description": "Build the raincenter-bim112 variants for the Selfbus bootloader in Debug configuration (MCUXpresso Flashstart 0x3000 Debug TS_ARM and 4TE)",
+            "hidden": false,
+            "targets": [
+                "raincenter-bim112_flashstart_debug"
+            ]
+        },
+        {
             "name": "release-arm",
             "configurePreset": "arm",
             "configuration": "Release",
@@ -64,7 +75,7 @@
     "workflowPresets": [
         {
             "name": "build-arm-all",
-            "description": "Build all raincenter-bim112 variants in Release configuration (the Debug images do not fit in flash, see README)",
+            "description": "Build all raincenter-bim112 variants in Release configuration and the Selfbus bootloader variants in Debug configuration (the standalone Debug images do not fit in flash, see README)",
             "displayName": "Build ARM (all configs)",
             "steps": [
                 {
@@ -74,6 +85,10 @@
                 {
                     "type": "build",
                     "name": "release-arm"
+                },
+                {
+                    "type": "build",
+                    "name": "debug-flashstart-arm"
                 }
             ]
         }

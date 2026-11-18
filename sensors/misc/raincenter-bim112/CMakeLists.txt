@@ -69,19 +69,25 @@ set(RAINCENTER_COMMON_DEFINES
 # Build variants of the MCUXpresso project (name = configuration name without Debug/Release)
 #   TS_ARM/4TE: controller
 #   Format: "<name>|<flashstart>|<define>,<define>,..."
-#   <flashstart>: FS = also as Flashstart variant (MCUXpresso "Flashstart 0x3000 Release <name>"), - = standalone only
+#   <flashstart>: FS = also as Flashstart variant with the arguments RAINCENTER_FLASHSTART_<name>, - = standalone only
 # Release in MCUXpresso only for TS_ARM; CMake builds every standalone variant in Debug and Release.
 set(RAINCENTER_VARIANTS
     "TS_ARM|FS|TS_ARM"
-    "4TE|-|TE4"
+    "4TE|FS|TE4"
 )
+# Flashstart variants as the MCUXpresso configurations (sb_lpc11xx_add_app_variant() arguments):
+#   TS_ARM: "Flashstart 0x3000 Release TS_ARM" and "Flashstart 0x3000 Debug TS_ARM", Debug with -Os, CPP_USE_HEAP (below)
+#           and the Release build of sblib
+#   4TE:    "Flashstart 0x3000 Debug 4TE" only, Debug with the Release builds of sblib and CMSIS_CORE_LPC11xx
+set(RAINCENTER_FLASHSTART_TS_ARM CONFIGURATIONS Debug Release DEBUG_OPTIMIZATION -Os RELEASE_LIBRARIES sblib_arm)
+set(RAINCENTER_FLASHSTART_4TE CONFIGURATIONS Debug RELEASE_LIBRARIES CMSIS_CORE_LPC11xx_arm sblib_arm)
 
 # One firmware target per variant with the names of the MCUXpresso artifacts (sb_lpc11xx_add_app_variant() in
 # common/lpc11xx/lpc11xx_firmware.cmake): standalone from 0x0, Debug and Release (target raincenter-bim112_all), and with
-# RAINCENTER_BUILD_FLASHSTART for the Selfbus bootloader from RAINCENTER_FLASHSTART_ADDRESS, Release only
-# (target raincenter-bim112_flashstart).
-# As in MCUXpresso, the Debug images do not fit in flash: the workflow build-arm-all builds Release only,
-# Debug stays a target (preset debug-arm)
+# RAINCENTER_BUILD_FLASHSTART for the Selfbus bootloader from RAINCENTER_FLASHSTART_ADDRESS, Release in
+# raincenter-bim112_flashstart and Debug in raincenter-bim112_flashstart_debug.
+# As in MCUXpresso, the standalone Debug images do not fit in flash: the workflow build-arm-all builds Release and the
+# Flashstart variants in Debug (preset debug-flashstart-arm), the standalone Debug targets stay (preset debug-arm)
 foreach(variant ${RAINCENTER_VARIANTS})
     string(REPLACE "|" ";" _parts "${variant}")
     string(REPLACE "," ";" _parts "${_parts}")
@@ -102,6 +108,13 @@ foreach(variant ${RAINCENTER_VARIANTS})
     )
     sb_lpc11xx_add_app_variant(${_name} ${_args})
     if(RAINCENTER_BUILD_FLASHSTART AND _flashstart STREQUAL "FS")
-        sb_lpc11xx_add_app_variant(${_name} ${_args} FLASH_START ${RAINCENTER_FLASHSTART_ADDRESS})
+        sb_lpc11xx_add_app_variant(${_name} ${_args} FLASH_START ${RAINCENTER_FLASHSTART_ADDRESS}
+            ${RAINCENTER_FLASHSTART_${_name}})
     endif()
 endforeach()
+if(RAINCENTER_BUILD_FLASHSTART)
+    # MCUXpresso "Flashstart 0x3000 Debug TS_ARM" also defines CPP_USE_HEAP
+    target_compile_definitions(raincenter-bim112_Flashstart_${RAINCENTER_FLASHSTART_ADDRESS}_TS_ARM PRIVATE
+        $<$<CONFIG:Debug>:CPP_USE_HEAP>
+    )
+endif()
