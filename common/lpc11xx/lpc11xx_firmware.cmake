@@ -17,14 +17,19 @@
 #       [INCLUDE_DIRECTORIES <dirs...>] [DEFINES <defines...>] [LIBRARIES <targets...>]
 #       [FLASH_START <address>] [VERSION <version>] [STACK_SIZE <bytes>])
 #
-# Requires SBLIB_PATH (sblib directory of the sblib repository) for the CRP check script.
+# Apps that link the MCUXpresso project "logger" (-llogger) create the library logger_arm once and link it before sblib_arm:
+#   sb_lpc11xx_add_logger()
+#   sb_lpc11xx_add_app_variant(... LIBRARIES CMSIS_CORE_LPC11xx_arm logger_arm sblib_arm)
+#
+# Requires SBLIB_PATH (sblib directory of the sblib repository) for the CRP check script and the logger.
 
 set(SB_LPC11XX_DIR "${CMAKE_CURRENT_LIST_DIR}")
 
 # Adds the start-up code to a firmware target and links it with its own linker script.
 #   target:   executable target
 #   flashEnd: end of the flash area usable for code (start of the UserEeprom sector), e.g. 0xF000
-#   FLASH_START: optional, start address of an image behind the Selfbus bootloader, e.g. 0x3000 (default 0x0).
+#   FLASH_START: optional, start address of an image behind the Selfbus bootloader, e.g. 0x3000 (default 0x0),
+#             must be > 0x0 and < flashEnd.
 #             RAM then starts at 0x100000d4, the bus updater copies 0xd4 bytes in jumpToApplication().
 #   STACK_SIZE: optional, stack reserve __StackSize, _sbrk() keeps the heap below it (default 0x800)
 # Writes <name>.map, <name>.hex and <name>.bin next to the executable (<name> = OUTPUT_NAME or target name).
@@ -44,8 +49,16 @@ function(sb_lpc11xx_firmware target flashEnd)
         endif()
         set(SB_LPC11XX_STACK_SIZE "${_arg_STACK_SIZE}")
     endif()
-    if(DEFINED _arg_FLASH_START AND NOT _arg_FLASH_START MATCHES "^0x[0-9A-Fa-f]+$")
-        message(FATAL_ERROR "sb_lpc11xx_firmware(): FLASH_START must be a hex address, not '${_arg_FLASH_START}'")
+    if(DEFINED _arg_FLASH_START)
+        if(NOT _arg_FLASH_START MATCHES "^0x[0-9A-Fa-f]+$")
+            message(FATAL_ERROR "sb_lpc11xx_firmware(): FLASH_START must be a hex address, not '${_arg_FLASH_START}'")
+        endif()
+        # The image must start behind the bootloader and below flashEnd, otherwise the flash length is zero or negative
+        math(EXPR _flashStart "${_arg_FLASH_START}")
+        math(EXPR _flashEnd "${flashEnd}")
+        if(_flashStart LESS_EQUAL 0 OR _flashStart GREATER_EQUAL _flashEnd)
+            message(FATAL_ERROR "sb_lpc11xx_firmware(): FLASH_START ${_arg_FLASH_START} must be > 0x0 and < flashEnd ${flashEnd}")
+        endif()
     endif()
 
     set(_crpScript "${SBLIB_PATH}/../firmware_updater/bootloader/check_crp_word.cmake")
@@ -172,4 +185,28 @@ function(sb_lpc11xx_add_app_variant variant)
         add_custom_target(${_group})
     endif()
     add_dependencies(${_group} ${target})
+endfunction()
+
+# Adds the static library logger_arm with serPrintf() from the logging directory of the sblib repository, as the
+# MCUXpresso project "logger" that apps link with -llogger. Definitions as in that project (NDEBUG in all configurations).
+# The sblib option SBLIB_LOGGING is not used: it adds logger.cpp to every target linking sblib_arm, also to Release.
+# Call after add_subdirectory(${SBLIB_PATH} sblib_arm); further calls do nothing.
+function(sb_lpc11xx_add_logger)
+    if(TARGET logger_arm)
+        return()
+    endif()
+    set(_loggingDir "${SBLIB_PATH}/../logging")
+    if(NOT EXISTS "${_loggingDir}/logging.cmake")
+        message(FATAL_ERROR "logging directory not found (${_loggingDir}). Check setting of SBLIB_PATH")
+    endif()
+    include(${_loggingDir}/logging.cmake)
+    list(TRANSFORM SBLIB_LOGGING_SRC PREPEND "${_loggingDir}/")
+    add_library(logger_arm STATIC ${SBLIB_LOGGING_SRC})
+    target_include_directories(logger_arm PUBLIC ${_loggingDir}/inc)
+    target_compile_definitions(logger_arm PRIVATE
+        __LPC11XX__
+        NDEBUG
+    )
+    # sblib_arm brings its include directories and the definitions __USE_CMSIS, __NEWLIB__, CORE_M0
+    target_link_libraries(logger_arm PUBLIC sblib_arm)
 endfunction()

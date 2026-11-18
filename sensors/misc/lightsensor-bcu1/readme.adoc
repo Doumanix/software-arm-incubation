@@ -33,3 +33,16 @@ There is a logging facility which uses the ARM serial port, so no semihosting is
 needed. Specifying `-DLOGGING` for cmake or adding `LOGGING` to the C++ Preprocessor
 settings in Eclipse will activate it.
 For logging to succeed, sblib should be built with `-DSERIAL_WRITE_DIRECT`.
+
+CMake presets (in addition to the MCUXpresso project): `arm`, LPC1115, one target for each configuration of
+the MCUXpresso project (workflow `build-arm-all`).
+
+----
+cmake --workflow --preset build-arm-all
+----
+
+LPC1115 target `lightsensor-bcu1_all` (Debug and Release), output `lightsensor-bcu1_v<version>.axf`, `.hex`, `.bin`, `.map`
+in `cmake-build/<preset>/<config>/`, created by `sb_lpc11xx_add_app_variant()` in
+`common/lpc11xx/lpc11xx_firmware.cmake`.
+As in the MCUXpresso project, Debug defines `LOGGING` and all configurations link the serial logger
+(`logger_arm` from `sb_lpc11xx_add_logger()`).

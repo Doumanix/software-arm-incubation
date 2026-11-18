@@ -33,3 +33,17 @@ https://downloads.jung.de/public/de/software/produktdatenbanken/ets2_ets3/de_211
 | Input 6  | PIO3_1   |
 | Input 7  | PIO3_2   |
 | Input 8  | PIO2_9   |
+
+## Building
+
+CMake presets (in addition to the MCUXpresso project): `arm`, LPC1115, one target for each configuration of
+the MCUXpresso project (workflow `build-arm-all`).
+
+```
+cmake --workflow --preset build-arm-all
+```
+
+LPC1115 targets `in8-bcu1_all` (Debug and Release from 0x0) and `in8-bcu1_flashstart` (Release only, behind the
+Selfbus bootloader at 0x3000), output `in8-bcu1[_Flashstart_0x3000]_v<version>.axf`, `.hex`, `.bin`, `.map`
+in `cmake-build/<preset>/<config>/`, created by `sb_lpc11xx_add_app_variant()` in
+`common/lpc11xx/lpc11xx_firmware.cmake`.
