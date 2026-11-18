@@ -42,7 +42,7 @@
             "configurePreset": "arm",
             "configuration": "Debug",
             "displayName": "ARM Target Debug Build",
-            "description": "Build all standalone raincenter-bim112 variants in Debug configuration",
+            "description": "Build all standalone raincenter-bim112 variants in Debug configuration (do not fit in flash, as in MCUXpresso)",
             "hidden": false,
             "targets": [
                 "raincenter-bim112_all"
@@ -64,7 +64,7 @@
     "workflowPresets": [
         {
             "name": "build-arm-all",
-            "description": "Build all raincenter-bim112 variants in Debug and Release configurations",
+            "description": "Build all raincenter-bim112 variants in Release configuration (the Debug images do not fit in flash, see README)",
             "displayName": "Build ARM (all configs)",
             "steps": [
                 {
@@ -74,10 +74,6 @@
                 {
                     "type": "build",
                     "name": "release-arm"
-                },
-                {
-                    "type": "build",
-                    "name": "debug-arm"
                 }
             ]
         }

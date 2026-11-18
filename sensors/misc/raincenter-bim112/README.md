@@ -40,8 +40,9 @@ cmake --workflow --preset build-arm-all
 
 Variant table `RAINCENTER_VARIANTS` in `CMakeLists.txt`. Flash for code ends at `0xF000` (last 4 KB sector = UserEeprom).
 CMake uses the own start-up code in all configurations (MCUXpresso only in Release). The Debug images do not fit into the
-flash, as in MCUXpresso. The MCUXpresso configurations `Flashstart 0x3000 Debug TS_ARM` and `Flashstart 0x3000 Debug 4TE`
-have no CMake target (bootloader variants are Release only in `common/lpc11xx/lpc11xx_firmware.cmake`).
+flash, as in MCUXpresso. The workflow `build-arm-all` therefore builds Release only; the Debug targets stay and can be
+built explicitly: `cmake --build --preset debug-arm`. The MCUXpresso configurations `Flashstart 0x3000 Debug TS_ARM` and
+`Flashstart 0x3000 Debug 4TE` have no CMake target (bootloader variants are Release only in `common/lpc11xx/lpc11xx_firmware.cmake`).
 
 Output `.axf`, `.hex`, `.bin`, `.map` in `cmake-build/<preset>/<config>/`, created by `sb_lpc11xx_add_app_variant()` in
 `common/lpc11xx/lpc11xx_firmware.cmake` (own start-up code and linker script, CRP check at 0x2FC for images from 0x0).

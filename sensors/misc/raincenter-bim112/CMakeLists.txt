@@ -79,7 +79,9 @@ set(RAINCENTER_VARIANTS
 # One firmware target per variant with the names of the MCUXpresso artifacts (sb_lpc11xx_add_app_variant() in
 # common/lpc11xx/lpc11xx_firmware.cmake): standalone from 0x0, Debug and Release (target raincenter-bim112_all), and with
 # RAINCENTER_BUILD_FLASHSTART for the Selfbus bootloader from RAINCENTER_FLASHSTART_ADDRESS, Release only
-# (target raincenter-bim112_flashstart)
+# (target raincenter-bim112_flashstart).
+# As in MCUXpresso, the Debug images do not fit in flash: the workflow build-arm-all builds Release only,
+# Debug stays a target (preset debug-arm)
 foreach(variant ${RAINCENTER_VARIANTS})
     string(REPLACE "|" ";" _parts "${variant}")
     string(REPLACE "," ";" _parts "${_parts}")
