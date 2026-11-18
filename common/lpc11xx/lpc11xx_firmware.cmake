@@ -29,7 +29,7 @@ set(SB_LPC11XX_DIR "${CMAKE_CURRENT_LIST_DIR}")
 #   target:   executable target
 #   flashEnd: end of the flash area usable for code (start of the UserEeprom sector), e.g. 0xF000
 #   FLASH_START: optional, start address of an image behind the Selfbus bootloader, e.g. 0x3000 (default 0x0),
-#             must be > 0x0 and < flashEnd.
+#             must be > 0x0, < flashEnd and a multiple of the flash sector size 0x1000 (LPC1115: 4 KB sectors).
 #             RAM then starts at 0x100000d4, the bus updater copies 0xd4 bytes in jumpToApplication().
 #   STACK_SIZE: optional, stack reserve __StackSize, _sbrk() keeps the heap below it (default 0x800)
 # Writes <name>.map, <name>.hex and <name>.bin next to the executable (<name> = OUTPUT_NAME or target name).
@@ -58,6 +58,12 @@ function(sb_lpc11xx_firmware target flashEnd)
         math(EXPR _flashEnd "${flashEnd}")
         if(_flashStart LESS_EQUAL 0 OR _flashStart GREATER_EQUAL _flashEnd)
             message(FATAL_ERROR "sb_lpc11xx_firmware(): FLASH_START ${_arg_FLASH_START} must be > 0x0 and < flashEnd ${flashEnd}")
+        endif()
+        # Flash is erased per sector: an image that does not start at a sector boundary shares its first sector
+        # with the bootloader
+        math(EXPR _sectorOffset "${_flashStart} % 0x1000")
+        if(NOT _sectorOffset EQUAL 0)
+            message(FATAL_ERROR "sb_lpc11xx_firmware(): FLASH_START ${_arg_FLASH_START} must be a multiple of the flash sector size 0x1000")
         endif()
     endif()
 
