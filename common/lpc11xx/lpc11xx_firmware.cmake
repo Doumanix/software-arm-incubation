@@ -17,7 +17,11 @@
 #       [INCLUDE_DIRECTORIES <dirs...>] [DEFINES <defines...>] [LIBRARIES <targets...>]
 #       [FLASH_START <address>] [VERSION <version>] [STACK_SIZE <bytes>])
 #
-# Requires SBLIB_PATH (sblib directory of the sblib repository) for the CRP check script.
+# Apps that link the MCUXpresso project "logger" (-llogger) create the library logger_arm once and link it before sblib_arm:
+#   sb_lpc11xx_add_logger()
+#   sb_lpc11xx_add_app_variant(... LIBRARIES CMSIS_CORE_LPC11xx_arm logger_arm sblib_arm)
+#
+# Requires SBLIB_PATH (sblib directory of the sblib repository) for the CRP check script and the logger.
 
 set(SB_LPC11XX_DIR "${CMAKE_CURRENT_LIST_DIR}")
 
@@ -181,4 +185,28 @@ function(sb_lpc11xx_add_app_variant variant)
         add_custom_target(${_group})
     endif()
     add_dependencies(${_group} ${target})
+endfunction()
+
+# Adds the static library logger_arm with serPrintf() from the logging directory of the sblib repository, as the
+# MCUXpresso project "logger" that apps link with -llogger. Definitions as in that project (NDEBUG in all configurations).
+# The sblib option SBLIB_LOGGING is not used: it adds logger.cpp to every target linking sblib_arm, also to Release.
+# Call after add_subdirectory(${SBLIB_PATH} sblib_arm); further calls do nothing.
+function(sb_lpc11xx_add_logger)
+    if(TARGET logger_arm)
+        return()
+    endif()
+    set(_loggingDir "${SBLIB_PATH}/../logging")
+    if(NOT EXISTS "${_loggingDir}/logging.cmake")
+        message(FATAL_ERROR "logging directory not found (${_loggingDir}). Check setting of SBLIB_PATH")
+    endif()
+    include(${_loggingDir}/logging.cmake)
+    list(TRANSFORM SBLIB_LOGGING_SRC PREPEND "${_loggingDir}/")
+    add_library(logger_arm STATIC ${SBLIB_LOGGING_SRC})
+    target_include_directories(logger_arm PUBLIC ${_loggingDir}/inc)
+    target_compile_definitions(logger_arm PRIVATE
+        __LPC11XX__
+        NDEBUG
+    )
+    # sblib_arm brings its include directories and the definitions __USE_CMSIS, __NEWLIB__, CORE_M0
+    target_link_libraries(logger_arm PUBLIC sblib_arm)
 endfunction()
