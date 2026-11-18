@@ -18,3 +18,24 @@ weitere Konfiguration siehe inc/config.h
 Changelog:
 V1.01 erste
 V1.02 Bugfix Logikfunktionen 2 bis 4:  externe Objekte keine Funktion
+
+Build with CMake (Bauen mit CMake)
+----------------------------------
+Requires the sblib repository as `../../../software-arm-lib` (git submodule) and the Arm GNU toolchain
+(`ARM_TOOLCHAIN_PATH`, `MCUXPRESSO_TOOLCHAIN_PATH` or `PATH`, see `cmake/toolchains/arm-none-eabi.cmake` of the sblib).
+
+```
+cmake --workflow --preset build-arm-all
+```
+
+| Target | Content (Inhalt) |
+|---|---|
+| `in16-bim112_all` | all standalone variants, Debug and Release (alle eigenständigen Varianten) |
+| `in16-bim112_flashstart` | variants for the Selfbus bootloader (`Flashstart 0x3000`), **Release only** |
+
+Each MCUXpresso build configuration is a target, e.g. `in16-bim112_BI16_TS_ARM` or
+`in16-bim112_Flashstart_0x3000_BI16_TS_ARM`, variant table `IN16_VARIANTS` in `CMakeLists.txt`.
+Flash for code ends at `0xF000` (last 4 KB sector = UserEeprom), stack reserve `0x400` as in the MCUXpresso linker scripts.
+
+Output `.axf`, `.hex`, `.bin`, `.map` in `cmake-build/<preset>/<config>/`, created by `sb_lpc11xx_add_app_variant()` in
+`common/lpc11xx/lpc11xx_firmware.cmake` (own start-up code and linker script, CRP check at 0x2FC for images from 0x0).
