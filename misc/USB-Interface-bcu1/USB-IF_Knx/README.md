@@ -8,3 +8,20 @@ see also this [README](https://github.com/selfbus/software-arm-incubation/blob/m
 
 ### Hardware / PCB
 [TS_ARM](https://github.com/selfbus/hardware-merged/tree/main/modules_lpc1115_fm/ts_arm)
+
+## Build with CMake (Bauen mit CMake)
+Requires the sblib repository as `../../../software-arm-lib` (git submodule) and the Arm GNU toolchain
+(`ARM_TOOLCHAIN_PATH`, `MCUXPRESSO_TOOLCHAIN_PATH` or `PATH`, see `cmake/toolchains/arm-none-eabi.cmake` of the sblib).
+
+```
+cmake --workflow --preset build-arm-all
+```
+
+| Target | Content (Inhalt) |
+|---|---|
+| `USB-IF_Knx_all` | `USB-IF_Knx`, Debug and Release (MCUXpresso Debug, Release) |
+
+Sources from `../USB-IF_common` as in the MCUXpresso project. Flash for code ends at `0xF000` (last 4 KB sector = UserEeprom).
+
+Output `.axf`, `.hex`, `.bin`, `.map` in `cmake-build/<preset>/<config>/`, created by `sb_lpc11xx_add_app_variant()` in
+`common/lpc11xx/lpc11xx_firmware.cmake` (own start-up code and linker script, CRP check at 0x2FC for images from 0x0).
