@@ -27,6 +27,14 @@ CMake presets (in addition to the MCUXpresso project):
 - `rp2350-pico2`: RP2350 on the Pico 2 test board, sblib RP2350 port with Pico SDK 2.2.0
   from `PICO_SDK_PATH` (workflow `build-rp2350-pico2-all`)
 
+```
+cmake --workflow --preset build-arm-all
+```
+
+LPC1115 target `in4-bcu2_all`, output `in4-bcu2_v<version>.axf`, `.hex`, `.bin`, `.map` in
+`cmake-build/<preset>/<config>/`, created by `sb_lpc11xx_add_app_variant()` in
+`common/lpc11xx/lpc11xx_firmware.cmake`.
+
 Pico 2 test board (RP2350): input channel 1..4 on GPIO2, GPIO3, GPIO6, GPIO7 (pull-up, contact
 to GND), LED on GPIO25 (on-board LED). KNX and programming button as defined by the sblib board
 (`gpio_rp2350_pico2_testboard.h`). No serial debug output on the RP2350 yet.

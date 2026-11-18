@@ -60,33 +60,23 @@ include(in4-bcu2.cmake)
 # Own start-up code and linker script, MCUXpresso uses the same start-up code via src/lpc11xx
 include(${SB_COMMON_DIR}/lpc11xx/lpc11xx_firmware.cmake)
 
-# Firmware as the Debug and Release configurations of the MCUXpresso project
-set(target "${PROJECT_NAME}")
-
-add_executable(${target} ${IN4_BCU2_SRC})
-set_target_properties(${target} PROPERTIES
-    OUTPUT_NAME "${target}_v${IN4_SW_VERSION}"
-    SUFFIX ".axf"
+# Firmware as the Debug and Release configurations of the MCUXpresso project (no further variants),
+# target in4-bcu2 and in4-bcu2_all, artifacts in4-bcu2_v<version>.axf (+ .map, .hex, .bin)
+sb_lpc11xx_add_app_variant(""
+    FLASH_END ${IN4_FLASH_END}
+    VERSION ${IN4_SW_VERSION}
+    SOURCES ${IN4_BCU2_SRC}
+    INCLUDE_DIRECTORIES
+        ${CMAKE_CURRENT_SOURCE_DIR}/src
+        ${SBLPC_DIR}/inc
+        ${SBLIB_PATH}/inc
+    DEFINES
+        __USE_CMSIS=CMSIS_CORE_LPC11xx
+        __LPC11XX__
+        __NEWLIB__
+        CORE_M0
+        CPP_USE_HEAP
+        $<$<CONFIG:Debug>:DEBUG>
+        $<$<NOT:$<CONFIG:Debug>>:NDEBUG>
+    LIBRARIES CMSIS_CORE_LPC11xx_arm sblib_arm
 )
-target_include_directories(${target} PRIVATE
-    ${CMAKE_CURRENT_SOURCE_DIR}/src
-    ${SBLPC_DIR}/inc
-    ${SBLIB_PATH}/inc
-)
-target_compile_definitions(${target} PRIVATE
-    __USE_CMSIS=CMSIS_CORE_LPC11xx
-    __LPC11XX__
-    __NEWLIB__
-    CORE_M0
-    CPP_USE_HEAP
-    $<$<CONFIG:Debug>:DEBUG>
-    $<$<NOT:$<CONFIG:Debug>>:NDEBUG>
-)
-target_compile_options(${target} PRIVATE
-    $<$<CONFIG:Debug>:-O0>
-    $<$<NOT:$<CONFIG:Debug>>:-Os>
-)
-target_link_libraries(${target} PRIVATE CMSIS_CORE_LPC11xx_arm sblib_arm)
-# Linker script, .map, .hex, .bin and CRP check
-sb_lpc11xx_firmware(${target} ${IN4_FLASH_END})
-add_custom_target(${PROJECT_NAME}_all DEPENDS ${target})
