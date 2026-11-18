@@ -373,6 +373,10 @@ static unsigned int _handle_timed_functions(const int objno, const unsigned int 
     }
     else
     {   // this is the timed function mode (stair way mode)
+        if (getSpecialFunctionConfig(objno).Mode == sftLogic)
+        {   // the relay holds the logic result, the timed function works on its own output (time function before logic)
+            outputState = (timedOutputs >> objno) & 0x01;
+        }
         if (!timercfg.timerOnFactor) // no delay for on -> switch on the output
         {
             // Check for a timer function without delay factor for raising edge
@@ -399,6 +403,12 @@ static unsigned int _handle_timed_functions(const int objno, const unsigned int 
             {   // once the output is ON start the OFF delay
                 channel_timeout[objno].Off.start(timercfg.delayMs * timercfg.timerOffFactor);
                 state |= tfsOffDelayed;
+            }
+
+            // an OFF that switches off also ends a running on delay
+            if (!value && !timercfg.timerDelayAction)
+            {
+                channel_timeout[objno].On.stop();
             }
         }
         // check how to handle off telegram while in timer modus
@@ -486,7 +496,8 @@ void checkTimeouts(void)
             if (relays.blocked(btnNumber))
                 relays.clearBlocked(btnNumber);
 
-            relays.toggleChannel(btnNumber);
+            // the new relay state is also the output of the time function, a later ON starts the timed function again
+            _setTimedOutput(btnNumber, relays.toggleChannel(btnNumber));
         }
     }
 #endif
