@@ -41,4 +41,5 @@ Output `<target>_v1.00.axf`, `.hex`, `.bin`, `.map` in `cmake-build/<preset>/<co
 CRP check at 0x2FC for images from 0x0). Flash for code ends at `0xF000` (last 4 KB sector = UserEeprom).
 Unlike the MCUXpresso configuration Debug (NXP start-up code `src/cr_startup_lpc11xx.cpp`), CMake uses the own
 start-up code from `common/lpc11xx` in Debug too.
-As in MCUXpresso, the Debug image does not fit in flash (only Release builds, the workflow stops at Debug).
+As in MCUXpresso, the Debug image does not fit in flash. The workflow `build-arm-all` therefore builds Release only;
+the Debug target stays and can be built explicitly: `cmake --build --preset debug-arm`.

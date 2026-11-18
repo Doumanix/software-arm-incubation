@@ -54,7 +54,9 @@ include(dim4-bim112.cmake)
 include(${SB_COMMON_DIR}/lpc11xx/lpc11xx_firmware.cmake)
 
 # Firmware as the Debug and Release configurations of the MCUXpresso project (no further variants),
-# target dim4-bim112 and dim4-bim112_all, artifacts dim4-bim112_v<version>.axf (+ .map, .hex, .bin)
+# target dim4-bim112 and dim4-bim112_all, artifacts dim4-bim112_v<version>.axf (+ .map, .hex, .bin).
+# As in MCUXpresso, the Debug image does not fit in flash: the workflow build-arm-all builds Release only,
+# Debug stays a target (preset debug-arm)
 # TS_ARM and LED4 (build variable num_inputs) as in the MCUXpresso build configurations
 sb_lpc11xx_add_app_variant(""
     FLASH_END ${DIM4_FLASH_END}
