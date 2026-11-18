@@ -40,6 +40,7 @@ BCU1 bcu;
 
 // state of the application
 static ChannelTimeOutTimer channel_timeout[NO_OF_CHANNELS];
+static uint8_t timedOutputs; // output of the time function, bit n for channel n, input of the logic function
 
 #ifdef HAND_ACTUATION
     HandActuation handAct = HandActuation(&handPins[0], NO_OF_HAND_PINS, READBACK_PIN, BLINK_TIME);
@@ -179,11 +180,23 @@ static TimerConfig getTimerCfg(const int objno)
     return timercfg;
 }
 
+static void _setTimedOutput(const int objno, const unsigned int value)
+{
+    if (value)
+    {
+        timedOutputs |= (1 << objno);
+    }
+    else
+    {
+        timedOutputs &= ~(1 << objno);
+    }
+}
+
 void handleBooleanLogic(const SpecialFunctionConfig cfg)
 {
     bool logicState = bcu.comObjects->objectRead(COMOBJ_SPECIAL1 + cfg.specialFuncNumber); // state of logic function
     uint8_t affectedOutput = cfg.specialFuncOutput;
-    bool value = bcu.comObjects->objectRead(affectedOutput); // read the value of the affected output 0-7
+    bool value = (timedOutputs >> affectedOutput) & 0x01; // output of the time function of the affected output 0-7
 
     switch (cfg.logicFuncTyp)
     {
@@ -204,6 +217,7 @@ void handleBooleanLogic(const SpecialFunctionConfig cfg)
                 // if the logic part of the AND connection has been
                 // cleared -> clear also the affected output state
                 bcu.comObjects->objectSetValue(affectedOutput, false);
+                _setTimedOutput(affectedOutput, false);
                 value = false;
                 channel_timeout[affectedOutput].On.stop();
                 channel_timeout[affectedOutput].Off.stop();
@@ -215,14 +229,6 @@ void handleBooleanLogic(const SpecialFunctionConfig cfg)
             break;
     }
 
-    if (value)
-    {
-        channel_timeout[cfg.specialFuncOutput].Off.stop();
-    }
-    else
-    {
-        channel_timeout[cfg.specialFuncOutput].On.stop();
-    }
     relays.updateChannel(cfg.specialFuncOutput, value);
 }
 
@@ -373,6 +379,7 @@ static unsigned int _handle_timed_functions(const int objno, const unsigned int 
             if ( !outputState && value)
             {
                 relays.setChannel(objno);
+                _setTimedOutput(objno, 1);
                 bcu.comObjects->objectWrite(objno, (unsigned int) 1);
                 channel_timeout[objno].Off.start (timercfg.delayMs * timercfg.timerOffFactor);
                 state |= tfsOffDelayed;
@@ -450,13 +457,14 @@ void objectUpdated(int objno)
         if (channel_timeout[objno].On.stopped() && channel_timeout[objno].Off.stopped())
         {
             relays.updateChannel(objno, value);
+            _setTimedOutput(objno, value);
             if (value != bcu.comObjects->objectRead(objno)) // objectWrite with set ETS update-flags leads to a infinite loop of objectUpdated & objectWrite
                 bcu.comObjects->objectWrite(objno, value);  // see https://selfbus.org/forum/viewtopic.php?p=4762#p4762
         }
     }
 
     // handle the logic functions for this channel
-    _handle_logic_function (objno, value);  ///\todo boolean logic will override on/off delays
+    _handle_logic_function (objno, value);
 
     if (relays.pendingChanges())
         _switchObjects(BETWEEN_CHANNEL_DELAY_MS);
@@ -495,6 +503,7 @@ void checkTimeouts(void)
             unsigned int newValue = (onTimedout == true);
             relays.updateChannel(objno, newValue);
             bcu.comObjects->objectWrite(objno, newValue);
+            _setTimedOutput(objno, newValue);
             if (getTimerCfg(objno).timerMode)
             {
                 _handle_timed_functions(objno, newValue);
@@ -601,6 +610,7 @@ void initApplication(int lastRelayState)
     }
 
     // according to the jung manual, outputs are switched on/off on startup, ignoring timed functions or logics
+    timedOutputs = newRelaystate;
     // check logic functions, maybe channels need to be blocked
     for (i=COMOBJ_INPUT1; i < (sizeof(initialOutputState)/sizeof(initialOutputState[0])); i++)
         _handle_logic_function(i, bcu.comObjects->objectRead(i)); // handle the logic functions for the channel
