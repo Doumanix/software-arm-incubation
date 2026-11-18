@@ -1,0 +1,81 @@
+{
+    "version": 8,
+    "cmakeMinimumRequired": {
+        "major": 3,
+        "minor": 28,
+        "patch": 3
+    },
+    "configurePresets": [
+        {
+            "name": "default-build-directory",
+            "description": "Sets the build directory",
+            "hidden": true,
+            "binaryDir": "${sourceDir}/cmake-build/${presetName}"
+        },
+        {
+            "name": "default-generator-ninja-multi-config",
+            "description": "Sets the Ninja Multi Config generator",
+            "hidden": true,
+            "generator": "Ninja Multi-Config"
+        },
+        {
+            "name": "default-toolchain-arm-none-eabi",
+            "description": "Sets the generic Toolchain arm-none-eabi (from ARM_TOOLCHAIN_PATH, MCUXPRESSO_TOOLCHAIN_PATH or PATH)",
+            "hidden": true,
+            "toolchainFile": "${sourceDir}/../../../software-arm-lib/cmake/toolchains/arm-none-eabi.cmake"
+        },
+        {
+            "name": "arm",
+            "displayName": "ARM Target",
+            "description": "Sets the generic Toolchain arm-none-eabi (from ARM_TOOLCHAIN_PATH, MCUXPRESSO_TOOLCHAIN_PATH or PATH), build directory and Ninja Multi Config generator",
+            "hidden": false,
+            "inherits": [
+                "default-build-directory",
+                "default-generator-ninja-multi-config",
+                "default-toolchain-arm-none-eabi"
+            ]
+        }
+    ],
+    "buildPresets": [
+        {
+            "name": "debug-arm",
+            "configurePreset": "arm",
+            "configuration": "Debug",
+            "displayName": "ARM Target Debug Build",
+            "description": "Build all standalone raincenter-bim112 variants in Debug configuration (do not fit in flash, as in MCUXpresso)",
+            "hidden": false,
+            "targets": [
+                "raincenter-bim112_all"
+            ]
+        },
+        {
+            "name": "release-arm",
+            "configurePreset": "arm",
+            "configuration": "Release",
+            "displayName": "ARM Target Release Build",
+            "description": "Build all raincenter-bim112 variants (standalone and Selfbus bootloader) in Release configuration",
+            "hidden": false,
+            "targets": [
+                "raincenter-bim112_all",
+                "raincenter-bim112_flashstart"
+            ]
+        }
+    ],
+    "workflowPresets": [
+        {
+            "name": "build-arm-all",
+            "description": "Build all raincenter-bim112 variants in Release configuration (the Debug images do not fit in flash, see README)",
+            "displayName": "Build ARM (all configs)",
+            "steps": [
+                {
+                    "type": "configure",
+                    "name": "arm"
+                },
+                {
+                    "type": "build",
+                    "name": "release-arm"
+                }
+            ]
+        }
+    ]
+}
