@@ -1,0 +1,10 @@
+set(4SENSE_BCU1_SRC
+    src/SensorConfig.cpp
+    src/SensorConfig.h
+    src/Threshold.cpp
+    src/Threshold.h
+    src/app_main.cpp
+    src/common.h
+    src/params.h
+    src/setup.cpp
+)
