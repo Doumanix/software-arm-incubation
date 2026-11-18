@@ -24,7 +24,8 @@ set(SB_LPC11XX_DIR "${CMAKE_CURRENT_LIST_DIR}")
 # Adds the start-up code to a firmware target and links it with its own linker script.
 #   target:   executable target
 #   flashEnd: end of the flash area usable for code (start of the UserEeprom sector), e.g. 0xF000
-#   FLASH_START: optional, start address of an image behind the Selfbus bootloader, e.g. 0x3000 (default 0x0).
+#   FLASH_START: optional, start address of an image behind the Selfbus bootloader, e.g. 0x3000 (default 0x0),
+#             must be > 0x0 and < flashEnd.
 #             RAM then starts at 0x100000d4, the bus updater copies 0xd4 bytes in jumpToApplication().
 #   STACK_SIZE: optional, stack reserve __StackSize, _sbrk() keeps the heap below it (default 0x800)
 # Writes <name>.map, <name>.hex and <name>.bin next to the executable (<name> = OUTPUT_NAME or target name).
@@ -44,8 +45,16 @@ function(sb_lpc11xx_firmware target flashEnd)
         endif()
         set(SB_LPC11XX_STACK_SIZE "${_arg_STACK_SIZE}")
     endif()
-    if(DEFINED _arg_FLASH_START AND NOT _arg_FLASH_START MATCHES "^0x[0-9A-Fa-f]+$")
-        message(FATAL_ERROR "sb_lpc11xx_firmware(): FLASH_START must be a hex address, not '${_arg_FLASH_START}'")
+    if(DEFINED _arg_FLASH_START)
+        if(NOT _arg_FLASH_START MATCHES "^0x[0-9A-Fa-f]+$")
+            message(FATAL_ERROR "sb_lpc11xx_firmware(): FLASH_START must be a hex address, not '${_arg_FLASH_START}'")
+        endif()
+        # The image must start behind the bootloader and below flashEnd, otherwise the flash length is zero or negative
+        math(EXPR _flashStart "${_arg_FLASH_START}")
+        math(EXPR _flashEnd "${flashEnd}")
+        if(_flashStart LESS_EQUAL 0 OR _flashStart GREATER_EQUAL _flashEnd)
+            message(FATAL_ERROR "sb_lpc11xx_firmware(): FLASH_START ${_arg_FLASH_START} must be > 0x0 and < flashEnd ${flashEnd}")
+        endif()
     endif()
 
     set(_crpScript "${SBLIB_PATH}/../firmware_updater/bootloader/check_crp_word.cmake")
