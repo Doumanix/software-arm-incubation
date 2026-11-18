@@ -404,6 +404,12 @@ static unsigned int _handle_timed_functions(const int objno, const unsigned int 
                 channel_timeout[objno].Off.start(timercfg.delayMs * timercfg.timerOffFactor);
                 state |= tfsOffDelayed;
             }
+
+            // an OFF that switches off also ends a running on delay
+            if (!value && !timercfg.timerDelayAction)
+            {
+                channel_timeout[objno].On.stop();
+            }
         }
         // check how to handle off telegram while in timer modus
         if (outputState && !value)
