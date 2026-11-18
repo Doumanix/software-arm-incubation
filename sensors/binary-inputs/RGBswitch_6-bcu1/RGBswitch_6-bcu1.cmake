@@ -1,0 +1,17 @@
+set(RGBSWITCH_6_BCU1_SRC
+    src/app_RGBswitch.cpp
+    src/app_RGBswitch.h
+    src/app_main.cpp
+    src/com_objs.h
+    src/dimEncoder.cpp
+    src/dimEncoder.h
+    src/dimmer.cpp
+    src/dimmer.h
+    src/jalo.cpp
+    src/jalo.h
+    src/leds.cpp
+    src/leds.h
+    src/params.h
+    src/switch.cpp
+    src/switch.h
+)

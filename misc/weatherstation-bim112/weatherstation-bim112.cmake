@@ -1,0 +1,17 @@
+set(WEATHERSTATION_BIM112_SRC
+    src/app_main.cpp
+    src/brightness_sensor.cpp
+    src/brightness_sensor.h
+    src/dusk.cpp
+    src/dusk.h
+    src/io_config.h
+    src/sensor_base.cpp
+    src/sensor_base.h
+    src/temperature.cpp
+    src/temperature.h
+    src/threshold.cpp
+    src/threshold.h
+    src/weatherstation.h
+    src/wind.cpp
+    src/wind.h
+)

@@ -1,0 +1,19 @@
+set(DIM4_BIM112_SRC
+    inc/Appl.h
+    inc/DimmingCurves.h
+    inc/Relay.h
+    inc/Timefunctions.h
+    inc/com_objs.h
+    inc/config.h
+    inc/convert_hsv_rgb.h
+    inc/dimming.h
+    inc/pwmout.h
+    src/Appl.cpp
+    src/DimmingCurves.cpp
+    src/Relay.cpp
+    src/Timefunctions.cpp
+    src/app_main.cpp
+    src/convert_hsv_rgb.cpp
+    src/dimming.cpp
+    src/pwmout.cpp
+)
