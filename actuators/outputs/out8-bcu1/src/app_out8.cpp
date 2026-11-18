@@ -496,7 +496,8 @@ void checkTimeouts(void)
             if (relays.blocked(btnNumber))
                 relays.clearBlocked(btnNumber);
 
-            relays.toggleChannel(btnNumber);
+            // the new relay state is also the output of the time function, a later ON starts the timed function again
+            _setTimedOutput(btnNumber, relays.toggleChannel(btnNumber));
         }
     }
 #endif
