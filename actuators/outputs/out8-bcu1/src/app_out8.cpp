@@ -373,6 +373,10 @@ static unsigned int _handle_timed_functions(const int objno, const unsigned int 
     }
     else
     {   // this is the timed function mode (stair way mode)
+        if (getSpecialFunctionConfig(objno).Mode == sftLogic)
+        {   // the relay holds the logic result, the timed function works on its own output (time function before logic)
+            outputState = (timedOutputs >> objno) & 0x01;
+        }
         if (!timercfg.timerOnFactor) // no delay for on -> switch on the output
         {
             // Check for a timer function without delay factor for raising edge
