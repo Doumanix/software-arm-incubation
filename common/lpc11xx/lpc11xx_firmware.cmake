@@ -15,7 +15,8 @@
 # Or one call per build variant (MCUXpresso build configuration without Debug/Release), which also creates the target:
 #   sb_lpc11xx_add_app_variant(<variant> FLASH_END <address> SOURCES <files...>
 #       [INCLUDE_DIRECTORIES <dirs...>] [DEFINES <defines...>] [LIBRARIES <targets...>]
-#       [FLASH_START <address> [CONFIGURATIONS <configs...>]] [VERSION <version>] [STACK_SIZE <bytes>])
+#       [FLASH_START <address> [CONFIGURATIONS <configs...>]] [VERSION <version>] [STACK_SIZE <bytes>]
+#       [DEBUG_OPTIMIZATION <option>])
 #
 # Apps that link the MCUXpresso project "logger" (-llogger) create the library logger_arm once and link it before sblib_arm:
 #   sb_lpc11xx_add_logger()
@@ -135,12 +136,15 @@ endfunction()
 #                Debug and/or Release (default Release), see below
 #   VERSION:     optional, software version in the artifact names (default PROJECT_VERSION)
 #   STACK_SIZE:  optional, see sb_lpc11xx_firmware()
-# Compiles with -O0 in Debug, otherwise -Os. Standalone targets (from 0x0) are part of "all" and of <project>_all.
+#   DEBUG_OPTIMIZATION: optional, optimization option of the app sources in Debug, e.g. -Os (default -O0),
+#                as the optimization level of the MCUXpresso Debug configuration
+# Compiles with -O0 (or DEBUG_OPTIMIZATION) in Debug, otherwise -Os.
+# Standalone targets (from 0x0) are part of "all" and of <project>_all.
 # Bootloader variants (FLASH_START) are not part of "all". Most of them are Release only in MCUXpresso, Debug images
 # mostly do not fit between the bootloader and the UserEeprom sector. A bootloader variant with the configuration
 # Release is part of <project>_flashstart, with the configuration Debug of <project>_flashstart_debug (for the Debug presets).
 function(sb_lpc11xx_add_app_variant variant)
-    cmake_parse_arguments(PARSE_ARGV 1 _arg "" "FLASH_END;FLASH_START;VERSION;STACK_SIZE"
+    cmake_parse_arguments(PARSE_ARGV 1 _arg "" "FLASH_END;FLASH_START;VERSION;STACK_SIZE;DEBUG_OPTIMIZATION"
         "SOURCES;INCLUDE_DIRECTORIES;DEFINES;LIBRARIES;CONFIGURATIONS")
     if(_arg_UNPARSED_ARGUMENTS)
         message(FATAL_ERROR "sb_lpc11xx_add_app_variant(): unknown arguments ${_arg_UNPARSED_ARGUMENTS}")
@@ -162,6 +166,13 @@ function(sb_lpc11xx_add_app_variant variant)
             endif()
         endforeach()
         set(_configurations "${_arg_CONFIGURATIONS}")
+    endif()
+    set(_debugOptimization "-O0")
+    if(DEFINED _arg_DEBUG_OPTIMIZATION)
+        if(NOT _arg_DEBUG_OPTIMIZATION MATCHES "^-O([0-3gsz]|fast)?$")
+            message(FATAL_ERROR "sb_lpc11xx_add_app_variant(): DEBUG_OPTIMIZATION must be -O<level>, not '${_arg_DEBUG_OPTIMIZATION}'")
+        endif()
+        set(_debugOptimization "${_arg_DEBUG_OPTIMIZATION}")
     endif()
     set(_version "${PROJECT_VERSION}")
     if(DEFINED _arg_VERSION)
@@ -189,7 +200,7 @@ function(sb_lpc11xx_add_app_variant variant)
     target_include_directories(${target} PRIVATE ${_arg_INCLUDE_DIRECTORIES})
     target_compile_definitions(${target} PRIVATE ${_arg_DEFINES})
     target_compile_options(${target} PRIVATE
-        $<$<CONFIG:Debug>:-O0>
+        $<$<CONFIG:Debug>:${_debugOptimization}>
         $<$<NOT:$<CONFIG:Debug>>:-Os>
     )
     target_link_libraries(${target} PRIVATE ${_arg_LIBRARIES})
