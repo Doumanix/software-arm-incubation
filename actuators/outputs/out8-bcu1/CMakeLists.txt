@@ -79,9 +79,6 @@ foreach(src ${OUT8_BCU1_COMMON_SRC})
 endforeach()
 
 include(${SB_COMMON_DIR}/lpc11xx/lpc11xx_firmware.cmake)
-# Start-up code and C library hooks from common/lpc11xx (sb_lpc11xx_firmware()) in place of the own copies in src/,
-# the position in the source list keeps the link order and with it the images
-list(TRANSFORM OUT8_BCU1_SRC REPLACE "^src/(libc_stubs|startup_lpc11xx)\\.cpp$" "${SB_LPC11XX_DIR}/\\1.cpp")
 
 # Build variants of the MCUXpresso project (name = configuration name without Debug/Release)
 #   o8: out8, 4t/2t: 4MU / 2MU controller, v103: 2MU controller <= v1.03,
