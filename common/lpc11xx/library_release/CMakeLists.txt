@@ -9,6 +9,8 @@
 #   - the compile definitions of the directory of the library (e.g. NDEBUG of the sblib) are set for this directory,
 #   - $<CONFIG:Release> is true and $<CONFIG:Debug> is false in all of them, $<CONFIG> is Release,
 #   - libraries it links are linked as their release instances.
+# Not taken over: source file properties (set_source_files_properties), COMPILE_FEATURES, precompiled headers and
+# INTERPROCEDURAL_OPTIMIZATION of the library target (none of the libraries uses them so far).
 # The sources stay in the CMakeLists.txt of the library, nothing is copied.
 
 set(_library "${SB_LPC11XX_RELEASE_LIBRARY}")
