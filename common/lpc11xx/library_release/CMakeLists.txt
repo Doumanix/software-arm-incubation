@@ -4,7 +4,8 @@
 # build a target links the libraries of its own configuration, so this directory compiles the same sources again with the
 # Release flags of the toolchain file also in the Debug configuration:
 #   - CMAKE_<LANG>_FLAGS_DEBUG are the Release flags in this directory only (directory scope),
-#   - sources, include directories, definitions, options and language standards are those of the library target,
+#   - sources, include directories, definitions, options and language standards are those of the library target
+#     (a property set on the library is taken over with its value, also OFF, e.g. CXX_EXTENSIONS OFF),
 #   - the compile definitions of the directory of the library (e.g. NDEBUG of the sblib) are set for this directory,
 #   - $<CONFIG:Release> is true and $<CONFIG:Debug> is false in all of them, $<CONFIG> is Release,
 #   - libraries it links are linked as their release instances.
@@ -53,8 +54,9 @@ foreach(_property
         COMPILE_DEFINITIONS COMPILE_OPTIONS INCLUDE_DIRECTORIES
         C_STANDARD C_STANDARD_REQUIRED C_EXTENSIONS CXX_STANDARD CXX_STANDARD_REQUIRED CXX_EXTENSIONS
         INTERFACE_COMPILE_DEFINITIONS INTERFACE_COMPILE_OPTIONS INTERFACE_INCLUDE_DIRECTORIES INTERFACE_LINK_OPTIONS)
-    get_target_property(_values ${_library} ${_property})
-    if(_values)
+    get_property(_isSet TARGET ${_library} PROPERTY ${_property} SET)
+    if(_isSet)
+        get_target_property(_values ${_library} ${_property})
         _sb_lpc11xx_as_release(_values "${_values}")
         set_property(TARGET ${_release} PROPERTY ${_property} "${_values}")
     else()
