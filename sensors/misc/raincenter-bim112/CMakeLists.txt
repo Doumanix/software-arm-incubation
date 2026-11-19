@@ -76,10 +76,13 @@ set(RAINCENTER_VARIANTS
     "4TE|FS|TE4"
 )
 # Flashstart variants as the MCUXpresso configurations (sb_lpc11xx_add_app_variant() arguments):
-#   TS_ARM: "Flashstart 0x3000 Release TS_ARM" and "Flashstart 0x3000 Debug TS_ARM", Debug with -Os, CPP_USE_HEAP (below)
-#           and the Release build of sblib
+#   TS_ARM: "Flashstart 0x3000 Release TS_ARM" and "Flashstart 0x3000 Debug TS_ARM", Debug with -Os, CPP_USE_HEAP
+#           (RAINCENTER_FLASHSTART_DEFINES_TS_ARM) and the Release build of sblib
 #   4TE:    "Flashstart 0x3000 Debug 4TE" only, Debug with the Release builds of sblib and CMSIS_CORE_LPC11xx
 set(RAINCENTER_FLASHSTART_TS_ARM CONFIGURATIONS Debug Release DEBUG_OPTIMIZATION -Os RELEASE_LIBRARIES sblib_arm)
+# Definitions of a Flashstart variant in addition to the common ones: "Flashstart 0x3000 Debug TS_ARM"
+# also defines CPP_USE_HEAP
+set(RAINCENTER_FLASHSTART_DEFINES_TS_ARM $<$<CONFIG:Debug>:CPP_USE_HEAP>)
 set(RAINCENTER_FLASHSTART_4TE CONFIGURATIONS Debug RELEASE_LIBRARIES CMSIS_CORE_LPC11xx_arm sblib_arm)
 
 # One firmware target per variant with the names of the MCUXpresso artifacts (sb_lpc11xx_add_app_variant() in
@@ -94,6 +97,7 @@ foreach(variant ${RAINCENTER_VARIANTS})
     list(GET _parts 0 _name)
     list(GET _parts 1 _flashstart)
     list(REMOVE_AT _parts 0 1)
+    set(_defines ${RAINCENTER_COMMON_DEFINES} ${_parts})
     set(_args
         FLASH_END ${RAINCENTER_FLASH_END}
         VERSION ${RAINCENTER_SW_VERSION}
@@ -103,18 +107,11 @@ foreach(variant ${RAINCENTER_VARIANTS})
             ${CMAKE_CURRENT_SOURCE_DIR}/inc
             ${SBLIB_PATH}/inc
             ${SBLPC_DIR}/inc
-        DEFINES ${RAINCENTER_COMMON_DEFINES} ${_parts}
         LIBRARIES CMSIS_CORE_LPC11xx_arm sblib_arm
     )
-    sb_lpc11xx_add_app_variant(${_name} ${_args})
+    sb_lpc11xx_add_app_variant(${_name} ${_args} DEFINES ${_defines})
     if(RAINCENTER_BUILD_FLASHSTART AND _flashstart STREQUAL "FS")
         sb_lpc11xx_add_app_variant(${_name} ${_args} FLASH_START ${RAINCENTER_FLASHSTART_ADDRESS}
-            ${RAINCENTER_FLASHSTART_${_name}})
+            ${RAINCENTER_FLASHSTART_${_name}} DEFINES ${_defines} ${RAINCENTER_FLASHSTART_DEFINES_${_name}})
     endif()
 endforeach()
-if(RAINCENTER_BUILD_FLASHSTART)
-    # MCUXpresso "Flashstart 0x3000 Debug TS_ARM" also defines CPP_USE_HEAP
-    target_compile_definitions(raincenter-bim112_Flashstart_${RAINCENTER_FLASHSTART_ADDRESS}_TS_ARM PRIVATE
-        $<$<CONFIG:Debug>:CPP_USE_HEAP>
-    )
-endif()
