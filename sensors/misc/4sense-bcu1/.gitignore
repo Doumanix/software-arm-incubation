@@ -5,7 +5,11 @@
 /src/log
 
 # misc
-/4*
+# build outputs in the project directory (first CMake draft: 4sense.axf, 4sense.map)
+/4*.axf
+/4*.map
+/4*.bin
+/4*.hex
 /run.cmd
 
 # CLION
