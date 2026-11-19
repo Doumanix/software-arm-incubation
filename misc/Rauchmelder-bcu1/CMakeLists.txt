@@ -7,8 +7,6 @@ set(CMAKE_C_STANDARD 17)
 set(CMAKE_C_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
-# ISO C++17 as in MCUXpresso, see -std=c++17 below (takes effect once CMake knows the default standard of the compiler)
-set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 # Path to the sblib repository. Relative paths are relative to this directory.
@@ -84,12 +82,11 @@ sb_lpc11xx_add_app_variant("" ${_args} FLASH_START 0x3000)
 sb_lpc11xx_add_app_variant("" ${_args} FLASH_START 0x7000 CONFIGURATIONS Debug
     RELEASE_LIBRARIES CMSIS_CORE_LPC11xx_arm sblib_arm)
 
-# As in MCUXpresso: ISO C++17 without GNU extensions, plain char signed in Release.
-# -std is set directly: the toolchain file forces the compiler, so CMake does not know its default standard
-# and ignores CXX_STANDARD/CXX_EXTENSIONS (the other targets get the GCC default gnu++17).
+# As in MCUXpresso: ISO C++17 without GNU extensions (-std=c++17), plain char signed in Release.
+# Only the app targets: sblib and CMSIS_CORE_LPC11xx keep gnu++17 as their MCUXpresso projects.
 foreach(target Rauchmelder-bcu1 Rauchmelder-bcu1_Flashstart_0x3000 Rauchmelder-bcu1_Flashstart_0x7000)
+    set_target_properties(${target} PROPERTIES CXX_EXTENSIONS OFF)
     target_compile_options(${target} PRIVATE
-        $<$<COMPILE_LANGUAGE:CXX>:-std=c++17>
         $<$<NOT:$<CONFIG:Debug>>:-fsigned-char>
     )
 endforeach()
