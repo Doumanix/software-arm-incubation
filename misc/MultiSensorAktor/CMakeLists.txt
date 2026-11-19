@@ -58,9 +58,7 @@ include(${SB_COMMON_DIR}/lpc11xx/lpc11xx_firmware.cmake)
 # Firmware as the configurations Debug, Release (target MultiSensorAktor_all) and Flashstart 0x3000 Release
 # (target MultiSensorAktor_flashstart) of the MCUXpresso project, artifacts
 # MultiSensorAktor[_Flashstart_<address>]_v<version>.axf (+ .map, .hex, .bin).
-# MCUXpresso links the configuration Debug with the Release builds of sblib and CMSIS_CORE_LPC11xx, CMake with the
-# Debug builds, the Debug image then does not fit in flash: the workflow build-arm-all builds Release only,
-# Debug stays a target (preset debug-arm)
+# As in MCUXpresso, the configuration Debug links the Release builds of sblib and CMSIS_CORE_LPC11xx (RELEASE_LIBRARIES)
 set(_args
     FLASH_END ${MSA_FLASH_END}
     STACK_SIZE ${MSA_STACK_SIZE}
@@ -83,5 +81,5 @@ set(_args
         $<$<NOT:$<CONFIG:Debug>>:NDEBUG>
     LIBRARIES CMSIS_CORE_LPC11xx_arm sblib_arm
 )
-sb_lpc11xx_add_app_variant("" ${_args})
+sb_lpc11xx_add_app_variant("" ${_args} RELEASE_LIBRARIES CMSIS_CORE_LPC11xx_arm sblib_arm)
 sb_lpc11xx_add_app_variant("" ${_args} FLASH_START ${MSA_FLASHSTART_ADDRESS})

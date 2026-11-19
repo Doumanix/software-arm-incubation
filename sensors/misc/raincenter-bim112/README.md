@@ -36,13 +36,16 @@ cmake --workflow --preset build-arm-all
 | Target | Content (Inhalt) |
 |---|---|
 | `raincenter-bim112_all` | variants `TS_ARM` and `4TE`, Debug and Release |
-| `raincenter-bim112_flashstart` | `raincenter-bim112_Flashstart_0x3000_TS_ARM` for the Selfbus bootloader, **Release only** |
+| `raincenter-bim112_flashstart` | `raincenter-bim112_Flashstart_0x3000_TS_ARM` for the Selfbus bootloader, Release |
+| `raincenter-bim112_flashstart_debug` | `raincenter-bim112_Flashstart_0x3000_TS_ARM` and `raincenter-bim112_Flashstart_0x3000_4TE`, Debug |
 
 Variant table `RAINCENTER_VARIANTS` in `CMakeLists.txt`. Flash for code ends at `0xF000` (last 4 KB sector = UserEeprom).
-CMake uses the own start-up code in all configurations (MCUXpresso only in Release). The Debug images do not fit into the
-flash, as in MCUXpresso. The workflow `build-arm-all` therefore builds Release only; the Debug targets stay and can be
-built explicitly: `cmake --build --preset debug-arm`. The MCUXpresso configurations `Flashstart 0x3000 Debug TS_ARM` and
-`Flashstart 0x3000 Debug 4TE` have no CMake target (bootloader variants are Release only in `common/lpc11xx/lpc11xx_firmware.cmake`).
+CMake uses the own start-up code in all configurations (MCUXpresso only in Release). The standalone Debug images do not
+fit into the flash, as in MCUXpresso. The workflow `build-arm-all` therefore builds Release and the bootloader variants in
+Debug (preset `debug-flashstart-arm`); the standalone Debug targets stay and can be built explicitly:
+`cmake --build --preset debug-arm`. As in MCUXpresso, `Flashstart 0x3000 Debug TS_ARM` compiles with `-Os` and
+`CPP_USE_HEAP` and links the Release build of sblib, `Flashstart 0x3000 Debug 4TE` links the Release builds of sblib and
+CMSIS_CORE_LPC11xx (`RELEASE_LIBRARIES`, release instances `sblib_arm_release`, `CMSIS_CORE_LPC11xx_arm_release`).
 
 Output `.axf`, `.hex`, `.bin`, `.map` in `cmake-build/<preset>/<config>/`, created by `sb_lpc11xx_add_app_variant()` in
 `common/lpc11xx/lpc11xx_firmware.cmake` (own start-up code and linker script, CRP check at 0x2FC for images from 0x0).

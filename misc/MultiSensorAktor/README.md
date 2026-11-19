@@ -74,9 +74,8 @@ cmake --workflow --preset build-arm-all
 | `MultiSensorAktor_flashstart` | `MultiSensorAktor_Flashstart_0x3000` for the Selfbus bootloader, **Release only** |
 
 Flash for code ends at `0xE000` (MemMapper from 0xE000, see `MSA_FLASH_END`), stack reserve `0x400` as in the MCUXpresso
-linker scripts. The Debug build does not fit into the flash with CMake: it links the sblib Debug build, the MCUXpresso
-Debug configuration links the sblib Release library. The workflow `build-arm-all` therefore builds Release only;
-the Debug target stays and can be built explicitly: `cmake --build --preset debug-arm`.
+linker scripts. As the MCUXpresso Debug configuration, the Debug build links the Release builds of sblib and
+CMSIS_CORE_LPC11xx (`RELEASE_LIBRARIES`, release instances `sblib_arm_release`, `CMSIS_CORE_LPC11xx_arm_release`).
 
 Output `.axf`, `.hex`, `.bin`, `.map` in `cmake-build/<preset>/<config>/`, created by `sb_lpc11xx_add_app_variant()` in
 `common/lpc11xx/lpc11xx_firmware.cmake` (own start-up code and linker script, CRP check at 0x2FC for images from 0x0).

@@ -42,10 +42,11 @@
             "configurePreset": "arm",
             "configuration": "Debug",
             "displayName": "ARM Target Debug Build",
-            "description": "Build the standalone firmware of Rauchmelder-bcu1 in Debug configuration",
+            "description": "Build the standalone firmware and the Selfbus bootloader firmware Flashstart 0x7000 of Rauchmelder-bcu1 in Debug configuration",
             "hidden": false,
             "targets": [
-                "Rauchmelder-bcu1_all"
+                "Rauchmelder-bcu1_all",
+                "Rauchmelder-bcu1_flashstart_debug"
             ]
         },
         {

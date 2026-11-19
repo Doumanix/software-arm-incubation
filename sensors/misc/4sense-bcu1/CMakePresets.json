@@ -42,7 +42,7 @@
             "configurePreset": "arm",
             "configuration": "Debug",
             "displayName": "ARM Target Debug Build",
-            "description": "Build all standalone 4sense-bcu1 variants in Debug configuration; does not fit the flash (overflow by 5780 B), not in the workflow preset build-arm-all",
+            "description": "Build all standalone 4sense-bcu1 variants in Debug configuration",
             "hidden": false,
             "targets": [
                 "4sense-bcu1_all"
@@ -64,8 +64,8 @@
     "workflowPresets": [
         {
             "name": "build-arm-all",
-            "description": "Build all 4sense-bcu1 variants in Release configuration (the Debug targets do not fit the flash, see README)",
-            "displayName": "Build ARM (Release)",
+            "description": "Build 4sense-bcu1 in Debug and Release configurations",
+            "displayName": "Build ARM (all configs)",
             "steps": [
                 {
                     "type": "configure",
@@ -74,6 +74,10 @@
                 {
                     "type": "build",
                     "name": "release-arm"
+                },
+                {
+                    "type": "build",
+                    "name": "debug-arm"
                 }
             ]
         }

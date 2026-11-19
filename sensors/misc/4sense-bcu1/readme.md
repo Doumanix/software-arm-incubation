@@ -24,7 +24,7 @@ and onewire classes. It also should be built with `-DSERIAL_WRITE_DIRECT` if log
 is to succeed.
 
 CMake presets (in addition to the MCUXpresso project): `arm`, LPC1115, one target for each configuration of
-the MCUXpresso project (workflow `build-arm-all`, Release only).
+the MCUXpresso project (workflow `build-arm-all`, Release and Debug).
 
 ```
 cmake --workflow --preset build-arm-all
@@ -38,6 +38,5 @@ in `cmake-build/<preset>/<config>/`, created by `sb_lpc11xx_add_app_variant()` i
 As in the MCUXpresso project, Debug defines `LOGGING` and all configurations link the serial logger
 (`logger_arm` from `sb_lpc11xx_add_logger()`).
 
-The Debug targets (Debug 4TE, Debug TS_ARM) do not fit the flash (overflow by 5780 B) and are not part of the
-workflow `build-arm-all`: MCUXpresso links these configurations with the Release builds of sblib and logger,
-CMake with the Debug builds.
+As in the MCUXpresso project, the Debug targets (Debug 4TE, Debug TS_ARM) link the Release builds of sblib and logger
+(`RELEASE_LIBRARIES`, release instances `sblib_arm_release`, `logger_arm_release`).

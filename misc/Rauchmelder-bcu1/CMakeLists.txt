@@ -76,12 +76,13 @@ set(_args
 # Firmware as the configurations of the MCUXpresso project (sb_lpc11xx_add_app_variant() in common/lpc11xx/lpc11xx_firmware.cmake):
 #   Debug and Release: target Rauchmelder-bcu1 in Rauchmelder-bcu1_all, from 0x0
 #   Flashstart 0x3000 Release: target Rauchmelder-bcu1_Flashstart_0x3000, built by the preset release-arm
-#   Flashstart 0x7000 Debug: target Rauchmelder-bcu1_Flashstart_0x7000, not in a preset: MCUXpresso links this configuration with
-#   the Release builds of sblib and CMSIS_CORE_LPC11xx, CMake with the Debug builds, the image then does not fit from 0x7000
-# Both bootloader targets are in Rauchmelder-bcu1_flashstart. Artifacts <target>_v<version>.axf (+ .map, .hex, .bin)
+#   Flashstart 0x7000 Debug: target Rauchmelder-bcu1_Flashstart_0x7000 in Rauchmelder-bcu1_flashstart_debug, built by the
+#   preset debug-arm; linked with the Release builds of sblib and CMSIS_CORE_LPC11xx as in MCUXpresso (RELEASE_LIBRARIES)
+# Artifacts <target>_v<version>.axf (+ .map, .hex, .bin)
 sb_lpc11xx_add_app_variant("" ${_args})
 sb_lpc11xx_add_app_variant("" ${_args} FLASH_START 0x3000)
-sb_lpc11xx_add_app_variant("" ${_args} FLASH_START 0x7000)
+sb_lpc11xx_add_app_variant("" ${_args} FLASH_START 0x7000 CONFIGURATIONS Debug
+    RELEASE_LIBRARIES CMSIS_CORE_LPC11xx_arm sblib_arm)
 
 # As in MCUXpresso: ISO C++17 without GNU extensions, plain char signed in Release.
 # -std is set directly: the toolchain file forces the compiler, so CMake does not know its default standard

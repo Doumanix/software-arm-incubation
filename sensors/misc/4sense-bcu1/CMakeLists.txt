@@ -84,8 +84,8 @@ set(APP_VARIANTS
 # 4sense-bcu1[_Flashstart_<address>]_<variant>_v<version>.axf (+ .map, .hex, .bin):
 # standalone from 0x0, Debug and Release (target 4sense-bcu1_all), and with APP_BUILD_FLASHSTART for the
 # Selfbus bootloader from APP_FLASHSTART_ADDRESS, Release only (target 4sense-bcu1_flashstart)
-# Debug 4TE and Debug TS_ARM do not fit (flash overflow by 5780 B) and are not in the workflow preset build-arm-all:
-# MCUXpresso links these configurations with the Release builds of sblib and logger, CMake with the Debug builds.
+# Debug 4TE and Debug TS_ARM link the Release builds of sblib and logger as in MCUXpresso (RELEASE_LIBRARIES),
+# CMSIS_CORE_LPC11xx in its Debug build.
 foreach(variant ${APP_VARIANTS})
     string(REPLACE "|" ";" _parts "${variant}")
     string(REPLACE "," ";" _parts "${_parts}")
@@ -102,7 +102,7 @@ foreach(variant ${APP_VARIANTS})
         DEFINES ${APP_COMMON_DEFINES} ${_parts}
         LIBRARIES CMSIS_CORE_LPC11xx_arm logger_arm sblib_arm
     )
-    sb_lpc11xx_add_app_variant(${_name} ${_args})
+    sb_lpc11xx_add_app_variant(${_name} ${_args} RELEASE_LIBRARIES logger_arm sblib_arm)
     if(APP_BUILD_FLASHSTART)
         sb_lpc11xx_add_app_variant(${_name} ${_args} FLASH_START ${APP_FLASHSTART_ADDRESS})
     endif()
