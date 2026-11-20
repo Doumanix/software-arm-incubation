@@ -22,7 +22,7 @@
             "name": "default-toolchain-arm-none-eabi",
             "description": "Sets the generic Toolchain arm-none-eabi (from ARM_TOOLCHAIN_PATH, MCUXPRESSO_TOOLCHAIN_PATH or PATH)",
             "hidden": true,
-            "toolchainFile": "${sourceDir}/../../../software-arm-lib/cmake/toolchains/arm-none-eabi.cmake"
+            "toolchainFile": "${sourceDir}/../../software-arm-lib/cmake/toolchains/arm-none-eabi.cmake"
         },
         {
             "name": "arm",

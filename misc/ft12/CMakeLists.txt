@@ -8,11 +8,16 @@ set(CMAKE_C_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-set(SB_PATH_TO_SBLIB_REPO "../../../software-arm-lib" CACHE PATH "Path to the sblib repository (e.g. /home/user/sblib).
+# Path to the sblib repository. Relative paths are relative to this directory.
+set(SB_PATH_TO_SBLIB_REPO "../../software-arm-lib" CACHE PATH "Path to the sblib repository (e.g. /home/user/sblib).
  This is used to set SBLIB_PATH and SBLPC_DIR based on the expected structure of the sblib repository.")
-
-set(SBLPC_DIR ${CMAKE_CURRENT_SOURCE_DIR}/${SB_PATH_TO_SBLIB_REPO}/vendor/CMSIS_CORE_LPC11xx CACHE PATH "Path to the 'CMSIS_CORE_LPC11xx' directory")
-set(SBLIB_PATH "${CMAKE_SOURCE_DIR}/${SB_PATH_TO_SBLIB_REPO}/sblib" CACHE PATH "Path to the sblib")
+if(IS_ABSOLUTE "${SB_PATH_TO_SBLIB_REPO}")
+    set(_sblib_repo "${SB_PATH_TO_SBLIB_REPO}")
+else()
+    set(_sblib_repo "${CMAKE_CURRENT_SOURCE_DIR}/${SB_PATH_TO_SBLIB_REPO}")
+endif()
+set(SBLPC_DIR "${_sblib_repo}/vendor/CMSIS_CORE_LPC11xx" CACHE PATH "Path to the 'CMSIS_CORE_LPC11xx' directory")
+set(SBLIB_PATH "${_sblib_repo}/sblib" CACHE PATH "Path to the sblib")
 set(SB_COMMON_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../common" CACHE PATH "Path to the incubation 'common' directory")
 
 # Toolchain file is set in CMakePresets.json or on command line
