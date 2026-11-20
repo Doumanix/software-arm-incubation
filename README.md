@@ -14,7 +14,7 @@ This repository contains Selfbus software projects for the ARM microcontrollers 
 ## Building with CMake
 
 - Clone with the library submodule `software-arm-lib`; the CMake presets use its toolchain files
-  (`${sourceDir}/../../../software-arm-lib/cmake/toolchains/...`):  
+  (`${sourceDir}/../../../software-arm-lib/cmake/toolchains/...`, `../../software-arm-lib` for apps two levels deep, e.g. `misc/ft12`):  
   `git clone --recurse-submodules <url-of-this-repository>`
 - The submodule pointer still is an older library state without `cmake/toolchains/arm-none-eabi.cmake`. There,
   `cmake --preset arm` stops with
