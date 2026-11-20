@@ -32,6 +32,3 @@ This repository contains Selfbus software projects for the ARM microcontrollers 
   `cmake --build --preset release-arm`  
   A `CMakeUserPresets.json` with a preset that inherits `arm` and sets `toolchainFile` and `SB_PATH_TO_SBLIB_REPO`
   does the same.
-- `misc/ft12` is only two levels deep, so its preset path points out of the repository. Use the way above there,
-  from `misc/ft12`, with `<lib>` = `../../software-arm-lib` and `-DSB_PATH_TO_SBLIB_REPO:STRING=<lib>` (`:STRING` keeps
-  the path relative). The preset will be fixed separately.
