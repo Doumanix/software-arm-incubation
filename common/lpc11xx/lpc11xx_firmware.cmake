@@ -38,7 +38,8 @@ set(SB_LPC11XX_DIR "${CMAKE_CURRENT_LIST_DIR}")
 #             RAM then starts at 0x100000d4, the bus updater copies 0xd4 bytes in jumpToApplication().
 #   STACK_SIZE: optional, stack reserve __StackSize, _sbrk() keeps the heap below it (default 0x800)
 # Writes <name>.map, <name>.hex and <name>.bin next to the executable (<name> = OUTPUT_NAME or target name).
-# Images starting at 0x0: stops the build if the word at 0x2FC is a code read protection value.
+# Every image: stops the build if the sum of the first eight words (vector table checksum) is not 0. Images starting
+# at 0x0 are also checked for a code read protection value in the word at 0x2FC.
 function(sb_lpc11xx_firmware target flashEnd)
     cmake_parse_arguments(PARSE_ARGV 2 _arg "" "FLASH_START;STACK_SIZE" "")
     if(_arg_UNPARSED_ARGUMENTS)
@@ -118,13 +119,17 @@ function(sb_lpc11xx_firmware target flashEnd)
         COMMAND ${CMAKE_OBJCOPY} -O binary $<TARGET_FILE:${target}> ${_base}.bin
         VERBATIM
     )
-    if(NOT DEFINED _arg_FLASH_START)
-        # The image starts at 0x0: stop if the word at 0x2FC is a code read protection value
-        add_custom_command(TARGET ${target} POST_BUILD
-            COMMAND ${CMAKE_COMMAND} -DIMAGE=${_base}.bin -P ${_crpScript}
-            VERBATIM
-        )
+    # Stop if the vector table checksum of the image is wrong (every image) or, for an image at 0x0,
+    # the word at 0x2FC is a code read protection value
+    if(DEFINED _arg_FLASH_START)
+        set(_checkFlashStart -DFLASH_START=${_arg_FLASH_START})
+    else()
+        set(_checkFlashStart "")
     endif()
+    add_custom_command(TARGET ${target} POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -DIMAGE=${_base}.bin ${_checkFlashStart} -P ${_crpScript}
+        VERBATIM
+    )
 endfunction()
 
 # Adds the firmware target of one build variant with the artifact names of the MCUXpresso projects:
