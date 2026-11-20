@@ -73,7 +73,11 @@ function(sb_lpc11xx_firmware target flashEnd)
         endif()
     endif()
 
-    set(_crpScript "${SBLIB_PATH}/../firmware_updater/bootloader/check_crp_word.cmake")
+    set(_crpScript "${SBLIB_PATH}/../firmware_updater/bootloader/check_lpc_image.cmake")
+    if(NOT EXISTS "${_crpScript}")
+        # older library: the script was named check_crp_word.cmake
+        set(_crpScript "${SBLIB_PATH}/../firmware_updater/bootloader/check_crp_word.cmake")
+    endif()
     if(NOT EXISTS "${_crpScript}")
         message(FATAL_ERROR "CRP check script not found (${_crpScript}). Check setting of SBLIB_PATH")
     endif()
