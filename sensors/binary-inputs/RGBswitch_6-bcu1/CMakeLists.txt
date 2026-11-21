@@ -19,7 +19,6 @@ else()
 endif()
 set(SBLPC_DIR "${_sblib_repo}/vendor/CMSIS_CORE_LPC11xx" CACHE PATH "Path to the 'CMSIS_CORE_LPC11xx' directory")
 set(SBLIB_PATH "${_sblib_repo}/sblib" CACHE PATH "Path to the sblib")
-set(SB_COMMON_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../../common" CACHE PATH "Path to the incubation 'common' directory")
 
 # Toolchain file is set in CMakePresets.json or on command line
 if(CMAKE_CROSSCOMPILING AND NOT DEFINED CMAKE_TOOLCHAIN_FILE)
@@ -34,8 +33,8 @@ endif()
 if(NOT EXISTS "${SBLPC_DIR}")
     message(FATAL_ERROR "CMSIS_CORE_LPC11xx project not found. Check setting of SBLPC_DIR (${SBLPC_DIR})")
 endif()
-if(NOT EXISTS "${SB_COMMON_DIR}/lpc11xx")
-    message(FATAL_ERROR "common directory not found. Check setting of SB_COMMON_DIR (${SB_COMMON_DIR})")
+if(NOT EXISTS "${SBLIB_PATH}/../lpc11xx")
+    message(FATAL_ERROR "lpc11xx not found in the sblib repository. Check setting of SBLIB_PATH (${SBLIB_PATH})")
 endif()
 if(NOT CMAKE_CROSSCOMPILING)
     message(FATAL_ERROR "Unknown architecture. Only cross-compiling for ARM is supported.")
@@ -50,7 +49,7 @@ set(RGBSWITCH_SW_VERSION "${PROJECT_VERSION}" CACHE STRING "Software version use
 
 include(RGBswitch_6-bcu1.cmake)
 # Own start-up code and linker script, MCUXpresso uses the same start-up code via src/lpc11xx
-include(${SB_COMMON_DIR}/lpc11xx/lpc11xx_firmware.cmake)
+include(${SBLIB_PATH}/../lpc11xx/lpc11xx_firmware.cmake)
 
 # Definitions of all configurations (as in the MCUXpresso build configurations)
 set(RGBSWITCH_COMMON_DEFINES
@@ -73,7 +72,7 @@ set(_args
     LIBRARIES CMSIS_CORE_LPC11xx_arm sblib_arm
 )
 
-# Firmware as the configurations of the MCUXpresso project (sb_lpc11xx_add_app_variant() in common/lpc11xx/lpc11xx_firmware.cmake):
+# Firmware as the configurations of the MCUXpresso project (sb_lpc11xx_add_app_variant() in lpc11xx/lpc11xx_firmware.cmake):
 #   Debug and Release (board __LPC11XX_GNAXBOARD__): target RGBswitch_6-bcu1 in RGBswitch_6-bcu1_all, from 0x0
 #   Flashstart 0x3000 Release (board __LPC11XX_IO16__): target RGBswitch_6-bcu1_Flashstart_0x3000 in RGBswitch_6-bcu1_flashstart, Release only
 # Artifacts <target>_v<version>.axf (+ .map, .hex, .bin)

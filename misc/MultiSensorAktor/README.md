@@ -78,4 +78,5 @@ linker scripts. As the MCUXpresso Debug configuration, the Debug build links the
 CMSIS_CORE_LPC11xx (`RELEASE_LIBRARIES`, release instances `sblib_arm_release`, `CMSIS_CORE_LPC11xx_arm_release`).
 
 Output `.axf`, `.hex`, `.bin`, `.map` in `cmake-build/<preset>/<config>/`, created by `sb_lpc11xx_add_app_variant()` in
-`common/lpc11xx/lpc11xx_firmware.cmake` (own start-up code and linker script, CRP check at 0x2FC for images from 0x0).
+`software-arm-lib/lpc11xx/lpc11xx_firmware.cmake` (own start-up code and linker script,
+CRP check at 0x2FC for images from 0x0).

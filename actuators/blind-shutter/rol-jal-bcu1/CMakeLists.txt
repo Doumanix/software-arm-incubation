@@ -34,8 +34,11 @@ endif()
 if(NOT EXISTS "${SBLPC_DIR}")
     message(FATAL_ERROR "CMSIS_CORE_LPC11xx project not found. Check setting of SBLPC_DIR (${SBLPC_DIR})")
 endif()
-if(NOT EXISTS "${SB_COMMON_DIR}/lpc11xx")
+if(NOT EXISTS "${SB_COMMON_DIR}/hand-actuation")
     message(FATAL_ERROR "common directory not found. Check setting of SB_COMMON_DIR (${SB_COMMON_DIR})")
+endif()
+if(NOT EXISTS "${SBLIB_PATH}/../lpc11xx")
+    message(FATAL_ERROR "lpc11xx not found in the sblib repository. Check setting of SBLIB_PATH (${SBLIB_PATH})")
 endif()
 if(NOT CMAKE_CROSSCOMPILING)
     message(FATAL_ERROR "Unknown architecture. Only cross-compiling for ARM is supported.")
@@ -50,7 +53,7 @@ set(ROL_JAL_SW_VERSION "${PROJECT_VERSION}" CACHE STRING "Software version used 
 
 include(rol-jal-bcu1.cmake)
 # Own start-up code and linker script, MCUXpresso uses the same start-up code via src/lpc11xx
-include(${SB_COMMON_DIR}/lpc11xx/lpc11xx_firmware.cmake)
+include(${SBLIB_PATH}/../lpc11xx/lpc11xx_firmware.cmake)
 
 set(_common_sources "")
 foreach(src ${ROL_JAL_BCU1_COMMON_SRC})

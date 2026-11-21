@@ -34,7 +34,7 @@ Variants `4TE` and `TS_ARM` (controller type).
 LPC1115 targets `4sense-bcu1_all` (Debug and Release from 0x0) and `4sense-bcu1_flashstart` (Release only, behind the
 Selfbus bootloader at 0x3000), output `4sense-bcu1[_Flashstart_0x3000]_<variant>_v<version>.axf`, `.hex`, `.bin`, `.map`
 in `cmake-build/<preset>/<config>/`, created by `sb_lpc11xx_add_app_variant()` in
-`common/lpc11xx/lpc11xx_firmware.cmake`.
+`software-arm-lib/lpc11xx/lpc11xx_firmware.cmake`.
 As in the MCUXpresso project, Debug defines `LOGGING` and all configurations link the serial logger
 (`logger_arm` from `sb_lpc11xx_add_logger()`).
 

@@ -33,7 +33,7 @@ cmake --workflow --preset build-arm-all
 
 LPC1115 target `in4-bcu2_all`, output `in4-bcu2_v<version>.axf`, `.hex`, `.bin`, `.map` in
 `cmake-build/<preset>/<config>/`, created by `sb_lpc11xx_add_app_variant()` in
-`common/lpc11xx/lpc11xx_firmware.cmake`.
+`software-arm-lib/lpc11xx/lpc11xx_firmware.cmake`.
 
 Pico 2 test board (RP2350): input channel 1..4 on GPIO2, GPIO3, GPIO6, GPIO7 (pull-up, contact
 to GND), LED on GPIO25 (on-board LED). KNX and programming button as defined by the sblib board
