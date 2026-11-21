@@ -27,7 +27,6 @@ else()
 endif()
 set(SBLPC_DIR "${_sblib_repo}/vendor/CMSIS_CORE_LPC11xx" CACHE PATH "Path to the 'CMSIS_CORE_LPC11xx' directory")
 set(SBLIB_PATH "${_sblib_repo}/sblib" CACHE PATH "Path to the sblib")
-set(SB_COMMON_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../../common" CACHE PATH "Path to the incubation 'common' directory")
 
 # Toolchain file is set in CMakePresets.json or on command line
 if(CMAKE_CROSSCOMPILING AND NOT DEFINED CMAKE_TOOLCHAIN_FILE)
@@ -42,8 +41,8 @@ endif()
 if(NOT EXISTS "${SBLPC_DIR}")
     message(FATAL_ERROR "CMSIS_CORE_LPC11xx project not found. Check setting of SBLPC_DIR (${SBLPC_DIR})")
 endif()
-if(NOT EXISTS "${SB_COMMON_DIR}/lpc11xx")
-    message(FATAL_ERROR "common directory not found. Check setting of SB_COMMON_DIR (${SB_COMMON_DIR})")
+if(NOT EXISTS "${SBLIB_PATH}/../lpc11xx")
+    message(FATAL_ERROR "lpc11xx not found in the sblib repository. Check setting of SBLIB_PATH (${SBLIB_PATH})")
 endif()
 if(NOT CMAKE_CROSSCOMPILING)
     message(FATAL_ERROR "Unknown architecture. Only cross-compiling for ARM is supported.")
@@ -58,7 +57,7 @@ set(IN4_SW_VERSION "${PROJECT_VERSION}" CACHE STRING "Software version used in t
 
 include(in4-bcu2.cmake)
 # Own start-up code and linker script, MCUXpresso uses the same start-up code via src/lpc11xx
-include(${SB_COMMON_DIR}/lpc11xx/lpc11xx_firmware.cmake)
+include(${SBLIB_PATH}/../lpc11xx/lpc11xx_firmware.cmake)
 
 # Firmware as the Debug and Release configurations of the MCUXpresso project (no further variants),
 # target in4-bcu2 and in4-bcu2_all, artifacts in4-bcu2_v<version>.axf (+ .map, .hex, .bin)

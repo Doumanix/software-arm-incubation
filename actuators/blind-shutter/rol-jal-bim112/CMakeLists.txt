@@ -34,8 +34,11 @@ endif()
 if(NOT EXISTS "${SBLPC_DIR}")
     message(FATAL_ERROR "CMSIS_CORE_LPC11xx project not found. Check setting of SBLPC_DIR (${SBLPC_DIR})")
 endif()
-if(NOT EXISTS "${SB_COMMON_DIR}/lpc11xx" OR NOT EXISTS "${SB_COMMON_DIR}/hand-actuation")
+if(NOT EXISTS "${SB_COMMON_DIR}/hand-actuation")
     message(FATAL_ERROR "common directory not found. Check setting of SB_COMMON_DIR (${SB_COMMON_DIR})")
+endif()
+if(NOT EXISTS "${SBLIB_PATH}/../lpc11xx")
+    message(FATAL_ERROR "lpc11xx not found in the sblib repository. Check setting of SBLIB_PATH (${SBLIB_PATH})")
 endif()
 if(NOT CMAKE_CROSSCOMPILING)
     message(FATAL_ERROR "Unknown architecture. Only cross-compiling for ARM is supported.")
@@ -52,7 +55,7 @@ target_compile_options(sblib_arm PRIVATE $<$<CONFIG:Debug>:-Os>)
 set(APP_FLASH_END "0xF000" CACHE STRING "End of the flash area usable for code (start of the UserEeprom sector)")
 
 # Own start-up code and linker script, MCUXpresso uses src/cr_startup_lpc11xx.cpp and src/cr_cpp_config.cpp instead
-include(${SB_COMMON_DIR}/lpc11xx/lpc11xx_firmware.cmake)
+include(${SBLIB_PATH}/../lpc11xx/lpc11xx_firmware.cmake)
 
 # In MCUXpresso as linked folders src/app-common (common/hand-actuation) and src/bus_voltage
 set(APP_SRC

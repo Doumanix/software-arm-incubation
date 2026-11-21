@@ -1,9 +1,8 @@
 /*
  * Linker script of the MCUXpresso build configurations with flash start 0x0 (own start-up code).
- * Memory layout and stack reserve as sb_lpc11xx_firmware() in common/lpc11xx/lpc11xx_firmware.cmake (flash end 0xF000).
- * Sections: common/lpc11xx/lpc11xx_app_sections.ld
- *
- * Copyright (c) 2026 Doumanix <doumanix@gmx.de>
+ * Memory layout and stack reserve as sb_lpc11xx_firmware() in software-arm-lib/lpc11xx/lpc11xx_firmware.cmake
+ * (flash end 0xF000).
+ * Sections: software-arm-lib/lpc11xx/lpc11xx_app_sections.ld
  *
  * Copyright 2008-2013 Code Red Technologies Ltd,
  * Copyright 2013-2026 NXP
@@ -34,4 +33,4 @@ MEMORY
 __StackSize = 0x400;
 
 /* Path relative to the build directory sensors/binary-inputs/in16-bim112/<configuration> */
-INCLUDE ../../../../common/lpc11xx/lpc11xx_app_sections.ld
+INCLUDE ../../../../software-arm-lib/lpc11xx/lpc11xx_app_sections.ld

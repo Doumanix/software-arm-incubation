@@ -2,10 +2,8 @@
  * Linker script of the MCUXpresso build configurations "Flashstart 0x3000" (own start-up code, behind the bootloader).
  * Flash 0x3000 up to 0xE000: MemMapper(0xe000, 0x1000) in src/app_main.cpp uses the sector before the UserEeprom.
  * RAM from 0x100000D4 as linkscripts/memory.ldt: the bootloader copies 0xD4 bytes to the start of the RAM.
- * Stack reserve as sb_lpc11xx_firmware() in common/lpc11xx/lpc11xx_firmware.cmake.
- * Sections: common/lpc11xx/lpc11xx_app_sections.ld
- *
- * Copyright (c) 2026 Doumanix <doumanix@gmx.de>
+ * Stack reserve as sb_lpc11xx_firmware() in software-arm-lib/lpc11xx/lpc11xx_firmware.cmake.
+ * Sections: software-arm-lib/lpc11xx/lpc11xx_app_sections.ld
  *
  * Copyright 2008-2013 Code Red Technologies Ltd,
  * Copyright 2013-2026 NXP
@@ -38,4 +36,4 @@ MEMORY
 __StackSize = 0x400;
 
 /* Path relative to the build directory misc/MultiSensorAktor/<configuration> */
-INCLUDE ../../../common/lpc11xx/lpc11xx_app_sections.ld
+INCLUDE ../../../software-arm-lib/lpc11xx/lpc11xx_app_sections.ld

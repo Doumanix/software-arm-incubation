@@ -24,6 +24,6 @@ cmake --workflow --preset build-arm-all
 
 LPC1115 target `rain-bim112_all` (Debug and Release), output `rain-bim112_v<version>.axf`, `.hex`, `.bin`, `.map`
 in `cmake-build/<preset>/<config>/`, created by `sb_lpc11xx_add_app_variant()` in
-`common/lpc11xx/lpc11xx_firmware.cmake`.
+`software-arm-lib/lpc11xx/lpc11xx_firmware.cmake`.
 As in the MCUXpresso project, Debug defines `LOGGING` and all configurations link the serial logger
 (`logger_arm` from `sb_lpc11xx_add_logger()`).

@@ -24,4 +24,5 @@ cmake --workflow --preset build-arm-all
 Sources from `../USB-IF_common` as in the MCUXpresso project. Flash for code ends at `0xF000` (last 4 KB sector = UserEeprom).
 
 Output `.axf`, `.hex`, `.bin`, `.map` in `cmake-build/<preset>/<config>/`, created by `sb_lpc11xx_add_app_variant()` in
-`common/lpc11xx/lpc11xx_firmware.cmake` (own start-up code and linker script, CRP check at 0x2FC for images from 0x0).
+`software-arm-lib/lpc11xx/lpc11xx_firmware.cmake` (own start-up code and linker script,
+CRP check at 0x2FC for images from 0x0).

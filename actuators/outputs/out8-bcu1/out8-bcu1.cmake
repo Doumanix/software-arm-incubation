@@ -7,10 +7,10 @@ set(OUT8_BCU1_SRC
     inc/outputsBiStable.h
     src/app_main.cpp
     src/app_out8.cpp
-    ${SB_COMMON_DIR}/lpc11xx/libc_stubs.cpp
+    ${SBLIB_PATH}/../lpc11xx/libc_stubs.cpp
     src/outputs.cpp
     src/outputsBiStable.cpp
-    ${SB_COMMON_DIR}/lpc11xx/startup_lpc11xx.cpp
+    ${SBLIB_PATH}/../lpc11xx/startup_lpc11xx.cpp
 )
 
 # In MCUXpresso as linked folders src/bus_voltage and src/hand-actuation

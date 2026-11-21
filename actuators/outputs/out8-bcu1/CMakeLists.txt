@@ -78,7 +78,7 @@ foreach(src ${OUT8_BCU1_COMMON_SRC})
     list(APPEND _common_sources "${SB_COMMON_DIR}/${src}")
 endforeach()
 
-include(${SB_COMMON_DIR}/lpc11xx/lpc11xx_firmware.cmake)
+include(${SBLIB_PATH}/../lpc11xx/lpc11xx_firmware.cmake)
 
 # Build variants of the MCUXpresso project (name = configuration name without Debug/Release)
 #   o8: out8, 4t/2t: 4MU / 2MU controller, v103: 2MU controller <= v1.03,
@@ -96,7 +96,7 @@ set(OUT8_VARIANTS
 )
 
 # One firmware target per variant with the names of the MCUXpresso artifacts (sb_lpc11xx_add_app_variant() in
-# common/lpc11xx/lpc11xx_firmware.cmake): standalone from 0x0, Debug and Release (target out8-bcu1_all), and with
+# lpc11xx/lpc11xx_firmware.cmake): standalone from 0x0, Debug and Release (target out8-bcu1_all), and with
 # OUT8_BUILD_FLASHSTART for the Selfbus bootloader from OUT8_FLASHSTART_ADDRESS, Release only (target out8-bcu1_flashstart)
 foreach(variant ${OUT8_VARIANTS})
     string(REPLACE "|" ";" _parts "${variant}")
