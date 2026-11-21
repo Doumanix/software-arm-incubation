@@ -79,7 +79,8 @@ function(sb_lpc11xx_firmware target flashEnd)
         set(_crpScript "${SBLIB_PATH}/../firmware_updater/bootloader/check_crp_word.cmake")
     endif()
     if(NOT EXISTS "${_crpScript}")
-        message(FATAL_ERROR "CRP check script not found (${_crpScript}). Check setting of SBLIB_PATH")
+        message(FATAL_ERROR "Image check script not found (check_lpc_image.cmake or check_crp_word.cmake in "
+                            "${SBLIB_PATH}/../firmware_updater/bootloader). Check setting of SBLIB_PATH")
     endif()
 
     get_target_property(_name ${target} OUTPUT_NAME)
