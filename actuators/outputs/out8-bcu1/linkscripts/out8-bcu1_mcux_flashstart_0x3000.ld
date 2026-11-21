@@ -8,10 +8,9 @@
  *   - "Flashstart 0xWXYZ":  flash  0xWXYZ / 60 KB - 0xWXYZ,
  *                          RAM    0x100000d4 / 8 KB - 0xd4 (bus updater copies 0xd4 bytes)
  *
- * Start-up code: common/lpc11xx/startup_lpc11xx.cpp (symbols __data_load__, __data_start__, __bss_start__ ...),
- * heap (up to __StackLimit) and abort(): common/lpc11xx/libc_stubs.cpp (no NXP run-time library)
- *
- * Copyright (c) 2026 Doumanix <doumanix@gmx.de>
+ * Start-up code: software-arm-lib/lpc11xx/startup_lpc11xx.cpp (symbols __data_load__, __data_start__,
+ * __bss_start__ ...), heap (up to __StackLimit) and abort(): software-arm-lib/lpc11xx/libc_stubs.cpp
+ * (no NXP run-time library)
  *
  * Copyright 2008-2013 Code Red Technologies Ltd,
  * Copyright 2013-2026 NXP
