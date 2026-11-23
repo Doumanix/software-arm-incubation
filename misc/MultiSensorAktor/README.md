@@ -88,8 +88,9 @@ With the configuration in the flash the code ends before the I2C configuration (
 `ASSERT` stops the link if the image reaches behind `0x10000`. With the chip, SSP1 (PIO3_2, PIO2_2, PIO2_3, PIO2_4)
 can't be configured as ARM pins (`ARMPinItem::Reserved()`).
 
-Stack reserve `0x400` as in the MCUXpresso linker scripts. As the MCUXpresso Debug configuration, the Debug build
-links the Release builds of sblib and CMSIS_CORE_LPC11xx (`RELEASE_LIBRARIES`, release instances `sblib_arm_release`,
+Stack reserve `0x500` as in the MCUXpresso linker scripts (worst case 1128 B: BME688 + bus ISR; without BME688
+1080 B: group telegram + bus ISR). As the MCUXpresso Debug configuration, the Debug build links the Release builds of
+sblib and CMSIS_CORE_LPC11xx (`RELEASE_LIBRARIES`, release instances `sblib_arm_release`,
 `CMSIS_CORE_LPC11xx_arm_release`). The Bosch BME68x Sensor API (`src/bme68x/bme68x.c`) is compiled with `-Os` in Debug
 too, otherwise the Debug image would not fit (MCUXpresso: optimization of the C compiler in Debug).
 

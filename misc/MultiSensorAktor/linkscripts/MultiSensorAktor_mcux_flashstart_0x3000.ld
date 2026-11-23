@@ -28,12 +28,11 @@ MEMORY
       __top_RAM = 0x100000D4 + 0x1F2C;
 
 /* Stack reserve, _sbrk() keeps the heap below __StackTop - __StackSize.
- * 1 KB instead of 2 KB (CMake) for the heap: sblib MASK0701 needs 4488 B, the items up to 3220 B with 35 ports.
- * Not measured on hardware. Static estimate from the machine code (main + 2 nested ISRs, indirect calls followed
- * 2 levels, not a strict bound): about 1.5 KB Release, 1.6 KB Debug, above 1 KB.
- * in16-bim112 measured max. 680 B with 1 KB.
+ * 1.25 KB instead of 2 KB (CMake) for the heap: sblib MASK0701 needs 4488 B, the items up to 3220 B with 35 ports.
+ * Worst case from the machine code 1080 B (group telegram + bus ISR), format() at the first download into a fresh
+ * device 1056 B, both above 1 KB.
  */
-__StackSize = 0x400;
+__StackSize = 0x500;
 
 /* Path relative to the build directory misc/MultiSensorAktor/<configuration> */
 INCLUDE ../../../software-arm-lib/lpc11xx/lpc11xx_app_sections.ld
