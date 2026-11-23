@@ -51,8 +51,7 @@ set(RAINCENTER_FLASH_END "0xF000" CACHE STRING "End of the flash area usable for
 set(RAINCENTER_SW_VERSION "${PROJECT_VERSION}" CACHE STRING "Software version used in the artifact names (keep in sync with APP_VERSION in app_main.cpp)")
 
 include(raincenter-bim112.cmake)
-# Own start-up code and linker script (MCUXpresso: same start-up code via src/lpc11xx in Release,
-# NXP start-up code src/cr_startup_lpc11xx.cpp and src/cr_cpp_config.cpp in Debug)
+# Own start-up code and linker script (MCUXpresso: the same start-up code via src/lpc11xx in all configurations)
 include(${SBLIB_PATH}/../lpc11xx/lpc11xx_firmware.cmake)
 
 # definitions for all variants (as in the MCUXpresso build configurations)
