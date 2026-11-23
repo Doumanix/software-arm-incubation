@@ -15,5 +15,10 @@ compile `bme68x.c` with `-Os` as well (`../../MultiSensorAktor.cmake`, `../../.c
 application the files compile without warnings; should a later version warn, disable the warning for these files in
 `../../MultiSensorAktor.cmake` instead of changing the code.
 
+The API waits itself through the `delay_us` callback, 10 ms each time (`BME68X_PERIOD_RESET`, `BME68X_PERIOD_POLL`):
+`bme68x_init()` once after the soft reset, `bme68x_get_data()` up to 5 times (50 ms) without new data,
+`bme68x_set_op_mode()` once per round while the sensor is not in sleep mode. `BME688Item` reads only after the
+duration of the measurement, so normally only the 10 ms of the initialization remain.
+
 Binary distributions of the firmware have to reproduce the copyright notice and the license conditions of `LICENSE`
 (clause 2) in their documentation.

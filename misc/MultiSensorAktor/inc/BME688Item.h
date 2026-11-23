@@ -19,7 +19,12 @@
  * @details Loop() runs one step at a time and waits with the time of the next step, not in the loop:
  *          initialize and configure the sensor, start a measurement, read it after its duration, wait the configured
  *          delay, start the next one. A failed step sets the error object and starts again with the initialization
- *          after the delay, at least after one second. Only bme68x_init() waits itself, 10 ms after the soft reset.
+ *          after the delay, at least after one second.
+ *
+ *          The Bosch API waits itself through dev.delay_us (BME68X_PERIOD_POLL and BME68X_PERIOD_RESET, 10 ms each):
+ *          bme68x_init() 10 ms after the soft reset; bme68x_get_data() up to 5 x 10 ms = 50 ms if the measurement
+ *          has no new data (then the step fails); bme68x_set_op_mode() 10 ms per round while the sensor is not in
+ *          sleep mode (after a measurement in forced mode it is).
  *
  *          Com objects from firstComIndex on: temperature (DPT 9.001, with the offset), humidity (DPT 9.007),
  *          pressure (DPT 9.006, Pa), gas resistance (DPT 14.060, Ohm; only sent with a valid gas measurement on a

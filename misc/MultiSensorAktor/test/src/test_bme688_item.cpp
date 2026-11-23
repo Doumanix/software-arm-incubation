@@ -383,7 +383,9 @@ TEST_CASE("BME688 state machine measures without waiting in Loop", "[BME688Item]
         const uint32_t read = MeasurementStart + item.measureMs;
         f.fake.newData = false;
         item.Loop(read + 60000, -1);
+        const uint32_t waited = f.fake.waitedUs;
         item.Loop(read + 60000 + item.measureMs, -1);
+        REQUIRE(f.fake.waitedUs - waited == 50000); // bme68x_get_data(): 5 polls of BME68X_PERIOD_POLL
         REQUIRE(f.bit(BME688Item::ErrorObject) == 1);
         REQUIRE(f.sent(BME688Item::ErrorObject));
         REQUIRE_FALSE(f.sent(BME688Item::TemperatureObject));

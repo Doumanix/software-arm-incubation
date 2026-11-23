@@ -46,7 +46,7 @@ namespace
         return BME68X_INTF_RET_SUCCESS;
     }
 
-    /** Wait of the Bosch API, only in bme68x_init() (10 ms after the soft reset) and while it polls for data. */
+    /** Wait of the Bosch API, 10 ms each: soft reset, polls for new data, sleep mode (BME688Item.h). */
     void waitMicroseconds(const uint32_t period, void*)
     {
         delay((period + 999) / 1000);
