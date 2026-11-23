@@ -34,6 +34,18 @@
                 "default-generator-ninja-multi-config",
                 "default-toolchain-arm-none-eabi"
             ]
+        },
+        {
+            "name": "arm-spi",
+            "displayName": "ARM Target, user EEPROM in an SPI EEPROM",
+            "description": "As arm, with the user EEPROM in an M95512R at SSP1 (MSA_USER_EEPROM), code up to 0x10000",
+            "hidden": false,
+            "inherits": [
+                "arm"
+            ],
+            "cacheVariables": {
+                "MSA_USER_EEPROM": "M95512R"
+            }
         }
     ],
     "buildPresets": [
@@ -59,6 +71,29 @@
                 "MultiSensorAktor_all",
                 "MultiSensorAktor_flashstart"
             ]
+        },
+        {
+            "name": "debug-arm-spi",
+            "configurePreset": "arm-spi",
+            "configuration": "Debug",
+            "displayName": "ARM Target Debug Build, SPI EEPROM",
+            "description": "Build the standalone firmware of MultiSensorAktor (SPI EEPROM) in Debug configuration",
+            "hidden": false,
+            "targets": [
+                "MultiSensorAktor_all"
+            ]
+        },
+        {
+            "name": "release-arm-spi",
+            "configurePreset": "arm-spi",
+            "configuration": "Release",
+            "displayName": "ARM Target Release Build, SPI EEPROM",
+            "description": "Build MultiSensorAktor (SPI EEPROM) in Release configuration (standalone and bootloader)",
+            "hidden": false,
+            "targets": [
+                "MultiSensorAktor_all",
+                "MultiSensorAktor_flashstart"
+            ]
         }
     ],
     "workflowPresets": [
@@ -78,6 +113,25 @@
                 {
                     "type": "build",
                     "name": "debug-arm"
+                }
+            ]
+        },
+        {
+            "name": "build-arm-spi-all",
+            "description": "Build MultiSensorAktor (SPI EEPROM) in Debug and Release configurations",
+            "displayName": "Build ARM SPI EEPROM (all configs)",
+            "steps": [
+                {
+                    "type": "configure",
+                    "name": "arm-spi"
+                },
+                {
+                    "type": "build",
+                    "name": "release-arm-spi"
+                },
+                {
+                    "type": "build",
+                    "name": "debug-arm-spi"
                 }
             ]
         }

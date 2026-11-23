@@ -1,0 +1,157 @@
+{
+    "version": 8,
+    "cmakeMinimumRequired": {
+        "major": 3,
+        "minor": 28,
+        "patch": 3
+    },
+    "configurePresets": [
+        {
+            "name": "default-build-directory",
+            "description": "Sets the build directory",
+            "hidden": true,
+            "binaryDir": "${sourceDir}/cmake-build/${presetName}"
+        },
+        {
+            "name": "default-generator-ninja-multi-config",
+            "description": "Sets the Ninja Multi Config generator",
+            "hidden": true,
+            "generator": "Ninja Multi-Config"
+        },
+        {
+            "name": "x64",
+            "displayName": "x64 Host Test",
+            "description": "Host test for x64, the architecture used by the CI of the sblib host tests",
+            "hidden": false,
+            "inherits": [
+                "default-build-directory",
+                "default-generator-ninja-multi-config"
+            ],
+            "cacheVariables": {
+                "SBLIB_ARCHITECTURE": "x64"
+            }
+        },
+        {
+            "name": "x64-spi",
+            "displayName": "x64 Host Test, SPI EEPROM",
+            "description": "As x64, sources compiled for the user EEPROM in an M95512R at SSP1 (MSA_USER_EEPROM)",
+            "hidden": false,
+            "inherits": [
+                "x64"
+            ],
+            "cacheVariables": {
+                "MSA_USER_EEPROM": "M95512R"
+            }
+        }
+    ],
+    "buildPresets": [
+        {
+            "name": "debug-x64",
+            "configurePreset": "x64",
+            "configuration": "Debug",
+            "displayName": "x64 Host Test Debug Build",
+            "description": "Build the x64 host test in Debug configuration",
+            "hidden": false,
+            "targets": [
+                "MultiSensorAktor-test_x64"
+            ]
+        },
+        {
+            "name": "release-x64",
+            "configurePreset": "x64",
+            "configuration": "Release",
+            "displayName": "x64 Host Test Release Build",
+            "description": "Build the x64 host test in Release configuration",
+            "hidden": false,
+            "targets": [
+                "MultiSensorAktor-test_x64"
+            ]
+        },
+        {
+            "name": "debug-x64-spi",
+            "configurePreset": "x64-spi",
+            "configuration": "Debug",
+            "displayName": "x64 Host Test Debug Build, SPI EEPROM",
+            "description": "Build the x64 host test (SPI EEPROM) in Debug configuration",
+            "hidden": false,
+            "targets": [
+                "MultiSensorAktor-test_x64"
+            ]
+        }
+    ],
+    "testPresets": [
+        {
+            "name": "test-debug-x64",
+            "configurePreset": "x64",
+            "configuration": "Debug",
+            "displayName": "x64 Host Test Debug Test",
+            "description": "Run the x64 host test in Debug configuration",
+            "hidden": false,
+            "output": {
+                "outputOnFailure": true
+            }
+        },
+        {
+            "name": "test-release-x64",
+            "configurePreset": "x64",
+            "configuration": "Release",
+            "displayName": "x64 Host Test Release Test",
+            "description": "Run the x64 host test in Release configuration",
+            "hidden": false,
+            "output": {
+                "outputOnFailure": true
+            }
+        },
+        {
+            "name": "test-debug-x64-spi",
+            "configurePreset": "x64-spi",
+            "configuration": "Debug",
+            "displayName": "x64 Host Test Debug Test, SPI EEPROM",
+            "description": "Run the x64 host test (SPI EEPROM) in Debug configuration",
+            "hidden": false,
+            "output": {
+                "outputOnFailure": true
+            }
+        }
+    ],
+    "workflowPresets": [
+        {
+            "name": "test-x64",
+            "description": "Build and run the x64 host test in Debug configuration",
+            "displayName": "Test x64 (Debug)",
+            "steps": [
+                {
+                    "type": "configure",
+                    "name": "x64"
+                },
+                {
+                    "type": "build",
+                    "name": "debug-x64"
+                },
+                {
+                    "type": "test",
+                    "name": "test-debug-x64"
+                }
+            ]
+        },
+        {
+            "name": "test-x64-spi",
+            "description": "Build and run the x64 host test (SPI EEPROM) in Debug configuration",
+            "displayName": "Test x64 SPI EEPROM (Debug)",
+            "steps": [
+                {
+                    "type": "configure",
+                    "name": "x64-spi"
+                },
+                {
+                    "type": "build",
+                    "name": "debug-x64-spi"
+                },
+                {
+                    "type": "test",
+                    "name": "test-debug-x64-spi"
+                }
+            ]
+        }
+    ]
+}

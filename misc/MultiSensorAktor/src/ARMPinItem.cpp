@@ -13,6 +13,7 @@
 #include <OutputPin.h>
 #include <CounterPin.h>
 #include <PWMPin.h>
+#include <PwmController.h>
 #include <DummyPin.h>
 
 const constexpr int ARMPinItem::PortPins[36];
@@ -20,6 +21,11 @@ const constexpr int ARMPinItem::PortPins[36];
 ARMPinItem::ARMPinItem(uint8_t firstComIndex, uint8_t portNumber, ARMPinConfig *config, GenericItem* nextItem, uint16_t& objRamPointer) : GenericItem(firstComIndex, nextItem), config(config)
 {
 	port = PortPins[portNumber];
+	if (Reserved(port))
+	{
+		pin = new DummyPin();
+		return;
+	}
 	switch (config->BaseConfig.Type)
 	{
 	case ARMPinType::InputFloating:
@@ -40,9 +46,9 @@ ARMPinItem::ARMPinItem(uint8_t firstComIndex, uint8_t portNumber, ARMPinConfig *
 		pin = new OutputPin(firstComIndex, &config->Output, objRamPointer);
 		break;
 	case ARMPinType::PWM:
-		pinMode(port, OUTPUT);
-		digitalWrite(port, 0);
-		pin = new PWMPin(firstComIndex, &config->PWM, this, objRamPointer);
+		// output at the inactive level, hardware PWM if the pin has a free timer match output, else in software
+		pin = new PWMPin(firstComIndex, &config->PWM, this, objRamPointer,
+		                 pwmController.attach(port, PWMPin::inverted(config->PWM)));
 		break;
 	case ARMPinType::DHT11:
 		pin = new DHTPin(port, firstComIndex, &config->DHT, true, objRamPointer);
@@ -58,6 +64,10 @@ ARMPinItem::ARMPinItem(uint8_t firstComIndex, uint8_t portNumber, ARMPinConfig *
 
 void ARMPinItem::Loop(uint32_t now, int updatedObjectNo)
 {
+	if (Reserved(port))
+	{
+		return;
+	}
 	switch (config->BaseConfig.Type)
 	{
 	case ARMPinType::InputFloating:
@@ -69,8 +79,7 @@ void ARMPinItem::Loop(uint32_t now, int updatedObjectNo)
 		digitalWrite(port, pin->GetState(now, updatedObjectNo));
 		break;
 	case ARMPinType::PWM:
-		//digitalWrite(port, pin->GetState(now, updatedObjectNo));
-		pin->GetState(now, updatedObjectNo);
+		pin->GetState(now, updatedObjectNo); // hands a new value to pwmController
 		break;
 	case ARMPinType::DHT11:
 	case ARMPinType::DHT22:
@@ -91,7 +100,14 @@ int ARMPinItem::ComObjCount()
 	return 4;
 }
 
-/*void ARMPinItem::Irq(void* item, uint8_t value)
+bool ARMPinItem::Reserved(const int pin)
 {
-	digitalWrite(port, value ^ config->PWM.Invert);
-}*/
+#ifdef MSA_USER_EEPROM_SPI
+	// SCK1, MISO1, MOSI1 and chip select of the user EEPROM
+	return (pin == PIO3_2) || (pin == PIO2_2) || (pin == PIO2_3) || (pin == PIO2_4);
+#else
+	(void) pin;
+	return false;
+#endif
+}
+

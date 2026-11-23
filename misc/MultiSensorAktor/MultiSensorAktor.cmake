@@ -3,6 +3,7 @@ set(MULTISENSORAKTOR_SRC
     inc/ARMPinItem.h
     inc/CCS811Config.h
     inc/CCS811Item.h
+    inc/ConfigMemory.h
     inc/CounterPin.h
     inc/CounterPinConfig.h
     inc/DeviceConfig.h
@@ -37,6 +38,7 @@ set(MULTISENSORAKTOR_SRC
     src/OutputPin.cpp
     src/PCA9555DItem.cpp
     src/PWMPin.cpp
+    src/PwmController.cpp
     src/SGP4xItem.cpp
     src/SHT2xItem.cpp
     src/SHT4xItem.cpp
