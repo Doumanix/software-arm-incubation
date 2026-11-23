@@ -27,6 +27,9 @@ set(MULTISENSORAKTOR_SRC
     inc/TempHumSensorConfig.h
     src/app_main.cpp
     src/ARMPinItem.cpp
+    src/bme68x/bme68x.c
+    src/bme68x/bme68x.h
+    src/bme68x/bme68x_defs.h
     src/CCS811Item.cpp
     src/CounterPin.cpp
     src/DHTPin.cpp
