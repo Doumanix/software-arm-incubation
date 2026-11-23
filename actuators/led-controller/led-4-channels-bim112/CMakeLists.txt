@@ -48,8 +48,8 @@ set(LED4_FLASH_END "0xF000" CACHE STRING "End of the flash area usable for code 
 set(LED4_SW_VERSION "${PROJECT_VERSION}" CACHE STRING "Software version used in the artifact names (keep in sync with APP_VERSION in app_main.cpp)")
 
 include(led-4-channels-bim112.cmake)
-# Own start-up code and linker script in all configurations. MCUXpresso uses it via src/lpc11xx in Release only,
-# its Debug configuration keeps the NXP start-up code (src/cr_startup_lpc11xx.cpp, not built by CMake)
+# Own start-up code and linker script in all configurations. MCUXpresso uses the same start-up code via src/lpc11xx
+# in its Debug and Release configurations
 include(${SBLIB_PATH}/../lpc11xx/lpc11xx_firmware.cmake)
 
 # Firmware as the Debug and Release configurations of the MCUXpresso project (no further variants),
