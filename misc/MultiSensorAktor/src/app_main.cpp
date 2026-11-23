@@ -187,13 +187,13 @@ BcuBase* setup()
     		configAddress += firstItem->ConfigLength();
     	}
 
-        if (deviceConfig->SHTOption & SHTSwitch::BME688)
-        {
-            auto* bme688Config = reinterpret_cast<BME688Config*>(copyConfig(configAddress, sizeof(BME688Config)));
-            firstItem = new BME688Item(nextComObj, bme688Config, firstItem, objRamPointer);
-            nextComObj += firstItem->ComObjCount();
-            configAddress += firstItem->ConfigLength();
-        }
+    	if (deviceConfig->SHTOption & SHTSwitch::BME688)
+    	{
+    		auto* bme688Config = reinterpret_cast<BME688Config*>(copyConfig(configAddress, sizeof(BME688Config)));
+    		firstItem = new BME688Item(nextComObj, bme688Config, firstItem, objRamPointer);
+    		nextComObj += firstItem->ComObjCount();
+    		configAddress += firstItem->ConfigLength();
+    	}
     }
 
     configAddress = CONFIG_ADDRESS + sizeof(DeviceConfig); // configuration of the ARM pins, in the user EEPROM

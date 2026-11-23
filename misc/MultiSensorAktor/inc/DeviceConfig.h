@@ -26,7 +26,7 @@ enum class SHTSwitch : uint8_t
 	SHT2x = 0x80,
 	SHT4x = 0x40,
 	SGP4x = 0x20,
-    BME688 = 0x10,
+	BME688 = 0x10,
 };
 
 inline bool operator&(SHTSwitch a, SHTSwitch b)
