@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.28)
 
 # Unit tests of the MultiSensorAktor on the host (x64), with the CPU emulation and Catch of the sblib repository.
 # The emulated registers are plain memory: the tests drive timers and GPIO by hand, see README.md.
-project(MultiSensorAktor-test LANGUAGES CXX)
+project(MultiSensorAktor-test LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -48,11 +48,14 @@ set(TARGET_X64 ${PROJECT_NAME}_x64)
 add_executable(${TARGET_X64}
     src/main.cpp
     src/test_arm_pin_item.cpp
+    src/test_bme688_item.cpp
     src/test_config_memory.cpp
     src/test_output_pin.cpp
     src/test_pwm_controller.cpp
     src/test_pwm_pin.cpp
     ${MSA_DIR}/src/ARMPinItem.cpp
+    ${MSA_DIR}/src/BME688Item.cpp
+    ${MSA_DIR}/src/bme68x/bme68x.c
     ${MSA_DIR}/src/DHTPin.cpp
     ${MSA_DIR}/src/GenericItem.cpp
     ${MSA_DIR}/src/GenericPin.cpp

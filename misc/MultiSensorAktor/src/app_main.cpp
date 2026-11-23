@@ -22,6 +22,7 @@
 #include <SHT2xItem.h>
 #include <SHT4xItem.h>
 #include <SGP4xItem.h>
+#include <BME688Item.h>
 
 #include <DeviceConfig.h>
 #include <ConfigMemory.h>
@@ -96,7 +97,7 @@ static uint8_t* copyConfig(const uint32_t virtAddress, const uint32_t length)
 BcuBase* setup()
 {
     bcu.setHardwareType(hardwareVersion, sizeof(hardwareVersion));
-    bcu.begin(0x13A, 0x01, 0x0B); // Manufacturer name "Not assigned", app-id 0x01, version 0.10
+    bcu.begin(0x13A, 0x01, 0x0C); // Manufacturer name "Not assigned", app-id 0x01, version 0x0C (ETS: 12)
 
     GenericItem::comObjects = bcu.comObjects;
     GenericPin::comObjects = bcu.comObjects;
@@ -182,6 +183,14 @@ BcuBase* setup()
     		firstItem = new SGP4xItem(nextComObj,
     		                      (TempHumSensorConfig*)copyConfig(configAddress, sizeof(TempHumSensorConfig)),
     		                      firstItem, objRamPointer);
+    		nextComObj += firstItem->ComObjCount();
+    		configAddress += firstItem->ConfigLength();
+    	}
+
+    	if (deviceConfig->SHTOption & SHTSwitch::BME688)
+    	{
+    		auto* bme688Config = reinterpret_cast<BME688Config*>(copyConfig(configAddress, sizeof(BME688Config)));
+    		firstItem = new BME688Item(nextComObj, bme688Config, firstItem, objRamPointer);
     		nextComObj += firstItem->ComObjCount();
     		configAddress += firstItem->ConfigLength();
     	}
