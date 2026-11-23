@@ -65,7 +65,8 @@ Requires the sblib repository as `../../software-arm-lib` (git submodule) and th
 (`ARM_TOOLCHAIN_PATH`, `MCUXPRESSO_TOOLCHAIN_PATH` or `PATH`, see `cmake/toolchains/arm-none-eabi.cmake` of the sblib).
 
 ```
-cmake --workflow --preset build-arm-all
+cmake --workflow --preset build-arm-all        # user EEPROM in the flash (default)
+cmake --workflow --preset build-arm-spi-all    # user EEPROM in an SPI EEPROM M95512R at SSP1
 ```
 
 | Target | Content (Inhalt) |
@@ -73,13 +74,28 @@ cmake --workflow --preset build-arm-all
 | `MultiSensorAktor_all` | `MultiSensorAktor`, Debug and Release (MCUXpresso Debug, Release) |
 | `MultiSensorAktor_flashstart` | `MultiSensorAktor_Flashstart_0x3000` for the Selfbus bootloader, **Release only** |
 
-Flash for code ends at `0xE000` (MemMapper from 0xE000, see `MSA_FLASH_END`), stack reserve `0x400` as in the MCUXpresso
-linker scripts. As the MCUXpresso Debug configuration, the Debug build links the Release builds of sblib and
-CMSIS_CORE_LPC11xx (`RELEASE_LIBRARIES`, release instances `sblib_arm_release`, `CMSIS_CORE_LPC11xx_arm_release`).
+The cache variable `MSA_USER_EEPROM` chooses where the configuration is kept (see "Configuration memory" below):
+
+| `MSA_USER_EEPROM` | Preset | Artifact names | Flash for code |
+|---|---|---|---|
+| `flash` (default) | `arm` | `MultiSensorAktor[_Flashstart_0x3000]_v<version>` | up to `0xE000` (`MSA_FLASH_END`) |
+| `M95512R` | `arm-spi` | `..._M95512R_v<version>`, e.g. `MultiSensorAktor_M95512R_v0.16` | up to `0x10000` |
+| `MB85RS256B` | `arm`, `-DMSA_USER_EEPROM=MB85RS256B` | `..._MB85RS256B_v<version>` | up to `0x10000` |
+
+With the configuration in the flash the code ends before the I2C configuration (0xE100) and the user EEPROM sector
+(0xF000). The chip variants link `linkscripts/MultiSensorAktor_flash_end.ld` after the generated linker script: its
+`ASSERT` stops the link if the image reaches behind `0x10000`. With the chip, SSP1 (PIO3_2, PIO2_2, PIO2_3, PIO2_4)
+can't be configured as ARM pins (`ARMPinItem::Reserved()`).
+
+Stack reserve `0x400` as in the MCUXpresso linker scripts. As the MCUXpresso Debug configuration, the Debug build
+links the Release builds of sblib and CMSIS_CORE_LPC11xx (`RELEASE_LIBRARIES`, release instances `sblib_arm_release`,
+`CMSIS_CORE_LPC11xx_arm_release`).
 
 Output `.axf`, `.hex`, `.bin`, `.map` in `cmake-build/<preset>/<config>/`, created by `sb_lpc11xx_add_app_variant()` in
-`software-arm-lib/lpc11xx/lpc11xx_firmware.cmake` (own start-up code and linker script,
-CRP check at 0x2FC for images from 0x0).
+`software-arm-lib/lpc11xx/lpc11xx_firmware.cmake`: own start-up code (`startup_lpc11xx.cpp`, `libc_stubs.cpp`) and
+linker script generated from `lpc11xx_app.ld.in`, neither the start-up code nor the run-time library of NXP; CRP
+check at 0x2FC for images from 0x0. The MCUXpresso project uses the same start-up code and sections
+(`linkscripts/MultiSensorAktor_mcux_*.ld`), with the user EEPROM in the flash.
 
 ## PWM outputs
 
@@ -112,7 +128,7 @@ Differences between the two kinds:
 ## Unit tests
 
 `test/` builds the unit tests on the host (x64) against the CPU emulation and Catch of the sblib repository,
-see `test/README.md`.
+see `test/README.md`: `cmake --workflow --preset test-x64` there, `test-x64-spi` for the sources of the chip variant.
 
 ## Configuration memory
 
