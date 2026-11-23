@@ -25,6 +25,13 @@ public:
 	int ConfigLength();
 	int ComObjCount();
 
+	/**
+	 * True if ETS must not configure the pin: with the user EEPROM in an SPI chip (MSA_USER_EEPROM_SPI) SSP1 uses
+	 * PIO3_2, PIO2_2, PIO2_3 and PIO2_4 (app_main.cpp). Such a pin keeps its com objects, but is neither set up as
+	 * input, output, PWM or DHT nor switched.
+	 */
+	static bool Reserved(int pin);
+
 	static const constexpr int PortPins[] = {
 			PIO0_2, PIO0_3, PIO0_4, PIO0_5, PIO0_6, PIO0_7, PIO0_8, PIO0_9, PIO0_11,
 			PIO1_0, PIO1_1, PIO1_2, PIO1_5, PIO1_10,

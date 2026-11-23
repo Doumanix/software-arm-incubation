@@ -33,7 +33,8 @@ APP_VERSION("MSA     ", "0", "16"); // Don't forget to also change the build-var
 
 #ifdef MSA_USER_EEPROM_SPI
 // The user EEPROM in an SPI EEPROM or FRAM at SSP1 (J1/IC6), 12 MHz, chip select as GPIO (CMake option MSA_USER_EEPROM).
-// Nothing is kept in RAM; the chip starts in bcu.begin(). Don't use SSP1 for anything else then.
+// Nothing is kept in RAM; the chip starts in bcu.begin(). Don't use SSP1 for anything else then: ARMPinItem::Reserved()
+// keeps the configuration of ETS off these pins.
 SpiEepromBusSsp spiEepromBus(SPI_PORT_1, PIO3_2, PIO2_2, PIO2_3, PIO2_4);
 SpiEeprom spiEeprom(spiEepromBus, MSA_USER_EEPROM_SPI);
 UserEepromSpi userEepromSpi(spiEeprom, UserEepromMASK0701::SIZE);

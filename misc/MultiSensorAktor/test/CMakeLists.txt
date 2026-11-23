@@ -24,6 +24,20 @@ if(NOT SBLIB_ARCHITECTURE STREQUAL "x64")
     message(FATAL_ERROR "Only SBLIB_ARCHITECTURE x64 is supported, not ${SBLIB_ARCHITECTURE}")
 endif()
 
+# Backend of the user EEPROM as in the CMakeLists.txt of the application; the chip variants compile the sources with
+# MSA_USER_EEPROM_SPI (ARMPinItem::Reserved() keeps SSP1 off the configuration)
+set(MSA_USER_EEPROM "flash" CACHE STRING "Backend of the user EEPROM: flash, M95512R or MB85RS256B")
+set_property(CACHE MSA_USER_EEPROM PROPERTY STRINGS "flash" "M95512R" "MB85RS256B")
+if(MSA_USER_EEPROM STREQUAL "flash")
+    set(_userEepromDefine "")
+elseif(MSA_USER_EEPROM STREQUAL "M95512R")
+    set(_userEepromDefine MSA_USER_EEPROM_SPI=SPI_EEPROM_M95512R)
+elseif(MSA_USER_EEPROM STREQUAL "MB85RS256B")
+    set(_userEepromDefine MSA_USER_EEPROM_SPI=SPI_FRAM_MB85RS256B)
+else()
+    message(FATAL_ERROR "MSA_USER_EEPROM must be flash, M95512R or MB85RS256B, not ${MSA_USER_EEPROM}")
+endif()
+
 include(CTest)
 
 # Only what the test target needs (sblib_x64, sblib-test_x64) is built
@@ -33,12 +47,17 @@ set(MSA_DIR ${CMAKE_CURRENT_SOURCE_DIR}/..)
 set(TARGET_X64 ${PROJECT_NAME}_x64)
 add_executable(${TARGET_X64}
     src/main.cpp
+    src/test_arm_pin_item.cpp
     src/test_config_memory.cpp
     src/test_output_pin.cpp
     src/test_pwm_controller.cpp
     src/test_pwm_pin.cpp
+    ${MSA_DIR}/src/ARMPinItem.cpp
+    ${MSA_DIR}/src/DHTPin.cpp
+    ${MSA_DIR}/src/GenericItem.cpp
     ${MSA_DIR}/src/GenericPin.cpp
     ${MSA_DIR}/src/HelperFunctions.cpp
+    ${MSA_DIR}/src/InputPin.cpp
     ${MSA_DIR}/src/OutputPin.cpp
     ${MSA_DIR}/src/PWMPin.cpp
     ${MSA_DIR}/src/PwmController.cpp
@@ -53,6 +72,7 @@ target_include_directories(${TARGET_X64} PRIVATE
 target_compile_definitions(${TARGET_X64} PRIVATE
     IAP_EMULATION
     __LPC11XX__
+    ${_userEepromDefine}
 )
 target_compile_options(${TARGET_X64} PRIVATE -m64 -Wall -Wextra -Wno-unused-parameter -g3 $<$<CONFIG:Debug>:-O0>)
 target_link_options(${TARGET_X64} PRIVATE -m64)

@@ -21,6 +21,11 @@ const constexpr int ARMPinItem::PortPins[36];
 ARMPinItem::ARMPinItem(uint8_t firstComIndex, uint8_t portNumber, ARMPinConfig *config, GenericItem* nextItem, uint16_t& objRamPointer) : GenericItem(firstComIndex, nextItem), config(config)
 {
 	port = PortPins[portNumber];
+	if (Reserved(port))
+	{
+		pin = new DummyPin();
+		return;
+	}
 	switch (config->BaseConfig.Type)
 	{
 	case ARMPinType::InputFloating:
@@ -59,6 +64,10 @@ ARMPinItem::ARMPinItem(uint8_t firstComIndex, uint8_t portNumber, ARMPinConfig *
 
 void ARMPinItem::Loop(uint32_t now, int updatedObjectNo)
 {
+	if (Reserved(port))
+	{
+		return;
+	}
 	switch (config->BaseConfig.Type)
 	{
 	case ARMPinType::InputFloating:
@@ -89,5 +98,16 @@ int ARMPinItem::ConfigLength()
 int ARMPinItem::ComObjCount()
 {
 	return 4;
+}
+
+bool ARMPinItem::Reserved(const int pin)
+{
+#ifdef MSA_USER_EEPROM_SPI
+	// SCK1, MISO1, MOSI1 and chip select of the user EEPROM
+	return (pin == PIO3_2) || (pin == PIO2_2) || (pin == PIO2_3) || (pin == PIO2_4);
+#else
+	(void) pin;
+	return false;
+#endif
 }
 

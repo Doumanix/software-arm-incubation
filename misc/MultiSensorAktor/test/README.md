@@ -11,11 +11,14 @@ cmake --workflow --preset test-x64                                  # configure,
 ```
 
 Presets as in `tests/actuators/outputs/out8-bcu1-test`: configure `x64`, build `debug-x64`/`release-x64`, test
-`test-debug-x64`/`test-release-x64`. `SB_PATH_TO_SBLIB_REPO` defaults to the submodule `software-arm-lib` of this
-repository (`../../../software-arm-lib`, as for the application); set it for an sblib repository somewhere else.
+`test-debug-x64`/`test-release-x64`; `x64-spi` (workflow `test-x64-spi`) compiles the sources for the user EEPROM in
+an SPI EEPROM (`MSA_USER_EEPROM=M95512R`, as the application). `SB_PATH_TO_SBLIB_REPO` defaults to the submodule
+`software-arm-lib` of this repository (`../../../software-arm-lib`, as for the application); set it for an sblib
+repository somewhere else.
 
 | File | Tests |
 | --- | --- |
+| `src/test_arm_pin_item.cpp` | `[ARMPinItem]` SSP1 pins reserved only with the user EEPROM in an SPI chip |
 | `src/test_config_memory.cpp` | `[ConfigMemory]` layout of `inc/ConfigMemory.h` in SPI EEPROM, FRAM and flash |
 | `src/test_output_pin.cpp` | `[OutputPin]` level of a switching output (invert) |
 | `src/test_pwm_pin.cpp` | `[PWMPin]` value selection of a PWM channel (object value, lock, fixed values) |
