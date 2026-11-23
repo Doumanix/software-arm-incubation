@@ -1,6 +1,6 @@
 /*
  * Linker script of the MCUXpresso build configurations "Flashstart 0x7000" (own start-up code, behind the bootloader).
- * Flash 0x7000 up to 0xF000, RAM from 0x100000D4 as linkscripts/memory.ldt: the bootloader copies 0xD4 bytes
+ * Flash 0x7000 up to 0xF000, RAM from 0x100000D4: the bootloader copies 0xD4 bytes
  * to the start of the RAM. Stack reserve as sb_lpc11xx_firmware() in software-arm-lib/lpc11xx/lpc11xx_firmware.cmake.
  * Sections: software-arm-lib/lpc11xx/lpc11xx_app_sections.ld
  *
