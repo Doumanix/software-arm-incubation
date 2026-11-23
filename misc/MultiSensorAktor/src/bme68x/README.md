@@ -10,9 +10,10 @@ Driver of the Bosch Sensortec BME680/BME688 gas sensor, used by `BME688Item` (fo
 | License | BSD-3-Clause, Copyright (c) 2023 Bosch Sensortec GmbH, see `LICENSE` |
 
 The files are kept as they are and don't follow the code style of the application. Settings only by macros in the
-build: the application uses the defaults, floating point output (`BME68X_DO_NOT_USE_FPU` not set). With the flags
-of the application the files compile without warnings; should a later version warn, disable the warning for these
-files in `../../MultiSensorAktor.cmake` instead of changing the code.
+build: the application uses the defaults, floating point output (`BME68X_DO_NOT_USE_FPU` not set). Debug builds
+compile `bme68x.c` with `-Os` as well (`../../MultiSensorAktor.cmake`, `../../.cproject`). With the flags of the
+application the files compile without warnings; should a later version warn, disable the warning for these files in
+`../../MultiSensorAktor.cmake` instead of changing the code.
 
 Binary distributions of the firmware have to reproduce the copyright notice and the license conditions of `LICENSE`
 (clause 2) in their documentation.

@@ -1,6 +1,8 @@
 set(MULTISENSORAKTOR_SRC
     inc/ARMPinConfig.h
     inc/ARMPinItem.h
+    inc/BME688Config.h
+    inc/BME688Item.h
     inc/CCS811Config.h
     inc/CCS811Item.h
     inc/ConfigMemory.h
@@ -27,6 +29,7 @@ set(MULTISENSORAKTOR_SRC
     inc/TempHumSensorConfig.h
     src/app_main.cpp
     src/ARMPinItem.cpp
+    src/BME688Item.cpp
     src/bme68x/bme68x.c
     src/bme68x/bme68x.h
     src/bme68x/bme68x_defs.h
@@ -46,3 +49,8 @@ set(MULTISENSORAKTOR_SRC
     src/SHT2xItem.cpp
     src/SHT4xItem.cpp
 )
+
+# The Bosch BME68x Sensor API (src/bme68x/README.md) also with -Os in Debug: with -O0 the Debug image would not fit
+# below the flash end. The IDE project does the same with the optimization of the C compiler in Debug, the only C
+# source of the application.
+set_source_files_properties(src/bme68x/bme68x.c PROPERTIES COMPILE_OPTIONS "$<$<CONFIG:Debug>:-Os>")
