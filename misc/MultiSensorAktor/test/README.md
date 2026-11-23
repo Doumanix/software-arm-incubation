@@ -16,6 +16,7 @@ repository (`../../../software-arm-lib`, as for the application); set it for an 
 
 | File | Tests |
 | --- | --- |
+| `src/test_config_memory.cpp` | `[ConfigMemory]` layout of `inc/ConfigMemory.h` in SPI EEPROM, FRAM and flash |
 | `src/test_output_pin.cpp` | `[OutputPin]` level of a switching output (invert) |
 | `src/test_pwm_pin.cpp` | `[PWMPin]` value selection of a PWM channel (object value, lock, fixed values) |
 | `src/test_pwm_controller.cpp` | `[PwmController]` hardware channels of the pins, timer registers, software schedule and its interrupt, all 16 IOs and all 36 pins at once; `[PWMPin]` invert as ETS writes it |

@@ -3,6 +3,7 @@ set(MULTISENSORAKTOR_SRC
     inc/ARMPinItem.h
     inc/CCS811Config.h
     inc/CCS811Item.h
+    inc/ConfigMemory.h
     inc/CounterPin.h
     inc/CounterPinConfig.h
     inc/DeviceConfig.h

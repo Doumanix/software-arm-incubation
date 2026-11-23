@@ -33,6 +33,7 @@ set(MSA_DIR ${CMAKE_CURRENT_SOURCE_DIR}/..)
 set(TARGET_X64 ${PROJECT_NAME}_x64)
 add_executable(${TARGET_X64}
     src/main.cpp
+    src/test_config_memory.cpp
     src/test_output_pin.cpp
     src/test_pwm_controller.cpp
     src/test_pwm_pin.cpp

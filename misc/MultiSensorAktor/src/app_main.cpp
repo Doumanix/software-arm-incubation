@@ -24,6 +24,7 @@
 #include <SGP4xItem.h>
 
 #include <DeviceConfig.h>
+#include <ConfigMemory.h>
 
 #include <HelperFunctions.h>
 
@@ -53,17 +54,14 @@ GenericItem *firstItem = nullptr;
 const unsigned char hardwareVersion[] = { 0x00, 0x00, 0x00, 0x00, 0x00, 0x48 };
 
 // Configuration of the I2C items, segment 0x6000-0x6EFF of the product database outside of the user EEPROM
-#define CONFIG_EXTENSION_START 0x6000
-#define CONFIG_EXTENSION_SIZE 0xF00
-
 #ifdef MSA_USER_EEPROM_SPI
 // In the same chip as the user EEPROM, with a header of its own at 0x1000; no flash sector, no RAM buffer
-UserEepromSpi configExtensionSpi(spiEeprom, CONFIG_EXTENSION_SIZE, 0x1000);
+UserEepromSpi configExtensionSpi(spiEeprom, CONFIG_EXTENSION_SIZE, CONFIG_EXTENSION_SPI_OFFSET);
 UserMemoryExtension configExtension(CONFIG_EXTENSION_START, CONFIG_EXTENSION_SIZE, &configExtensionSpi);
 #else
 // In the flash at 0xE100-0xEFFF, where the MemMapper of earlier versions kept it (its allocation table at 0xE000 mapped
 // the pages in order), so no new download is needed. Written through the cache page of the user EEPROM.
-UserEepromFlash configExtensionFlash(CONFIG_EXTENSION_SIZE, flashPageCache, 0xE100);
+UserEepromFlash configExtensionFlash(CONFIG_EXTENSION_SIZE, flashPageCache, CONFIG_EXTENSION_FLASH_OFFSET);
 UserMemoryExtension configExtension(CONFIG_EXTENSION_START, CONFIG_EXTENSION_SIZE, &configExtensionFlash);
 #endif
 
