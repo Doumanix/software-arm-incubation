@@ -97,7 +97,7 @@ static uint8_t* copyConfig(const uint32_t virtAddress, const uint32_t length)
 BcuBase* setup()
 {
     bcu.setHardwareType(hardwareVersion, sizeof(hardwareVersion));
-    bcu.begin(0x13A, 0x01, 0x0B); // Manufacturer name "Not assigned", app-id 0x01, version 0.10
+    bcu.begin(0x13A, 0x01, 0x0C); // Manufacturer name "Not assigned", app-id 0x01, version 0x0C (ETS: 12)
 
     GenericItem::comObjects = bcu.comObjects;
     GenericPin::comObjects = bcu.comObjects;
