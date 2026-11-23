@@ -8,7 +8,9 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
-set(SB_PATH_TO_SBLIB_REPO "../../../../software-arm-lib" CACHE PATH "Path to the sblib repository (e.g. /home/user/sblib), absolute or relative to this directory.")
+# Path to the sblib repository, as in the CMakeLists.txt of the application: the submodule software-arm-lib
+set(SB_PATH_TO_SBLIB_REPO "../../../software-arm-lib" CACHE PATH
+    "Path to the sblib repository (e.g. /home/user/sblib), absolute or relative to this directory.")
 cmake_path(ABSOLUTE_PATH SB_PATH_TO_SBLIB_REPO BASE_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR} NORMALIZE OUTPUT_VARIABLE SBLIB_REPO)
 
 set(SBLIB_ARCHITECTURE "x64" CACHE STRING "Architecture of the host build (only x64)")

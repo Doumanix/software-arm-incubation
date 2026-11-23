@@ -1,17 +1,18 @@
 # Unit tests of the MultiSensorAktor
 
-Host build (x64, Linux) against the sblib repository: its `test/sblib` emulates the registers of the LPC11xx as
-plain memory (`cpu-emu`), its `Catch` is the test framework. Nothing of the application's `setup()`/`loop()` runs;
-the tests use single classes of `../src`.
+Host build (x64, Linux or Windows with MinGW) against the sblib repository: its `test/sblib` emulates the registers
+of the LPC11xx as plain memory (`cpu-emu`), its `Catch` is the test framework. Nothing of the application's
+`setup()`/`loop()` runs; the tests use single classes of `../src`.
 
 ```sh
-cmake -S . -B cmake-build -G Ninja -DCMAKE_BUILD_TYPE=Debug -DSB_PATH_TO_SBLIB_REPO=<sblib repository>
-cmake --build cmake-build
-./cmake-build/MultiSensorAktor-test_x64            # all
-./cmake-build/MultiSensorAktor-test_x64 "[PWMPin]" # by tag
+cmake --workflow --preset test-x64                                  # configure, build and run (Debug)
+./cmake-build/x64/Debug/MultiSensorAktor-test_x64 "[PWMPin]"        # by tag
+./cmake-build/x64/Debug/MultiSensorAktor-test_x64 --order rand --rng-seed 1
 ```
 
-`SB_PATH_TO_SBLIB_REPO` defaults to the submodule `software-arm-lib` of this repository.
+Presets as in `tests/actuators/outputs/out8-bcu1-test`: configure `x64`, build `debug-x64`/`release-x64`, test
+`test-debug-x64`/`test-release-x64`. `SB_PATH_TO_SBLIB_REPO` defaults to the submodule `software-arm-lib` of this
+repository (`../../../software-arm-lib`, as for the application); set it for an sblib repository somewhere else.
 
 | File | Tests |
 | --- | --- |
