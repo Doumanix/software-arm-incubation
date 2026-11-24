@@ -32,14 +32,14 @@ public:
      * to virtAdress <= 255 to implement a local storage which can not be accessed from the bus.
      * To access the local storage, other functions has to be used.
      */
-    virtual MemMapperResult writeMemPtr(uint32_t virtAddress, uint8_t* data, uint32_t length);
+    virtual MemMapper::Error writeMemPtr(uint32_t virtAddress, uint8_t* data, uint32_t length);
 
    /**
     * If virtAddress > 255, MemMapper::readMemPtr() is called. This function forbids access
     * to virtAdress <= 255 to implement a local storage which can not be accessed from the bus.
     * To access the local storage, other functions has to be used.
     */
-    virtual MemMapperResult readMemPtr(uint32_t virtAddress, uint8_t* data, uint32_t length, bool forceFlash);
+    virtual MemMapper::Error readMemPtr(uint32_t virtAddress, uint8_t* data, uint32_t length, bool forceFlash);
 
     /**
      * If virtAddress > 255, MemMapper::isMapped() is called. This function forbids access
