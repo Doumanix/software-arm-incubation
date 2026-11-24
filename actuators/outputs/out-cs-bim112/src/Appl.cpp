@@ -13,6 +13,7 @@
 #include <sblib/platform.h>
 #include <sblib/timer.h>
 #include <sblib/eib/mask0701.h>
+#include <sblib/eib/userEepromFlash.h>
 #include <config.h>
 #include <com_objs.h>
 #include <Appl.h>
@@ -27,7 +28,11 @@
 
 Appl appl;
 
-MASK0701 bcu = MASK0701();
+// Das User-EEPROM bleibt im Flash (letzter Sektor, 0xF000) wie beim MultiSensorAktor: Statt eines Spiegels von 3 KB
+// liegt nur eine Seite von 256 Byte im RAM. Cache und Backend müssen vor bcu angelegt werden.
+FlashPageCache flashPageCache;
+UserEepromFlash userEepromFlash(UserEepromMASK0701::SIZE, flashPageCache);
+MASK0701 bcu = MASK0701(&userEepromFlash);
 
 inline uint8_t ReadChConfigByte(int chno, int confaddr)
 {
