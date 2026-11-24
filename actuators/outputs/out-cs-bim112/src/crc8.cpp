@@ -32,8 +32,11 @@ static inline uint8_t crc_final(uint8_t crc)
 
 uint8_t crc_calc(const uint8_t *data, size_t len)
 {
-        uint8_t crc = crc_init();
+        return crc_calc_continue(crc_init(), data, len);
+}
 
+uint8_t crc_calc_continue(uint8_t crc, const uint8_t *data, size_t len)
+{
         if (len) do {
                 crc = crc_next(crc, *data++);
         } while (--len);

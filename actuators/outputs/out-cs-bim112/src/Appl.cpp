@@ -13,6 +13,7 @@
 #include <sblib/platform.h>
 #include <sblib/timer.h>
 #include <sblib/eib/mask0701.h>
+#include <sblib/eib/userEepromFlash.h>
 #include <config.h>
 #include <com_objs.h>
 #include <Appl.h>
@@ -27,7 +28,11 @@
 
 Appl appl;
 
-MASK0701 bcu = MASK0701();
+// Das User-EEPROM bleibt im Flash (letzter Sektor, 0xF000) wie beim MultiSensorAktor: Statt eines Spiegels von 3 KB
+// liegt nur eine Seite von 256 Byte im RAM. Cache und Backend müssen vor bcu angelegt werden.
+FlashPageCache flashPageCache;
+UserEepromFlash userEepromFlash(UserEepromMASK0701::SIZE, flashPageCache);
+MASK0701 bcu = MASK0701(&userEepromFlash);
 
 inline uint8_t ReadChConfigByte(int chno, int confaddr)
 {
@@ -39,6 +44,34 @@ inline unsigned short ReadChConfigUInt16(int chno, int confaddr)
 {
  //return bcu.userEeprom->getUInt16(APP_STARTADDR+APP_CHOFFS*chno+confaddr); Beim ABB ist so etwas Little Endian!
  return (unsigned short)ReadChConfigByte(chno, confaddr) + ((unsigned short)ReadChConfigByte(chno, confaddr+1) << 8);
+}
+
+/* CRC über die Konfiguration eines Kanals. Sie wird stückweise über einen kleinen Puffer gelesen,
+ * ohne Zeiger ins User-EEPROM, das ergibt dieselbe CRC wie crc_calc() über den ganzen Bereich.
+ * Rückgabe false, wenn die Konfiguration nicht gelesen werden konnte.
+ */
+static bool ChConfigCrc(int chno, uint8_t& crc)
+{
+    constexpr uint32_t ChunkSize = 16;
+    static_assert((APP_CHOFFS % ChunkSize) == 0, "the channel configuration must consist of whole chunks");
+    uint8_t buffer[ChunkSize];
+    const uint32_t startAddr = APP_STARTADDR + APP_CHOFFS * chno;
+    for (uint32_t offset = 0; offset < APP_CHOFFS; offset += ChunkSize)
+    {
+        if (!bcu.readUserMemory(startAddr + offset, buffer, ChunkSize))
+        {
+            return false;
+        }
+        if (offset == 0)
+        {
+            crc = crc_calc(buffer, ChunkSize);
+        }
+        else
+        {
+            crc = crc_calc_continue(crc, buffer, ChunkSize);
+        }
+    }
+    return true;
 }
 
 /* Leider liegen die nicht-kanalabhängigen Konfigurationen bei diesem Aktor
@@ -573,7 +606,12 @@ void Appl::StoreApplData(UsrCallbackType callbackType)
   {
    *StoragePtr++ = 0x5A; // 1 Byte
    uint8_t OldCrc = *StoragePtr;
-   uint8_t NewCrc = crc_calc(bcu.userMemoryPtr(APP_STARTADDR+APP_CHOFFS*chno), APP_CHOFFS);
+   uint8_t NewCrc;
+   if (!ChConfigCrc(chno, NewCrc))
+   {
+    // Konfiguration nicht lesbar: wie eine geänderte behandeln, nach einem Download startet der Kanal neu
+    NewCrc = static_cast<uint8_t>(~OldCrc);
+   }
    if (callbackType == UsrCallbackType::storeAppDownload)
    {
     if (OldCrc != NewCrc)
