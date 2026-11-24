@@ -35,11 +35,17 @@ struct HostTestFixture
 void resetGlobalBcu(BCU1* currentBcu);
 
 /**
- * @brief Restores the global BCU2 or MASK0701 of an application, as @ref resetGlobalBcu(BCU1*).
+ * @brief Restores the global BCU of an application, BCU2 or MASK0701 only, as @ref resetGlobalBcu(BCU1*).
+ * @details Reconstructs the com objects as ComObjectsBCU2, the type BCU2 and MASK0701 create.
  *
  * @param currentBcu - the global BCU of the application
  */
 void resetGlobalBcu(BCU2* currentBcu);
+
+// MASK0705 and SYSTEMB create com objects of their own type, which the BCU2 overload would replace
+// by ComObjectsBCU2; add an overload for them when a test project needs it.
+void resetGlobalBcu(MASK0705* currentBcu) = delete;
+void resetGlobalBcu(SYSTEMB* currentBcu) = delete;
 
 /**
  * @brief Moves the bus out of Bus::INIT after setup() of the application and removes the rate limit of the
