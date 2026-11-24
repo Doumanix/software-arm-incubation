@@ -78,7 +78,7 @@ BME688Item::BME688Item(uint8_t firstComIndex, BME688Config* config, GenericItem*
     dev.write = writeRegisters;
     dev.delay_us = waitMicroseconds;
     dev.amb_temp = AmbientTemperature;
-    offset = static_cast<int16_t>(dpt9ToFloat(bigEndian(static_cast<uint16_t>(config->Offset))));
+    offset = static_cast<int16_t>(dpt9ToFloat(static_cast<uint16_t>(config->Offset)));
 
     for (int i = 0; i < ObjectCount; i++)
     {
@@ -107,11 +107,6 @@ void BME688Item::Loop(const uint32_t now, int)
     }
 }
 
-uint16_t BME688Item::bigEndian(const uint16_t field)
-{
-    return __builtin_bswap16(field);
-}
-
 __attribute__((noinline)) int BME688Item::hundredths(const float value)
 {
     const float scaled = value * 100.0f;
@@ -127,8 +122,8 @@ void BME688Item::init(const uint32_t now)
     bme68x_conf conf = measurementConfig();
     bme68x_heatr_conf heater{};
     heater.enable = BME68X_ENABLE;
-    heater.heatr_temp = bigEndian(config->HeaterTemp);
-    heater.heatr_dur = bigEndian(config->HeaterDuration);
+    heater.heatr_temp = config->HeaterTemp;
+    heater.heatr_dur = config->HeaterDuration;
 
     if ((bme68x_init(&dev) != BME68X_OK) || (bme68x_set_conf(&conf, &dev) != BME68X_OK) ||
         (bme68x_set_heatr_conf(BME68X_FORCED_MODE, &heater, &dev) != BME68X_OK))
@@ -211,5 +206,5 @@ void BME688Item::setError(const bool failed)
 
 uint32_t BME688Item::delayMs() const
 {
-    return bigEndian(config->Delay) * 1000u;
+    return config->Delay * 1000u;
 }

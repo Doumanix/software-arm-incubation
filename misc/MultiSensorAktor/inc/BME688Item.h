@@ -41,14 +41,6 @@ public:
     int ComObjCount() override { return ObjectCount; }
 
     /**
-     * @brief Value of a 16 bit field of BME688Config, which ETS writes with the high byte first.
-     *
-     * @param field The field as it is in the memory of the LPC.
-     * @return The value.
-     */
-    [[nodiscard]] static uint16_t bigEndian(uint16_t field);
-
-    /**
      * @brief A value in 1/100, rounded to the nearest, as ComObjects::objectWriteFloat() takes it.
      *
      * @param value The value.

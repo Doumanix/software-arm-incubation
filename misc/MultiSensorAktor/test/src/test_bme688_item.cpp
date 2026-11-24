@@ -157,19 +157,32 @@ namespace
         using BME688Item::publish;
     };
 
-    uint16_t bigEndianField(const uint16_t value)
+    /**
+     * Segment 0x6000 as ETS writes it, read back from a device: SHT4x (prefan 20 s, premeasure 5 s, delay 60 s,
+     * offset 0), then the BME688 with its default values (delay 60 s, offset 0, heater 300 °C for 100 ms, 0x77).
+     */
+    constexpr uint8_t EtsSegment[] = {0x14, 0x00, 0x05, 0x00, 0x3C, 0x00, 0x00, 0x00,
+                                      0x3C, 0x00, 0x00, 0x00, 0x2C, 0x01, 0x64, 0x00, 0x77};
+    constexpr int BME688Start = 8; //!< the BME688 follows the SHT4x in EtsSegment
+
+    /** @return the configuration from EtsSegment */
+    BME688Config etsConfig()
     {
-        return static_cast<uint16_t>((value >> 8) | (value << 8));
+        BME688Config c;
+        std::memcpy(&c, &EtsSegment[BME688Start], sizeof(c));
+        return c;
     }
 
+    /** @return the configuration from EtsSegment with the delay and the offset written low byte first, as ETS */
     BME688Config config(const uint16_t delaySeconds, const int offsetHundredths = 0)
     {
-        BME688Config c{};
-        c.Delay = bigEndianField(delaySeconds);
-        c.Offset = static_cast<int16_t>(bigEndianField(floatToDpt9(offsetHundredths)));
-        c.HeaterTemp = bigEndianField(320);
-        c.HeaterDuration = bigEndianField(150);
-        c.Address = SensorAddress;
+        BME688Config c = etsConfig();
+        const uint16_t offset = floatToDpt9(offsetHundredths);
+        uint8_t* bytes = reinterpret_cast<uint8_t*>(&c);
+        bytes[0] = static_cast<uint8_t>(delaySeconds);
+        bytes[1] = static_cast<uint8_t>(delaySeconds >> 8);
+        bytes[2] = static_cast<uint8_t>(offset);
+        bytes[3] = static_cast<uint8_t>(offset >> 8);
         return c;
     }
 
@@ -261,13 +274,60 @@ namespace
         REQUIRE(count == 1);
         return data;
     }
+
+    /** @return registers res_heat_0 and gas_wait_0 as the Bosch API sets them for the heater, on a device of its own */
+    std::array<uint8_t, 2> heaterRegisters(const uint16_t temperature, const uint16_t duration)
+    {
+        static uint8_t address = SensorAddress;
+        bme68x_dev dev{};
+        dev.intf = BME68X_I2C_INTF;
+        dev.intf_ptr = &address;
+        dev.read = fakeRead;
+        dev.write = fakeWrite;
+        dev.delay_us = fakeWait;
+        dev.amb_temp = 25;
+        REQUIRE(bme68x_init(&dev) == BME68X_OK);
+        bme68x_heatr_conf heater{};
+        heater.enable = BME68X_ENABLE;
+        heater.heatr_temp = temperature;
+        heater.heatr_dur = duration;
+        REQUIRE(bme68x_set_heatr_conf(BME68X_FORCED_MODE, &heater, &dev) == BME68X_OK);
+        return {sensor->registers[BME68X_REG_RES_HEAT0], sensor->registers[BME68X_REG_GAS_WAIT0]};
+    }
 } // namespace
 
-TEST_CASE("BME688 configuration fields are big endian", "[BME688Item]")
+TEST_CASE("BME688 configuration as ETS writes it, low byte first", "[BME688Item]")
 {
-    REQUIRE(BME688Item::bigEndian(0x3412) == 0x1234);
-    REQUIRE(BME688Item::bigEndian(0x00E1) == 0xE100);
     REQUIRE(sizeof(BME688Config) == 9);
+    Fixture f;
+    BME688Config c = etsConfig();
+    TestItem item(&c, f.objRamPointer);
+
+    item.Loop(MeasurementStart, -1); // init and configuration
+    const uint8_t resHeat = f.fake.registers[BME68X_REG_RES_HEAT0];
+    const uint8_t gasWait = f.fake.registers[BME68X_REG_GAS_WAIT0];
+    REQUIRE(gasWait == 0x59); // 100 ms: 25 * 4
+    f.fake = FakeSensor();
+    const std::array<uint8_t, 2> expected = heaterRegisters(300, 100);
+    REQUIRE(resHeat == expected[0]);
+    REQUIRE(gasWait == expected[1]);
+    REQUIRE(item.measureMs > 100);
+    REQUIRE(item.measureMs < 200);
+
+    item.Loop(MeasurementStart, -1); // start
+    const uint32_t read = MeasurementStart + item.measureMs;
+    item.Loop(read, -1);
+    f.clearRequests();
+    item.Loop(read + 60000 - 1, -1);
+    REQUIRE(f.fake.measurements == 1);
+    item.Loop(read + 60000, -1); // the next measurement after 60 s
+    REQUIRE(f.fake.measurements == 2);
+
+    bme68x_data data{};
+    data.temperature = 21.37f;
+    data.status = NewData;
+    item.publish(data);
+    REQUIRE(f.dpt9(BME688Item::TemperatureObject) == floatToDpt9(2137)); // offset 0
 }
 
 TEST_CASE("BME688 values in 1/100 are rounded", "[BME688Item]")
@@ -341,8 +401,8 @@ TEST_CASE("BME688 state machine measures without waiting in Loop", "[BME688Item]
     REQUIRE(f.fake.resets == 1);
     REQUIRE(f.fake.waitedUs == 10000); // only the soft reset in bme68x_init()
     REQUIRE(f.fake.measurements == 0);
-    REQUIRE(item.measureMs > 150);
-    REQUIRE(item.measureMs < 400);
+    REQUIRE(item.measureMs > 100);
+    REQUIRE(item.measureMs < 200);
 
     item.Loop(MeasurementStart, -1); // start
     REQUIRE(f.fake.measurements == 1);
