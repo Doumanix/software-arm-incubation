@@ -1,0 +1,24 @@
+cmake_minimum_required(VERSION 3.28)
+
+# Host test of ScenarioDevice of the common base (Catch2), with a minimal BCU1 application of its own.
+# Covers what no application test project uses yet, at first the group write with several data bytes.
+project(scenario-test LANGUAGES CXX)
+
+# Common part of the host tests: sblib, Catch, sblib-test_<arch>, architecture, TARGET
+include(${CMAKE_CURRENT_SOURCE_DIR}/../host_test.cmake)
+
+host_test_add_executable(${TARGET}
+    ${HOST_TEST_SCENARIO_SOURCES}
+    src/main.cpp
+    src/test_app.h
+    src/test_app.cpp
+    src/scenario_device_test.cpp
+)
+
+target_compile_definitions(${TARGET} PRIVATE
+    __LPC11XX__
+)
+
+host_test_add_cases(${TARGET} scenario
+    "Scenario: A 2 byte object receives a DPT 9 value"
+)

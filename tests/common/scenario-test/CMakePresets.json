@@ -1,0 +1,43 @@
+{
+    "version": 8,
+    "cmakeMinimumRequired": {
+        "major": 3,
+        "minor": 28,
+        "patch": 3
+    },
+    "include": [
+        "../host_test_presets.json"
+    ],
+    "buildPresets": [
+        {
+            "name": "debug-x64",
+            "inherits": "host-test-debug-x64",
+            "displayName": "x64 Host Test Debug Build",
+            "description": "Build the x64 host test in Debug configuration",
+            "hidden": false,
+            "targets": [
+                "scenario-test_x64"
+            ]
+        },
+        {
+            "name": "release-x64",
+            "inherits": "host-test-release-x64",
+            "displayName": "x64 Host Test Release Build",
+            "description": "Build the x64 host test in Release configuration",
+            "hidden": false,
+            "targets": [
+                "scenario-test_x64"
+            ]
+        },
+        {
+            "name": "debug-x86",
+            "inherits": "host-test-debug-x86",
+            "displayName": "x86 Host Test Debug Build",
+            "description": "Build the x86 host test in Debug configuration",
+            "hidden": false,
+            "targets": [
+                "scenario-test_x86"
+            ]
+        }
+    ]
+}

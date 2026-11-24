@@ -54,6 +54,13 @@ include(CTest)
 include(${CATCH_PATH}/catch.cmake)               # SBLIB_CATCH_SRC (catch.hpp)
 add_subdirectory(${SBLIB_TEST_PATH} sblib-test)  # sblib-test_<arch>: cpu-emu, protocol.cpp, and sblib_<arch>
 
+# Sources of ScenarioDevice (steps and observations of scenario tests). A test project with scenario tests
+# passes them to host_test_add_executable().
+set(HOST_TEST_SCENARIO_SOURCES
+    ${HOST_TEST_COMMON_DIR}/scenario_device.h
+    ${HOST_TEST_COMMON_DIR}/scenario_device.cpp
+)
+
 # host_test_add_executable(<target> <source>...)
 # Adds the host test executable with Catch, the common base of this directory and the given test and
 # application sources, with the common build variables, compile and link options and sblib-test_<arch>.
