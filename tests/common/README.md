@@ -9,6 +9,8 @@ part that is the same for all of them, so each test project keeps only what belo
 | `host_test.h`, `host_test.cpp` | `HostTestFixture` (resets emulated hardware and system time), `resetGlobalBcu()` for BCU1 and BCU2/MASK0701, `startBusAfterSetup()` (bus timer after `setup()`, no group telegram rate limit), `loopBcuUntilTelegramQueued()`, declaration of `executeTestOnBcu()` |
 | `host_test.cmake` | sblib path (`SB_PATH_TO_SBLIB_REPO`, default the submodule `software-arm-lib` of the apps repository, a relative path is relative to the test project), Catch, `sblib-test_<arch>`, architecture x64/x86, `TARGET`, `host_test_add_executable()` (compile and link options), `host_test_add_cases()` (one CTest test per case plus the complete suite, JUnit reports) |
 | `host_test_presets.json` | Configure presets `x64`/`x86` with build directory `cmake-build/<preset>`, hidden build presets, test presets |
+| `scenario_device.h`, `scenario_device.cpp` | `ScenarioDevice` for scenario tests (see below), `groupAddress()`; sources in `HOST_TEST_SCENARIO_SOURCES` |
+| `scenario-test/` | Host test of `ScenarioDevice` with a minimal BCU1 application (group write with data bytes, DPT 9) |
 
 ## Use in a test project
 
@@ -50,3 +52,55 @@ Build and run, e.g.: `cmake --preset x64`, `cmake --build --preset debug-x64`,
 - Test state, `_gatherState`, the step functions for outputs and inputs, the setup functions of the cases.
 - Test cases, telegram tables, EEPROM data, list of the cases for CTest.
 - Paths, sources, include directories and build variables of the application.
+
+## Scenario tests
+
+A scenario test describes the behaviour of the application in Catch `SCENARIO` steps: a group telegram
+arrives, time passes, then the test checks the sent telegrams and the outputs. `ScenarioDevice` runs
+the application with its global BCU (any `BcuDefault`: BCU1, BCU2, MASK0701):
+
+| Kind | Function | Meaning |
+|---|---|---|
+| Step | `start(image, manufacturer, deviceType, version)` | EEPROM image into the user EEPROM and its flash sector, `bcu.begin()`, `setup()`, bus start; the power-up traffic is discarded |
+| Step | `receiveWrite(address, value)` | group write with a 6 bit value (DPT 1, 2, 3) |
+| Step | `receiveWriteData(address, data)` | group write with 1 to 14 data bytes (DPT 5, 7, 9, ...) |
+| Step | `receiveRead(address)` | group read request |
+| Step | `advanceTime(ms)` | lets the simulated time pass |
+| Observation | `sentValues(address, apci)`, `sentCount(address, apci)` | values and number of the telegrams sent on an address since `clearSent()` |
+| Observation | `sentCount()`, `sentTelegrams()`, `clearSent()` | all sent telegrams (destination, APCI, value, data bytes) |
+
+Time only passes in `advanceTime()`. After every step the application cycle runs until nothing more is
+sent (at most 64 passes, then the case fails); every sent telegram is logged and acknowledged.
+Add `${HOST_TEST_SCENARIO_SOURCES}` to `host_test_add_executable()`. Parameters, EEPROM layout,
+outputs and inputs stay in a class of the test project that derives from `ScenarioDevice`:
+
+```cpp
+class DimmerDevice : public ScenarioDevice
+{
+public:
+    explicit DimmerDevice(const std::vector<uint8_t>& image) : ScenarioDevice(&bcu)
+    {
+        start(image, MANUFACTURER, DEVICETYPE, APPVERSION); // after the fixture member is constructed
+    }
+    bool on(unsigned output) const; // reads the output pin
+
+private:
+    DimmerTestFixture fixture; // resets application and global BCU, see above
+};
+
+SCENARIO("Switching on reports the new state", "[catalogue]")
+{
+    DimmerDevice device(DimmerConfig().eepromImage());
+    WHEN("1/0/1 receives ON")
+    {
+        device.receiveWrite(groupAddress(1, 0, 1), 1);
+        THEN("output 1 is on and reports it once on 1/0/21")
+        {
+            CHECK(device.on(1));
+            CHECK(device.sentValues(groupAddress(1, 0, 21), APCI_GROUP_VALUE_WRITE_PDU) == std::vector<unsigned>{1});
+        }
+    }
+}
+```
+
+`scenario-test/` is a complete example with a minimal application.
