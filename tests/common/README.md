@@ -7,8 +7,8 @@ part that is the same for all of them, so each test project keeps only what belo
 | File | Content |
 |---|---|
 | `host_test.h`, `host_test.cpp` | `HostTestFixture` (resets emulated hardware and system time), `resetGlobalBcu()` for BCU1 and BCU2/MASK0701, `startBusAfterSetup()` (bus timer after `setup()`, no group telegram rate limit), `loopBcuUntilTelegramQueued()`, declaration of `executeTestOnBcu()` |
-| `host_test.cmake` | sblib path (`SB_PATH_TO_SBLIB_REPO`), Catch, `sblib-test_<arch>`, architecture x64/x86, `TARGET`, `host_test_add_executable()` (compile and link options), `host_test_add_cases()` (one CTest test per case plus the complete suite, JUnit reports) |
-| `host_test_presets.json` | Configure presets `x64`/`x86` with build directory `cmake-build-<preset>`, hidden build presets, test presets |
+| `host_test.cmake` | sblib path (`SB_PATH_TO_SBLIB_REPO`, default the submodule `software-arm-lib` of the apps repository, a relative path is relative to the test project), Catch, `sblib-test_<arch>`, architecture x64/x86, `TARGET`, `host_test_add_executable()` (compile and link options), `host_test_add_cases()` (one CTest test per case plus the complete suite, JUnit reports) |
+| `host_test_presets.json` | Configure presets `x64`/`x86` with build directory `cmake-build/<preset>`, hidden build presets, test presets |
 
 ## Use in a test project
 
