@@ -45,35 +45,14 @@ void _gatherState (Out8TestState * state, Out8TestState * refState)
 
 void _loop(Out8TestState * refState)
 {
-    // A step of a test case runs the application loop once. BcuDefault::loop() queues at most
-    // one group telegram, and ComObjects::sendNextGroupTelegram() moves its scan start index
-    // one object further on every call without a pending telegram, so a pending com object can
-    // need up to objectCount() calls until it is found. The sblib the test cases were generated
-    // with restarted the scan at object 0 instead. Run the BCU loop until the pending telegram
-    // is queued, as the main loop of the target does between two bus events.
-    for (int i = bcu.comObjects->objectCount(); (i >= 0) && (bcu.bus->sendCurTelegram == nullptr); i--)
-    {
-        bcu.loop();
-    }
+    // Runs the BCU loop until the pending telegram is queued, see host_test.h.
+    loopBcuUntilTelegramQueued(&bcu);
     loop();
 }
 
 void _afterSetup([[maybe_unused]] Telegram* tel, [[maybe_unused]] uint16_t telCount)
 {
-    // The setup() of the application calls bcu.begin(), which resets the state machine of the
-    // bus to Bus::INIT (Bus::begin() -> initState()). On the target the bus timer interrupt
-    // moves it out of INIT, in the host emulation that interrupt has to be simulated, as the
-    // test harness does in executeTestOnBcu() before it calls setup().
-    _LPC_TMR16B1.IR = 4; // match interrupt MR2 of the bus timer
-    bcuUnderTest->bus->timerInterruptHandler();
-    _LPC_TMR16B1.IR = 4;
-    bcuUnderTest->bus->timerInterruptHandler();
-    REQUIRE(bcuUnderTest->bus->state == Bus::IDLE);
-
-    // BcuDefault::loop() sends at most one group telegram per DEFAULT_GROUP_TEL_WAIT_MILLIS
-    // (35 ms). The steps of the test cases run the application loop once per telegram without
-    // letting any time pass, so remove the rate limit to test the application logic only.
-    bcuUnderTest->groupTelWaitMillis = 0;
+    startBusAfterSetup(bcuUnderTest);
 }
 
 void _output1Set(Out8TestState * refState)
