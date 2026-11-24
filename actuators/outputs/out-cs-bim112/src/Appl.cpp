@@ -41,6 +41,34 @@ inline unsigned short ReadChConfigUInt16(int chno, int confaddr)
  return (unsigned short)ReadChConfigByte(chno, confaddr) + ((unsigned short)ReadChConfigByte(chno, confaddr+1) << 8);
 }
 
+/* CRC über die Konfiguration eines Kanals. Sie wird stückweise über einen kleinen Puffer gelesen,
+ * ohne Zeiger ins User-EEPROM, das ergibt dieselbe CRC wie crc_calc() über den ganzen Bereich.
+ * Rückgabe false, wenn die Konfiguration nicht gelesen werden konnte.
+ */
+static bool ChConfigCrc(int chno, uint8_t& crc)
+{
+    constexpr uint32_t ChunkSize = 16;
+    static_assert((APP_CHOFFS % ChunkSize) == 0, "the channel configuration must consist of whole chunks");
+    uint8_t buffer[ChunkSize];
+    const uint32_t startAddr = APP_STARTADDR + APP_CHOFFS * chno;
+    for (uint32_t offset = 0; offset < APP_CHOFFS; offset += ChunkSize)
+    {
+        if (!bcu.readUserMemory(startAddr + offset, buffer, ChunkSize))
+        {
+            return false;
+        }
+        if (offset == 0)
+        {
+            crc = crc_calc(buffer, ChunkSize);
+        }
+        else
+        {
+            crc = crc_calc_continue(crc, buffer, ChunkSize);
+        }
+    }
+    return true;
+}
+
 /* Leider liegen die nicht-kanalabhängigen Konfigurationen bei diesem Aktor
  * jenseits des als userEeprom gemappten Speicherbereichs. Um Änderungen
  * in user_memory.cpp/.h zu vermeiden, wird das Problem hier mit einem
@@ -573,7 +601,12 @@ void Appl::StoreApplData(UsrCallbackType callbackType)
   {
    *StoragePtr++ = 0x5A; // 1 Byte
    uint8_t OldCrc = *StoragePtr;
-   uint8_t NewCrc = crc_calc(bcu.userMemoryPtr(APP_STARTADDR+APP_CHOFFS*chno), APP_CHOFFS);
+   uint8_t NewCrc;
+   if (!ChConfigCrc(chno, NewCrc))
+   {
+    // Konfiguration nicht lesbar: wie eine geänderte behandeln, nach einem Download startet der Kanal neu
+    NewCrc = static_cast<uint8_t>(~OldCrc);
+   }
    if (callbackType == UsrCallbackType::storeAppDownload)
    {
     if (OldCrc != NewCrc)

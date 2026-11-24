@@ -22,4 +22,8 @@
 
 uint8_t crc_calc(const uint8_t *data, size_t len);
 
+/* Continues a CRC over further bytes, crc is the result of crc_calc() or of this function.
+ * Pieces give the same CRC as crc_calc() over all bytes at once, because there is no final xor. */
+uint8_t crc_calc_continue(uint8_t crc, const uint8_t *data, size_t len);
+
 #endif
