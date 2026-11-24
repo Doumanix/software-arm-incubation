@@ -235,7 +235,9 @@
 								<option id="com.crt.advproject.link.cpp.script.1811137842" name="Linker script" superClass="com.crt.advproject.link.cpp.script" useByScannerDiscovery="false" value="../linkscripts/out-cs-bim112_mcux_standalone.ld" valueType="string"/>
 								<option id="com.crt.advproject.link.cpp.manage.2083544095" name="Manage linker script" superClass="com.crt.advproject.link.cpp.manage" useByScannerDiscovery="false" value="false" valueType="boolean"/>
 								<option id="gnu.cpp.link.option.nostdlibs.1753397638" name="No startup or default libs (-nostdlib)" superClass="gnu.cpp.link.option.nostdlibs" useByScannerDiscovery="false" value="true" valueType="boolean"/>
-								<option IS_BUILTIN_EMPTY="false" IS_VALUE_EMPTY="false" id="gnu.cpp.link.option.other.2055768626" name="Other options (-Xlinker [option])" superClass="gnu.cpp.link.option.other" useByScannerDiscovery="false" valueType="stringList"><listOptionValue builtIn="false" value="--undefined=NMI_Handler"/><listOptionValue builtIn="false" value="--undefined=HardFault_Handler"/>
+								<option IS_BUILTIN_EMPTY="false" IS_VALUE_EMPTY="false" id="gnu.cpp.link.option.other.2055768626" name="Other options (-Xlinker [option])" superClass="gnu.cpp.link.option.other" useByScannerDiscovery="false" valueType="stringList">
+									<listOptionValue builtIn="false" value="--undefined=NMI_Handler"/>
+									<listOptionValue builtIn="false" value="--undefined=HardFault_Handler"/>
 									<listOptionValue builtIn="false" value="-Map=&quot;${BuildArtifactFileBaseName}.map&quot;"/>
 									<listOptionValue builtIn="false" value="--gc-sections"/>
 								</option>
@@ -377,7 +379,9 @@
 								<option id="com.crt.advproject.link.cpp.script.817517158" name="Linker script" superClass="com.crt.advproject.link.cpp.script" useByScannerDiscovery="false" value="../linkscripts/out-cs-bim112_mcux_standalone.ld" valueType="string"/>
 								<option id="com.crt.advproject.link.cpp.manage.552700310" name="Manage linker script" superClass="com.crt.advproject.link.cpp.manage" useByScannerDiscovery="false" value="false" valueType="boolean"/>
 								<option id="gnu.cpp.link.option.nostdlibs.1299913891" name="No startup or default libs (-nostdlib)" superClass="gnu.cpp.link.option.nostdlibs" useByScannerDiscovery="false" value="true" valueType="boolean"/>
-								<option IS_BUILTIN_EMPTY="false" IS_VALUE_EMPTY="false" id="gnu.cpp.link.option.other.1937108788" name="Other options (-Xlinker [option])" superClass="gnu.cpp.link.option.other" useByScannerDiscovery="false" valueType="stringList"><listOptionValue builtIn="false" value="--undefined=NMI_Handler"/><listOptionValue builtIn="false" value="--undefined=HardFault_Handler"/>
+								<option IS_BUILTIN_EMPTY="false" IS_VALUE_EMPTY="false" id="gnu.cpp.link.option.other.1937108788" name="Other options (-Xlinker [option])" superClass="gnu.cpp.link.option.other" useByScannerDiscovery="false" valueType="stringList">
+									<listOptionValue builtIn="false" value="--undefined=NMI_Handler"/>
+									<listOptionValue builtIn="false" value="--undefined=HardFault_Handler"/>
 									<listOptionValue builtIn="false" value="-Map=&quot;${BuildArtifactFileBaseName}.map&quot;"/>
 									<listOptionValue builtIn="false" value="--gc-sections"/>
 								</option>
@@ -670,7 +674,9 @@
 								<option id="com.crt.advproject.link.cpp.script.1653778036" name="Linker script" superClass="com.crt.advproject.link.cpp.script" useByScannerDiscovery="false" value="../linkscripts/out-cs-bim112_mcux_standalone.ld" valueType="string"/>
 								<option id="com.crt.advproject.link.cpp.manage.1969947920" name="Manage linker script" superClass="com.crt.advproject.link.cpp.manage" useByScannerDiscovery="false" value="false" valueType="boolean"/>
 								<option id="gnu.cpp.link.option.nostdlibs.537171782" name="No startup or default libs (-nostdlib)" superClass="gnu.cpp.link.option.nostdlibs" useByScannerDiscovery="false" value="true" valueType="boolean"/>
-								<option IS_BUILTIN_EMPTY="false" IS_VALUE_EMPTY="false" id="gnu.cpp.link.option.other.495453472" name="Other options (-Xlinker [option])" superClass="gnu.cpp.link.option.other" useByScannerDiscovery="false" valueType="stringList"><listOptionValue builtIn="false" value="--undefined=NMI_Handler"/><listOptionValue builtIn="false" value="--undefined=HardFault_Handler"/>
+								<option IS_BUILTIN_EMPTY="false" IS_VALUE_EMPTY="false" id="gnu.cpp.link.option.other.495453472" name="Other options (-Xlinker [option])" superClass="gnu.cpp.link.option.other" useByScannerDiscovery="false" valueType="stringList">
+									<listOptionValue builtIn="false" value="--undefined=NMI_Handler"/>
+									<listOptionValue builtIn="false" value="--undefined=HardFault_Handler"/>
 									<listOptionValue builtIn="false" value="-Map=&quot;${BuildArtifactFileBaseName}.map&quot;"/>
 									<listOptionValue builtIn="false" value="--gc-sections"/>
 								</option>
@@ -818,7 +824,9 @@
 								<option id="com.crt.advproject.link.cpp.script.321564386" name="Linker script" superClass="com.crt.advproject.link.cpp.script" useByScannerDiscovery="false" value="../linkscripts/out-cs-bim112_mcux_standalone.ld" valueType="string"/>
 								<option id="com.crt.advproject.link.cpp.manage.1738354957" name="Manage linker script" superClass="com.crt.advproject.link.cpp.manage" useByScannerDiscovery="false" value="false" valueType="boolean"/>
 								<option id="gnu.cpp.link.option.nostdlibs.2090383891" name="No startup or default libs (-nostdlib)" superClass="gnu.cpp.link.option.nostdlibs" useByScannerDiscovery="false" value="true" valueType="boolean"/>
-								<option IS_BUILTIN_EMPTY="false" IS_VALUE_EMPTY="false" id="gnu.cpp.link.option.other.1590108521" name="Other options (-Xlinker [option])" superClass="gnu.cpp.link.option.other" useByScannerDiscovery="false" valueType="stringList"><listOptionValue builtIn="false" value="--undefined=NMI_Handler"/><listOptionValue builtIn="false" value="--undefined=HardFault_Handler"/>
+								<option IS_BUILTIN_EMPTY="false" IS_VALUE_EMPTY="false" id="gnu.cpp.link.option.other.1590108521" name="Other options (-Xlinker [option])" superClass="gnu.cpp.link.option.other" useByScannerDiscovery="false" valueType="stringList">
+									<listOptionValue builtIn="false" value="--undefined=NMI_Handler"/>
+									<listOptionValue builtIn="false" value="--undefined=HardFault_Handler"/>
 									<listOptionValue builtIn="false" value="-Map=&quot;${BuildArtifactFileBaseName}.map&quot;"/>
 									<listOptionValue builtIn="false" value="--gc-sections"/>
 								</option>
@@ -1403,7 +1411,9 @@
 								<option id="com.crt.advproject.link.cpp.script.1053921760" name="Linker script" superClass="com.crt.advproject.link.cpp.script" useByScannerDiscovery="false" value="../linkscripts/out-cs-bim112_mcux_flashstart_0x3000.ld" valueType="string"/>
 								<option id="com.crt.advproject.link.cpp.manage.87692110" name="Manage linker script" superClass="com.crt.advproject.link.cpp.manage" useByScannerDiscovery="false" value="false" valueType="boolean"/>
 								<option id="gnu.cpp.link.option.nostdlibs.1171884254" name="No startup or default libs (-nostdlib)" superClass="gnu.cpp.link.option.nostdlibs" useByScannerDiscovery="false" value="true" valueType="boolean"/>
-								<option IS_BUILTIN_EMPTY="false" IS_VALUE_EMPTY="false" id="gnu.cpp.link.option.other.1989621630" name="Other options (-Xlinker [option])" superClass="gnu.cpp.link.option.other" useByScannerDiscovery="false" valueType="stringList"><listOptionValue builtIn="false" value="--undefined=NMI_Handler"/><listOptionValue builtIn="false" value="--undefined=HardFault_Handler"/>
+								<option IS_BUILTIN_EMPTY="false" IS_VALUE_EMPTY="false" id="gnu.cpp.link.option.other.1989621630" name="Other options (-Xlinker [option])" superClass="gnu.cpp.link.option.other" useByScannerDiscovery="false" valueType="stringList">
+									<listOptionValue builtIn="false" value="--undefined=NMI_Handler"/>
+									<listOptionValue builtIn="false" value="--undefined=HardFault_Handler"/>
 									<listOptionValue builtIn="false" value="-Map=&quot;${BuildArtifactFileBaseName}.map&quot;"/>
 									<listOptionValue builtIn="false" value="--gc-sections"/>
 								</option>
@@ -1551,7 +1561,9 @@
 								<option id="com.crt.advproject.link.cpp.script.793085337" name="Linker script" superClass="com.crt.advproject.link.cpp.script" useByScannerDiscovery="false" value="../linkscripts/out-cs-bim112_mcux_flashstart_0x3000.ld" valueType="string"/>
 								<option id="com.crt.advproject.link.cpp.manage.428094550" name="Manage linker script" superClass="com.crt.advproject.link.cpp.manage" useByScannerDiscovery="false" value="false" valueType="boolean"/>
 								<option id="gnu.cpp.link.option.nostdlibs.1312718372" name="No startup or default libs (-nostdlib)" superClass="gnu.cpp.link.option.nostdlibs" useByScannerDiscovery="false" value="true" valueType="boolean"/>
-								<option IS_BUILTIN_EMPTY="false" IS_VALUE_EMPTY="false" id="gnu.cpp.link.option.other.907157841" name="Other options (-Xlinker [option])" superClass="gnu.cpp.link.option.other" useByScannerDiscovery="false" valueType="stringList"><listOptionValue builtIn="false" value="--undefined=NMI_Handler"/><listOptionValue builtIn="false" value="--undefined=HardFault_Handler"/>
+								<option IS_BUILTIN_EMPTY="false" IS_VALUE_EMPTY="false" id="gnu.cpp.link.option.other.907157841" name="Other options (-Xlinker [option])" superClass="gnu.cpp.link.option.other" useByScannerDiscovery="false" valueType="stringList">
+									<listOptionValue builtIn="false" value="--undefined=NMI_Handler"/>
+									<listOptionValue builtIn="false" value="--undefined=HardFault_Handler"/>
 									<listOptionValue builtIn="false" value="-Map=&quot;${BuildArtifactFileBaseName}.map&quot;"/>
 									<listOptionValue builtIn="false" value="--gc-sections"/>
 								</option>
