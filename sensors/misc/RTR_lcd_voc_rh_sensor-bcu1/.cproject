@@ -216,7 +216,9 @@
 								<option id="com.crt.advproject.link.cpp.script.1900794797" name="Linker script" superClass="com.crt.advproject.link.cpp.script" value="../linkscripts/RTR_lcd_voc_rh_sensor-bcu1_mcux_standalone.ld" valueType="string"/>
 								<option id="com.crt.advproject.link.cpp.manage.500571805" name="Manage linker script" superClass="com.crt.advproject.link.cpp.manage" value="false" valueType="boolean"/>
 								<option id="gnu.cpp.link.option.nostdlibs.1638203845" name="No startup or default libs (-nostdlib)" superClass="gnu.cpp.link.option.nostdlibs" value="true" valueType="boolean"/>
-								<option IS_BUILTIN_EMPTY="false" IS_VALUE_EMPTY="false" id="gnu.cpp.link.option.other.211440776" name="Other options (-Xlinker [option])" superClass="gnu.cpp.link.option.other" valueType="stringList"><listOptionValue builtIn="false" value="--undefined=NMI_Handler"/><listOptionValue builtIn="false" value="--undefined=HardFault_Handler"/>
+								<option IS_BUILTIN_EMPTY="false" IS_VALUE_EMPTY="false" id="gnu.cpp.link.option.other.211440776" name="Other options (-Xlinker [option])" superClass="gnu.cpp.link.option.other" valueType="stringList">
+									<listOptionValue builtIn="false" value="--undefined=NMI_Handler"/>
+									<listOptionValue builtIn="false" value="--undefined=HardFault_Handler"/>
 									<listOptionValue builtIn="false" value="-Map=&quot;${BuildArtifactFileBaseName}.map&quot;"/>
 									<listOptionValue builtIn="false" value="--cref"/>
 									<listOptionValue builtIn="false" value="--gc-sections"/>
@@ -506,7 +508,9 @@
 								<option id="com.crt.advproject.link.cpp.script.1330550400" name="Linker script" superClass="com.crt.advproject.link.cpp.script" value="../linkscripts/RTR_lcd_voc_rh_sensor-bcu1_mcux_standalone.ld" valueType="string"/>
 								<option id="com.crt.advproject.link.cpp.manage.1022651152" name="Manage linker script" superClass="com.crt.advproject.link.cpp.manage" value="false" valueType="boolean"/>
 								<option id="gnu.cpp.link.option.nostdlibs.1818483929" name="No startup or default libs (-nostdlib)" superClass="gnu.cpp.link.option.nostdlibs" value="true" valueType="boolean"/>
-								<option IS_BUILTIN_EMPTY="false" IS_VALUE_EMPTY="false" id="gnu.cpp.link.option.other.736520731" name="Other options (-Xlinker [option])" superClass="gnu.cpp.link.option.other" valueType="stringList"><listOptionValue builtIn="false" value="--undefined=NMI_Handler"/><listOptionValue builtIn="false" value="--undefined=HardFault_Handler"/>
+								<option IS_BUILTIN_EMPTY="false" IS_VALUE_EMPTY="false" id="gnu.cpp.link.option.other.736520731" name="Other options (-Xlinker [option])" superClass="gnu.cpp.link.option.other" valueType="stringList">
+									<listOptionValue builtIn="false" value="--undefined=NMI_Handler"/>
+									<listOptionValue builtIn="false" value="--undefined=HardFault_Handler"/>
 									<listOptionValue builtIn="false" value="-Map=&quot;${BuildArtifactFileBaseName}.map&quot;"/>
 									<listOptionValue builtIn="false" value="--cref"/>
 									<listOptionValue builtIn="false" value="--gc-sections"/>
@@ -796,7 +800,9 @@
 								<option id="com.crt.advproject.link.cpp.script.1233899534" name="Linker script" superClass="com.crt.advproject.link.cpp.script" value="../linkscripts/RTR_lcd_voc_rh_sensor-bcu1_mcux_flashstart_0x3000.ld" valueType="string"/>
 								<option id="com.crt.advproject.link.cpp.manage.183853303" name="Manage linker script" superClass="com.crt.advproject.link.cpp.manage" value="false" valueType="boolean"/>
 								<option id="gnu.cpp.link.option.nostdlibs.1615344461" name="No startup or default libs (-nostdlib)" superClass="gnu.cpp.link.option.nostdlibs" value="true" valueType="boolean"/>
-								<option IS_BUILTIN_EMPTY="false" IS_VALUE_EMPTY="false" id="gnu.cpp.link.option.other.1759480739" name="Other options (-Xlinker [option])" superClass="gnu.cpp.link.option.other" valueType="stringList"><listOptionValue builtIn="false" value="--undefined=NMI_Handler"/><listOptionValue builtIn="false" value="--undefined=HardFault_Handler"/>
+								<option IS_BUILTIN_EMPTY="false" IS_VALUE_EMPTY="false" id="gnu.cpp.link.option.other.1759480739" name="Other options (-Xlinker [option])" superClass="gnu.cpp.link.option.other" valueType="stringList">
+									<listOptionValue builtIn="false" value="--undefined=NMI_Handler"/>
+									<listOptionValue builtIn="false" value="--undefined=HardFault_Handler"/>
 									<listOptionValue builtIn="false" value="-Map=&quot;${BuildArtifactFileBaseName}.map&quot;"/>
 									<listOptionValue builtIn="false" value="--cref"/>
 									<listOptionValue builtIn="false" value="--gc-sections"/>
