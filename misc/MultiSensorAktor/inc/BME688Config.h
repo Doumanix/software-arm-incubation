@@ -13,7 +13,9 @@
 /**
  * @brief Configuration of a BME688 as ETS writes it (segment 0x6000, ModuleDef "BME688" of the product data).
  *
- * @details ETS writes the 16 bit values with the high byte first; BME688Item::bigEndian() converts them.
+ * @details ETS writes the 16 bit values with the low byte first, as for TempHumSensorConfig, so they are read as
+ *          they are. Example: segment 0x6000 of the SHT4x and the BME688 with default values, the BME688 from byte 8:
+ *          14 00 05 00 3C 00 00 00 | 3C 00 00 00 2C 01 64 00 77 (delay 60 s, offset 0, heater 300 °C for 100 ms, 0x77).
  */
 struct BME688Config
 {
