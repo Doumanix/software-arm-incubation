@@ -12,7 +12,7 @@
 
 #include <MemMapperMod.h>
 
-MemMapperResult MemMapperMod::writeMemPtr(uint32_t virtAddress, uint8_t* data, uint32_t length)
+MemMapper::Error MemMapperMod::writeMemPtr(uint32_t virtAddress, uint8_t* data, uint32_t length)
 {
  if ((virtAddress >= 0x4B20) && (virtAddress < 0x8000))
  { // Hier wird ein größerer Speicherbereich ab 0x4B20 emuliert.
@@ -23,15 +23,15 @@ MemMapperResult MemMapperMod::writeMemPtr(uint32_t virtAddress, uint8_t* data, u
   {
    fakemem[i & 31] = *data++;
   }
-  return MEM_MAPPER_SUCCESS;
+  return MemMapper::Error::Success;
  } else
  if (virtAddress > 255)
   return MemMapper::writeMemPtr(virtAddress, data, length);
  else
-  return MEM_MAPPER_INVALID_ADDRESS;
+  return MemMapper::Error::InvalidAddress;
 }
 
-MemMapperResult MemMapperMod::readMemPtr(uint32_t virtAddress, uint8_t* data, uint32_t length, bool forceFlash)
+MemMapper::Error MemMapperMod::readMemPtr(uint32_t virtAddress, uint8_t* data, uint32_t length, bool forceFlash)
 {
  if ((virtAddress >= 0x4B20) && (virtAddress < 0x8000))
  { // Hier wird ein größerer Speicherbereich ab 0x4B20 emuliert.
@@ -42,12 +42,12 @@ MemMapperResult MemMapperMod::readMemPtr(uint32_t virtAddress, uint8_t* data, ui
   {
    *data++ = fakemem[i & 31];
   }
-  return MEM_MAPPER_SUCCESS;
+  return MemMapper::Error::Success;
  } else
   if (virtAddress > 255)
    return MemMapper::readMemPtr(virtAddress, data, length, forceFlash);
   else
-   return MEM_MAPPER_INVALID_ADDRESS;
+   return MemMapper::Error::InvalidAddress;
 }
 
 bool MemMapperMod::isMapped(uint32_t virtAddress)
