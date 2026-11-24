@@ -15,9 +15,9 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(HOST_TEST_COMMON_DIR "${CMAKE_CURRENT_LIST_DIR}")
 get_filename_component(HOST_TEST_APPS_REPO "${HOST_TEST_COMMON_DIR}/../.." ABSOLUTE)
 
-# Path to the sblib repository, by default next to the apps repository as for the applications.
+# Path to the sblib repository, by default the submodule software-arm-lib in the apps repository.
 # A relative path is relative to the directory of the test project.
-set(SB_PATH_TO_SBLIB_REPO "${HOST_TEST_APPS_REPO}/../software-arm-lib" CACHE PATH "Path to the sblib repository (e.g. /home/user/sblib)")
+set(SB_PATH_TO_SBLIB_REPO "${HOST_TEST_APPS_REPO}/software-arm-lib" CACHE PATH "Path to the sblib repository (e.g. /home/user/sblib)")
 if(IS_ABSOLUTE "${SB_PATH_TO_SBLIB_REPO}")
     set(_sblib_repo "${SB_PATH_TO_SBLIB_REPO}")
 else()
