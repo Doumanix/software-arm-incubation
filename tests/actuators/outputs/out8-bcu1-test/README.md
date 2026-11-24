@@ -1,6 +1,7 @@
 # out8 host tests
 
-Build out8-bcu1-test_x64 in Debug with the fixed sblib checkout, then run CTest.
+Build out8-bcu1-test_x64 in Debug with the fixed sblib checkout, then run CTest
+(`cmake --preset x64`, build directory `cmake-build/x64`, executable in `cmake-build/x64/Debug`).
 All six raw application cases, including Logic, must pass. CTest runs those six
 cases directly and one complete shared-process suite; no expected failure adapter.
 Crashes, missing binaries, infrastructure errors and nonzero exits fail normally.

@@ -10,7 +10,7 @@
             "name": "default-build-directory",
             "description": "Sets the build directory",
             "hidden": true,
-            "binaryDir": "${sourceDir}/cmake-build-${presetName}"
+            "binaryDir": "${sourceDir}/cmake-build/${presetName}"
         },
         {
             "name": "default-generator-ninja-multi-config",
