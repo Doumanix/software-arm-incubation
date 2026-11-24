@@ -68,7 +68,7 @@ BcuBase* setup() {
 #endif
 
     bcu.setMemMapper(&memMapper);
-    if (memMapper.addRange(UF_BASE_ADDRESS, UF_SIZE) != MEM_MAPPER_SUCCESS) { // Zum Abspeichern/Laden des Systemzustands
+    if (memMapper.addRange(UF_BASE_ADDRESS, UF_SIZE) != MemMapper::Error::Success) { // Zum Abspeichern/Laden des Systemzustands
         fatalError();
     }
 
