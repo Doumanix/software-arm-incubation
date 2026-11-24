@@ -64,6 +64,8 @@ public:
     // --- steps ---
     /** A group write telegram with a 6 bit value (DPT 1, 2, 3) on the group address. */
     void receiveWrite(uint16_t address, unsigned value);
+    /** A group write telegram with 1 to 14 data bytes (DPT 5, 7, 9, ...) on the group address. */
+    void receiveWriteData(uint16_t address, const std::vector<uint8_t>& data);
     /** A group read request on the group address. */
     void receiveRead(uint16_t address);
     /** Lets time pass and runs the application cycle. */
@@ -94,7 +96,7 @@ public:
 
 private:
     void transmitQueuedTelegram();
-    void receiveTelegram(uint16_t address, uint8_t apci);
+    void receiveTelegram(uint16_t address, uint8_t apci, const std::vector<uint8_t>& data);
 
     BcuDefault* currentBcu;
     std::vector<SentTelegram> sent;

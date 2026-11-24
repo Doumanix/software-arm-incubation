@@ -22,6 +22,7 @@ extern void setMillis(unsigned int newSystemTime);
 namespace
 {
     constexpr int MaxSettlePasses = 64;
+    constexpr size_t MaxWriteDataBytes = 14; //!< APDU length 15 of a standard frame
 } // namespace
 
 ScenarioDevice::ScenarioDevice(BcuDefault* currentBcu) :
@@ -135,15 +136,23 @@ void ScenarioDevice::settle()
 void ScenarioDevice::receiveWrite(const uint16_t address, const unsigned value)
 {
     // Group value write with the value in the six lower bits
-    receiveTelegram(address, static_cast<uint8_t>(APCI_GROUP_VALUE_WRITE_PDU | (value & 0x3F)));
+    receiveTelegram(address, static_cast<uint8_t>(APCI_GROUP_VALUE_WRITE_PDU | (value & 0x3F)), {});
+}
+
+void ScenarioDevice::receiveWriteData(const uint16_t address, const std::vector<uint8_t>& data)
+{
+    // Group value write with the value in the data bytes behind the APCI
+    REQUIRE(data.size() >= 1);
+    REQUIRE(data.size() <= MaxWriteDataBytes);
+    receiveTelegram(address, APCI_GROUP_VALUE_WRITE_PDU, data);
 }
 
 void ScenarioDevice::receiveRead(const uint16_t address)
 {
-    receiveTelegram(address, APCI_GROUP_VALUE_READ_PDU);
+    receiveTelegram(address, APCI_GROUP_VALUE_READ_PDU, {});
 }
 
-void ScenarioDevice::receiveTelegram(const uint16_t address, const uint8_t apci)
+void ScenarioDevice::receiveTelegram(const uint16_t address, const uint8_t apci, const std::vector<uint8_t>& data)
 {
     uint8_t bytes[TelegramBufferSize] = {0};
     bytes[0] = 0xBC; // control, low priority
@@ -151,10 +160,14 @@ void ScenarioDevice::receiveTelegram(const uint16_t address, const uint8_t apci)
     bytes[2] = 0x14;
     bytes[3] = address >> 8; // destination group address
     bytes[4] = address & 0xFF;
-    bytes[5] = 0xE1; // group address, one data byte
+    bytes[5] = static_cast<uint8_t>(0xE1 + data.size()); // group address, APDU length: APCI byte and data bytes
     bytes[6] = 0x00;
     bytes[7] = apci;
-    const unsigned length = 9;
+    for (size_t i = 0; i < data.size(); i++)
+    {
+        bytes[8 + i] = data[i];
+    }
+    const unsigned length = static_cast<unsigned>(9 + data.size());
     uint8_t checksum = 0xFF;
     for (unsigned i = 0; i < length - 1; i++)
     {
