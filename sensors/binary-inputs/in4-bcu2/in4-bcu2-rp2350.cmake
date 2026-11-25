@@ -34,9 +34,6 @@ set(IN4_SW_VERSION "${PROJECT_VERSION}" CACHE STRING "Software version used in t
 
 include(${CMAKE_CURRENT_LIST_DIR}/in4-bcu2.cmake)
 
-# LPC startup code is replaced by the Pico SDK runtime
-list(REMOVE_ITEM IN4_BCU2_SRC src/cr_startup_lpc11xx.cpp)
-
 # The Pico SDK toolchain does not set CMAKE_SIZE; look for size next to the compiler.
 if(NOT CMAKE_SIZE)
     get_filename_component(_toolchain_bin "${CMAKE_CXX_COMPILER}" DIRECTORY)
