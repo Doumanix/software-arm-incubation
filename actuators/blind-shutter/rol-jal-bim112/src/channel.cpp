@@ -10,10 +10,15 @@
 #include "channel.h"
 #include <sblib/digital_pin.h>
 #include <sblib/io_pin_names.h>
+#include <sblib/eib/userEepromFlash.h>
 #include <string.h>
 #include <blind.h> ///\todo Blind is a child class of Channel, something is here wrong
 
-MASK0701 bcu = MASK0701();
+// The user EEPROM stays in the flash (last sector, 0xF000) like with the MultiSensorAktor: instead of a mirror of
+// 3 KB only one page of 256 bytes is kept in RAM. Cache and backend have to be defined before bcu.
+FlashPageCache flashPageCache;
+UserEepromFlash userEepromFlash(UserEepromMASK0701::SIZE, flashPageCache);
+MASK0701 bcu = MASK0701(&userEepromFlash);
 Timeout PWMDisabled;
 
 
@@ -697,10 +702,9 @@ bool Channel::_storeScene(unsigned int i)
 {
     unsigned int address = currentVersion.baseAddress + EE_CHANNEL_CFG_SIZE * number;
     scenePos [i] = position;
-    if ((*(bcu.userEeprom))[address + 32 + i] != position)
+    if (bcu.userEeprom->getUInt8(address + 32 + i) != position)
     {
-        (*(bcu.userEeprom))[address + 32 + i] = position;
-        return true;
+        return bcu.userEeprom->setUInt8(address + 32 + i, position);
     }
     return false;
 }
