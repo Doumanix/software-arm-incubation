@@ -55,7 +55,7 @@ target_compile_options(sblib_arm PRIVATE $<$<CONFIG:Debug>:-Os>)
 # linker scripts in linkscripts/; the last flash sector (4 KB from 0xF000) holds the sblib UserEeprom.
 set(APP_FLASH_END "0xEE00" CACHE STRING "End of the flash area usable for code (start of the bus fail storage)")
 
-# Own start-up code and linker script, MCUXpresso uses src/cr_startup_lpc11xx.cpp and src/cr_cpp_config.cpp instead
+# Own start-up code and linker script, MCUXpresso links the same start-up code as src/lpc11xx
 include(${SBLIB_PATH}/../lpc11xx/lpc11xx_firmware.cmake)
 
 # In MCUXpresso as linked folders src/app-common (common/hand-actuation) and src/bus_voltage
