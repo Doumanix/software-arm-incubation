@@ -702,9 +702,9 @@ bool Channel::_storeScene(unsigned int i)
 {
     unsigned int address = currentVersion.baseAddress + EE_CHANNEL_CFG_SIZE * number;
     scenePos [i] = position;
-    if (bcu.userEeprom->getUInt8(address + 32 + i) != position)
+    if (bcu.userEeprom->getUInt8(address + 16 + i) != position)
     {
-        return bcu.userEeprom->setUInt8(address + 32 + i, position);
+        return bcu.userEeprom->setUInt8(address + 16 + i, position);
     }
     return false;
 }
