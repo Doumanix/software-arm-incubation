@@ -154,10 +154,12 @@ bool Blind::_storeScene(unsigned int i)
     bool result = Channel::_storeScene(i);
     unsigned int address = currentVersion.baseAddress + EE_CHANNEL_CFG_SIZE * number;
     sceneSlatPos [i] = slatPosition;
-    if ((*(bcu.userEeprom))[address + 24 + i] != slatPosition)
+    if (bcu.userEeprom->getUInt8(address + 24 + i) != slatPosition)
     {
-        (*(bcu.userEeprom))[address + 24 + i] = slatPosition;
-        result = true;
+        if (bcu.userEeprom->setUInt8(address + 24 + i, slatPosition))
+        {
+            result = true;
+        }
     }
     return result;
 }
