@@ -51,8 +51,9 @@ add_subdirectory(${SBLPC_DIR} CMSIS_CORE_LPC11xx_arm)
 # by the IDE, DEBUG stays defined here.
 target_compile_options(sblib_arm PRIVATE $<$<CONFIG:Debug>:-Os>)
 
-# The last flash sector (4 KB) holds the sblib UserEeprom, as configured in the MCUXpresso project (MFlash64 = 0xF000)
-set(APP_FLASH_END "0xF000" CACHE STRING "End of the flash area usable for code (start of the UserEeprom sector)")
+# Code ends below the bus fail storage (NonVolatileSetting 0xEE00-0xEFFF, src/app_main.cpp), like the MCUXpresso
+# linker scripts in linkscripts/; the last flash sector (4 KB from 0xF000) holds the sblib UserEeprom.
+set(APP_FLASH_END "0xEE00" CACHE STRING "End of the flash area usable for code (start of the bus fail storage)")
 
 # Own start-up code and linker script, MCUXpresso uses src/cr_startup_lpc11xx.cpp and src/cr_cpp_config.cpp instead
 include(${SBLIB_PATH}/../lpc11xx/lpc11xx_firmware.cmake)
