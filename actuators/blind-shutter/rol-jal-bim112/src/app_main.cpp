@@ -186,10 +186,24 @@ void ResetDefaultApplicationData()
 
 #ifdef BUSFAIL
 
+namespace
+{
+    // The reset hook saves inside the flush with interrupts enabled, the ADC interrupt of a bus voltage failure can
+    // interrupt it. Both use the same mapper, which must not be entered a second time.
+    volatile bool channelPositionsSaving = false;
+}
+
 bool saveChannelPositions()
 {
+    if (channelPositionsSaving)
+    {
+        return true; // the interrupted call goes on and writes the positions
+    }
+    channelPositionsSaving = true;
     getChannelPositions(AppData.channelPositions, AppData.channelSlatPositions);
-    return AppNovSetting.StoreApplData((unsigned char*)&AppData, sizeof(ApplicationData));
+    const bool saved = AppNovSetting.StoreApplData((unsigned char*)&AppData, sizeof(ApplicationData));
+    channelPositionsSaving = false;
+    return saved;
 }
 
 void AppCallback::BusVoltageFail()

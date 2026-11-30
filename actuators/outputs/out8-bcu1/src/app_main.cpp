@@ -279,10 +279,24 @@ void ResetDefaultApplicationData()
 }
 
 #ifdef BUSFAIL
+namespace
+{
+    // The reset hook saves inside the flush with interrupts enabled, the ADC interrupt of a bus voltage failure can
+    // interrupt it. Both use the same mapper, which must not be entered a second time.
+    volatile bool relayStateSaving = false;
+}
+
 bool saveRelayState()
 {
+    if (relayStateSaving)
+    {
+        return true; // the interrupted call goes on and writes the same relay state
+    }
+    relayStateSaving = true;
     AppData.relaysstate = getRelaysState();
-    return AppNovSetting.StoreApplData((unsigned char*)&AppData, sizeof(ApplicationData));
+    const bool saved = AppNovSetting.StoreApplData((unsigned char*)&AppData, sizeof(ApplicationData));
+    relayStateSaving = false;
+    return saved;
 }
 
 void AppCallback::BusVoltageFail()
