@@ -1,7 +1,8 @@
 /*
  * Linker script of the MCUXpresso build configurations "Flashstart 0x3000" (own start-up code,
  * behind the bootloader). Memory layout as before: flash 0x3000 up to 0xEA00 (MemMapper from 0xEA00),
- * RAM from 0x100000D4, the bootloader copies 0xD4 bytes to the start of the RAM.
+ * RAM from 0x100000D4: the bootloader copies the vector table (192 bytes) to the start of the RAM
+ * and expects the BootloaderDescriptor (20 bytes) behind it.
  * Stack reserve as sb_lpc11xx_firmware() in software-arm-lib/lpc11xx/lpc11xx_firmware.cmake.
  * Sections: software-arm-lib/lpc11xx/lpc11xx_app_sections.ld
  *
