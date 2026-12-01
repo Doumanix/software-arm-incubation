@@ -24,5 +24,6 @@ target_compile_definitions(${TARGET} PRIVATE
 host_test_add_cases(${TARGET} scenario
     "Scenario: A 2 byte object receives a DPT 9 value"
     "Scenario: An EEPROM image is read from a text file"
+    "Scenario: The group address of an object comes from the BCU1 tables of an image"
     "Scenario: A format error of an EEPROM image names the line"
 )

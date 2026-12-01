@@ -8,6 +8,7 @@
 
 #include "eeprom_image.h"
 #include "test_app.h"
+#include "scenario_device.h"
 #include <sstream>
 #include "catch.hpp"
 
@@ -46,6 +47,20 @@ SCENARIO("An EEPROM image is read from a text file", "[eeprom-image]")
                 CHECK(image.startAddress == ImageStart);
                 CHECK(image.bytes == testAppEepromImage());
             }
+        }
+    }
+}
+
+SCENARIO("The group address of an object comes from the BCU1 tables of an image", "[eeprom-image]")
+{
+    GIVEN("the EEPROM image of the test application, object 0 on 1/0/1")
+    {
+        const EepromImage image = loadEepromImage(HOST_TEST_SOURCE_DIR "/images/test-app.eep.txt");
+
+        THEN("object 0 has the group address 1/0/1 and object 1 none")
+        {
+            CHECK(bcu1GroupAddressOfObject(image, TemperatureObject) == groupAddress(1, 0, 1));
+            CHECK(bcu1GroupAddressOfObject(image, TemperatureObject + 1) == 0);
         }
     }
 }

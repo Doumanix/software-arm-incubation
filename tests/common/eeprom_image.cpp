@@ -18,6 +18,12 @@ namespace
     constexpr size_t AddressDigits = 4;
     constexpr size_t ByteDigits = 2;
 
+    // BCU1 user EEPROM, see bcu1GroupAddressOfObject() in the header
+    constexpr unsigned Bcu1EepromStart = 0x100;
+    constexpr unsigned Bcu1AssocTabPtr = 0x111;
+    constexpr unsigned Bcu1AddrTabSize = 0x116;
+    constexpr unsigned Bcu1AddrTab = 0x117;
+
     [[noreturn]] void formatError(const std::string& name, unsigned lineNumber, const std::string& message)
     {
         throw std::runtime_error(name + ":" + std::to_string(lineNumber) + ": " + message);
@@ -38,6 +44,17 @@ namespace
             }
         }
         return std::stol(text, nullptr, 16);
+    }
+
+    uint8_t byteAt(const EepromImage& image, unsigned address)
+    {
+        if ((address < image.startAddress) || (address - image.startAddress >= image.bytes.size()))
+        {
+            std::ostringstream message;
+            message << "address 0x" << std::hex << address << " is outside the EEPROM image";
+            throw std::runtime_error(message.str());
+        }
+        return image.bytes[address - image.startAddress];
     }
 } // namespace
 
@@ -105,4 +122,27 @@ EepromImage loadEepromImage(const std::string& fileName)
         throw std::runtime_error(fileName + ": cannot open the file");
     }
     return parseEepromImage(file, fileName);
+}
+
+uint16_t bcu1GroupAddressOfObject(const EepromImage& image, unsigned object)
+{
+    if (image.startAddress != Bcu1EepromStart)
+    {
+        throw std::runtime_error("the BCU1 EEPROM image does not start at 0x100");
+    }
+
+    const unsigned addressCount = byteAt(image, Bcu1AddrTabSize);
+    const unsigned assocTable = Bcu1EepromStart + byteAt(image, Bcu1AssocTabPtr);
+    const unsigned assocCount = byteAt(image, assocTable);
+    for (unsigned entry = 0; entry < assocCount; entry++)
+    {
+        const unsigned addressIndex = byteAt(image, assocTable + 1 + 2 * entry);
+        if ((byteAt(image, assocTable + 2 + 2 * entry) != object) || (addressIndex >= addressCount))
+        {
+            continue;
+        }
+        const unsigned address = Bcu1AddrTab + 2 * addressIndex;
+        return static_cast<uint16_t>((byteAt(image, address) << 8) | byteAt(image, address + 1));
+    }
+    return 0;
 }

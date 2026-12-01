@@ -44,4 +44,21 @@ EepromImage parseEepromImage(std::istream& text, const std::string& name);
  */
 EepromImage loadEepromImage(const std::string& fileName);
 
+/**
+ * @brief Group address of a communication object of a BCU1 image, as the BCU1 sends it.
+ * @details The first entry of the object in the association table whose address index points into the address table,
+ *          as ComObjects::firstObjectAddr() does (sblib/src/eib/com_objects.cpp:330). Places of the BCU1 tables in
+ *          the user EEPROM (sblib/inc/sblib/eib/userEepromBCU1.h:136, 141, 142; KNX Standard v3.0.0 03_05_01
+ *          chapters 4.16 and 4.17): 0x116 number of entries of the address table including the own individual
+ *          address, 0x117 the entries with 2 bytes each; 0x111 low byte of the address of the association table,
+ *          which holds its number of entries and then pairs of address index and object number. Address index i is
+ *          entry i of the address table (index 0 is the own address); an index outside the table means no address.
+ *
+ * @param image - an image of the BCU1 user EEPROM from 0x100
+ * @param object - number of the communication object
+ * @return the group address, 0 if the object has none
+ * @throws std::runtime_error if the image does not start at 0x100 or a table lies outside the image
+ */
+uint16_t bcu1GroupAddressOfObject(const EepromImage& image, unsigned object);
+
 #endif /* EEPROM_IMAGE_H_ */
