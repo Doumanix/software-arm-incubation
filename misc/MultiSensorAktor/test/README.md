@@ -20,6 +20,7 @@ repository somewhere else.
 | --- | --- |
 | `src/test_arm_pin_item.cpp` | `[ARMPinItem]` SSP1 pins reserved only with the user EEPROM in an SPI chip |
 | `src/test_bme688_item.cpp` | `[BME688Item]` state machine with a register level stand-in of the sensor, conversion into the DPTs, sensor missing, wrong chip id, overflow of `millis()` |
+| `src/test_com_object_layout.cpp` | `[MsaComObjectLayout]` types and value addresses of the com objects kept in RAM (unknown objects, growing, replacing, flags table) |
 | `src/test_config_memory.cpp` | `[ConfigMemory]` layout of `inc/ConfigMemory.h` in SPI EEPROM, FRAM and flash |
 | `src/test_output_pin.cpp` | `[OutputPin]` level of a switching output (invert) |
 | `src/test_pwm_pin.cpp` | `[PWMPin]` value selection of a PWM channel (object value, lock, fixed values) |

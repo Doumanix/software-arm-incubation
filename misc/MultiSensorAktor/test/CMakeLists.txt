@@ -49,6 +49,7 @@ add_executable(${TARGET_X64}
     src/main.cpp
     src/test_arm_pin_item.cpp
     src/test_bme688_item.cpp
+    src/test_com_object_layout.cpp
     src/test_config_memory.cpp
     src/test_output_pin.cpp
     src/test_pwm_controller.cpp
