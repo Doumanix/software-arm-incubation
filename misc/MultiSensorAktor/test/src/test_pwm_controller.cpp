@@ -33,7 +33,7 @@ void resetRegisters()
     {
         std::memset(t, 0, sizeof(*t));
     }
-    for (LPC_GPIO_TypeDef* g : {LPC_GPIO0, LPC_GPIO1, LPC_GPIO2, LPC_GPIO3})
+    for (LPC_GPIO_TypeDef* g : std::initializer_list<LPC_GPIO_TypeDef*>{LPC_GPIO0, LPC_GPIO1, LPC_GPIO2, LPC_GPIO3})
     {
         std::memset(g, 0, sizeof(*g));
     }
