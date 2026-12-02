@@ -1,8 +1,6 @@
 /*
  *  app_fixture.cpp - Builds the out8 application for the host tests
  *
- *  Copyright (c) 2026 Doumanix <doumanix@gmx.de>
- *
  *  This program is free software; you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License version 3 as
  *  published by the Free Software Foundation.

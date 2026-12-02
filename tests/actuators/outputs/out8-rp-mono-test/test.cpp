@@ -1,6 +1,5 @@
 /**
  * @brief Executes the real out8 channel/PWM code against observable register/pad models.
- * @author Doumanix <doumanix@gmx.de> Copyright (c) 2026
  * @par License
  * GNU General Public License version 3.
  */
