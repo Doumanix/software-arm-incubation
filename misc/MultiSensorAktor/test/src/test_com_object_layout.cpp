@@ -83,8 +83,8 @@ TEST_CASE("Growing keeps the objects set before", "[MsaComObjectLayout]")
     MsaComObjectLayout layout;
     layout.setObject(1, BIT_1, 0x5FC);
     layout.setObject(2, BYTE_1, 0x5FD);
-    layout.setObject(40, BYTE_4, 0x5FE); // beyond the first capacity of 2 + 16 entries
-    layout.setObject(239, MAXDATA, 0x700); // the MSA has up to 240 com objects
+    layout.setObject(40, BYTE_4, 0x5FE); // beyond the first capacity of 1 + 16 entries (object 2 still fits)
+    layout.setObject(255, MAXDATA, 0x700); // the object counter of the product data goes up to 255
 
     uint8_t type = 0;
     uint16_t valueAddress = 0;
@@ -97,14 +97,14 @@ TEST_CASE("Growing keeps the objects set before", "[MsaComObjectLayout]")
     REQUIRE(lookup(layout, 40, type, valueAddress));
     REQUIRE(type == BYTE_4);
     REQUIRE(valueAddress == 0x5FE);
-    REQUIRE(lookup(layout, 239, type, valueAddress));
+    REQUIRE(lookup(layout, 255, type, valueAddress));
     REQUIRE(type == MAXDATA);
     REQUIRE(valueAddress == 0x700);
     REQUIRE_FALSE(lookup(layout, 3, type, valueAddress));
     REQUIRE_FALSE(lookup(layout, 41, type, valueAddress));
 }
 
-TEST_CASE("Objects in descending order", "[MsaComObjectLayout]")
+TEST_CASE("Objects set in descending order", "[MsaComObjectLayout]")
 {
     MsaComObjectLayout layout;
     for (int objno = 30; objno >= 0; objno--)
