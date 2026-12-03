@@ -1,7 +1,7 @@
-﻿in16-bim1122
+﻿in16-bim112
 ============
 
-This the implementation of the MDT Binary Input Sensors and Universal Interface (BE-*.01). The SW supports the 2, 4, 6, 8, and 16 times versions.
+This is the implementation of the MDT Binary Input Sensors and Universal Interface (BE-*.01). The SW supports the 2, 4, 6, 8, and 16 times versions.
 
 Es folgende Geräte unterstützt:
 
@@ -14,6 +14,10 @@ Tasterinterface 2-fach/LED V1.6			BE-02001.01
 Tasterinterface 2-fach V1.6			BE-02230.01
 
 weitere Konfiguration siehe inc/config.h
+Replaces
+--------
+This application is also intended for the cases of the deprecated in4-bcu2 and in8-bcu1 applications; see
+the lists of known gaps in their READMEs (`../in4-bcu2/README.md`, `../in8-bcu1/README.md`).
 
 Changelog:
 V1.01 erste
