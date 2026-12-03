@@ -1,5 +1,21 @@
 # in8-bcu1
 
+**Deprecated.** This application is no longer developed. For new devices use [in16-bim112](../in16-bim112/README),
+which offers the same basic functions for 4, 8 or 16 inputs: switching (edges, toggle, state, cyclic),
+short/long press, dimming, blinds, send value, lock object, start-up delay and bus power return, plus
+scenes, counters, logic and LED.
+
+### Known gaps of in16-bim112 compared to this application
+
+- The 8 x 24 V board in the 2TE housing with LED board (74HC595 via SPI, default variant `IN8_24V_2TE` in
+  `src/app_main.cpp`) is not a variant of in16-bim112 (`TS_ARM`, `TE4`, `FUSED_IO` in `IN16_VARIANTS` of
+  `CMakeLists.txt`).
+- Actions at the start and end of a lock and the dim value encoder: in8-bcu1 acts on the lock object
+  (`switchLock()`, `dimLock()`, `jaloLock()`, `dimEncoderLock()`); in16-bim112 only stores the lock state
+  (`Channel::setLock()` in `src/channel.cpp`) and has no dim value encoder.
+- in16-bim112 emulates the MDT binary inputs (BE-xxxxx.01). Devices configured with the Jung 2118 product
+  database must be configured again with the MDT product database.
+
 This is an example application that uses the SBLib with BCU1 emulation.
 The emulated device is a Jung 2118 with 8 digital inputs.
 
