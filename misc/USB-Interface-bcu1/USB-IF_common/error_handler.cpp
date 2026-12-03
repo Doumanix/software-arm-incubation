@@ -60,7 +60,6 @@ void fatalError()
 {
     blinkLed(100);
 }
-#endif
 
 void failHardInDebug()
 {
@@ -68,4 +67,5 @@ void failHardInDebug()
     fatalError();
 #endif
 }
+#endif
 

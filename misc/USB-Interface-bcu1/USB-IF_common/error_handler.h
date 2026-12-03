@@ -18,15 +18,14 @@
  * @warning This function never returns.
  */
 void fatalError();
-#endif
 
 /**
- * Triggers a fatal error in debug mode.
+ * Triggers a fatal error in debug mode, like failHardInDebug() of the sblib.
  *
  * @details Only in debug builds (`DEBUG` macro defined), this function calls `fatalError()`. *
  * @warning This function never returns.
  */
 void failHardInDebug();
-
+#endif
 
 #endif /* USB_IF_COMMON_ERROR_HANDLER_H_ */

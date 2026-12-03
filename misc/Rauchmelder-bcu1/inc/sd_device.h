@@ -80,7 +80,6 @@ private:
     int32_t readVoltage(const uint8_t *bytes) const;
     int32_t readTemperature(const uint8_t *bytes) const;
 
-    static void failHardInDebug();
     static RmCommandByte deviceCommandToRmCommandByte(DeviceCommand command);
     static uint32_t readUInt32(const uint8_t *bytes);
     static uint16_t readUInt16(const uint8_t *bytes);
