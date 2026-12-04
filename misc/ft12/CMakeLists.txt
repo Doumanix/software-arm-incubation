@@ -27,7 +27,16 @@ if(CMAKE_CROSSCOMPILING AND DEFINED CMAKE_TOOLCHAIN_FILE AND NOT EXISTS "${CMAKE
     message(FATAL_ERROR "Toolchain file does not exist: ${CMAKE_TOOLCHAIN_FILE}")
 endif()
 
-set(TARGET_ARM ${PROJECT_NAME}_arm)
+# cEMI instead of EMI1/EMI2 at the FT1.2 interface, with L_Data_Extended frames (APDU up to 244 octets in a FT1.2 frame
+# of length 255). The sblib then receives APDUs up to 254 octets. Off: the image ft12_arm is unchanged.
+option(FT12_CEMI "cEMI at the FT1.2 interface with extended frames (image ft12_cemi_arm)" OFF)
+if(FT12_CEMI)
+    # Normal variable, it hides the cache entry of the sblib (policy CMP0126), so switching off restores 15
+    set(SBLIB_MAX_APDU_LENGTH 254)
+    set(TARGET_ARM ${PROJECT_NAME}_cemi_arm)
+else()
+    set(TARGET_ARM ${PROJECT_NAME}_arm)
+endif()
 
 
 if (NOT EXISTS "${SBLIB_PATH}")
@@ -84,6 +93,7 @@ if(CMAKE_CROSSCOMPILING)
     target_include_directories(${TARGET_ARM} PUBLIC ${SBLPC_DIR}/inc)  # add CMSIS_CORE_LPC11xx include directory
     target_include_directories(${TARGET_ARM} PUBLIC ${SBLIB_PATH}/inc) # add sblib include directory
     target_compile_definitions(${TARGET_ARM} PRIVATE
+        $<$<BOOL:${FT12_CEMI}>:FT12_CEMI>
         ${CORE_DEFINES}
         $<$<CONFIG:Debug>:${DEBUG_DEFINES}>
     )
