@@ -44,3 +44,12 @@ router = router
 server = ets_router
 tunnel = tunnel
 ```
+## cEMI image with extended frames (build option `FT12_CEMI`)
+
+`cmake --workflow --preset build-arm-cemi-all` builds the image `ft12_cemi_arm`: cEMI instead of EMI1/EMI2 at the
+FT1.2 interface (KNX Spec. 3.0 3/6/3 chapter 4), L_Data_Extended frames in both directions and a sblib with
+`SBLIB_MAX_APDU_LENGTH` 254. A FT1.2 frame then has a length of up to 255 instead of 24 (deviation from 3/6/2
+6.4.3.3.1), so an APDU has up to 244 octets; a longer telegram from the bus is discarded and counted. Local device
+management: `M_Reset.req` is answered with `M_Reset.ind`, `PID_COMM_MODE` of the cEMI server object reads and writes
+Data Link Layer, other properties are answered negatively. Without the option the image `ft12_arm` is unchanged.
+knxd uses the driver `ft12cemi` for it (`driver = ft12cemi` instead of `driver = ft12`). Host tests: `test/README.md`.

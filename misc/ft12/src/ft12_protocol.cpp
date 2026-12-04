@@ -103,7 +103,7 @@ uint8_t calcCheckSum(const uint8_t* frame, const uint8_t& userDataLength)
     return checkSum;
 }
 
-FtError isValidVariableFrameHeader(const uint8_t* frame, const uint8_t frameLength)
+FtError isValidVariableFrameHeader(const uint8_t* frame, const FtFrameLength frameLength)
 {
     if (frameLength < VARIABLE_FRAME_HEADER_LENGTH)
     {

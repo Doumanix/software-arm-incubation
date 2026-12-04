@@ -21,6 +21,9 @@
 #include "bcu_ft12.h"
 #include "ft12_protocol.h"
 #include "debug_handler.h"
+#if defined(FT12_CEMI)
+#   include "cemi_frame.h"
+#endif
 
 
 APP_VERSION("SBft12  ", "0", "04")  // Don't forget to also change the build-variable sw_version
@@ -35,10 +38,10 @@ constexpr uint32_t ft12LineIdleTimeoutMs = 2 * ((FT12_LINE_IDLE_TIMEOUT_BITS * 1
 constexpr uint16_t FT12_MASK_VERSION = 0x0012;
 
 uint8_t ftFrameIn[FT_FRAME_SIZE] = {};        //!< Buffer for incoming FT1.2 frames
-uint8_t ftFrameInLen = 0;                     //!< Length of the data in ftFrameIn
+FtFrameLength ftFrameInLen = 0;               //!< Length of the data in ftFrameIn
 uint8_t ftFrameOut[FT_FRAME_SIZE] = {};       //!< Buffer for preparing FT1.2 frames to send to serial port
 uint8_t ftFrameOutBuffer[FT_FRAME_SIZE] = {}; //!< Buffer for outgoing FT1.2 frames which are waiting an ACK
-uint8_t ftFrameOutBufferLength = 0;           //!< Length of the data in ftFrameOutBuffer
+FtFrameLength ftFrameOutBufferLength = 0;     //!< Length of the data in ftFrameOutBuffer
 
 int16_t repeatCounter = 0;                  //! Decrement on every repeat until its zero, initialized with @ref FT12_REPEAT_LIMIT
 
@@ -53,6 +56,13 @@ Timeout ft12AckTimeout;     //!< waiting for ft12 ACK timeout
 Timeout knxRxTimeout;       //!< KNX-Rx LED blinking timeout
 
 FtFrameType ftFrameType = FT_NONE;
+
+#if defined(FT12_CEMI)
+CemiFrame cemiFrame; //!< Converts between cEMI and KNX telegrams, counts discarded telegrams from the bus
+
+/** Index of the message code in a FT1.2 variable frame: start, length, length, start, control field, 3/6/2 6.4.3.3.1 */
+constexpr uint8_t CEMI_MESSAGE_CODE_INDEX = 5;
+#endif
 
 bool ackPending()
 {
@@ -332,8 +342,10 @@ void sendVariableFrame(uint8_t* frame, const FtFunctionCode& funcCode, const Emi
         return;
     }
 
+#if !defined(FT12_CEMI)
     // This is a VERY, VERY dirty hack for older Selfbus devices with default knx address 0.0.0
     dirtyCheckAndReplaceInvalidDefaultSenderAddress(frame, funcCode, emi, userDataLength);
+#endif
 
     const FtControlField cf { true, true, sendFrameCountBit, true, funcCode };
     frame[0] = FT_VARIABLE_START;
@@ -417,10 +429,66 @@ void handleDataConnectedRequest(const uint8_t * frame, const uint8_t frameLength
     }
 }
 
+#if defined(FT12_CEMI)
+/**
+ * Send a cEMI message as FT1.2 variable frame.
+ * @param frame      FT1.2 frame, the cEMI message starts at @ref CEMI_MESSAGE_CODE_INDEX
+ * @param cemiLength Length of the cEMI message, 0 sends nothing
+ */
+void sendCemiFrame(uint8_t* frame, const uint8_t cemiLength)
+{
+    if (cemiLength == 0)
+    {
+        return;
+    }
+    // +1 control field
+    sendVariableFrame(frame, FC_SEND_UDAT, static_cast<EmiCode>(frame[CEMI_MESSAGE_CODE_INDEX]), cemiLength + 1);
+}
+
+/**
+ * Process an L_Data.req: confirm it and send the telegram to the bus.
+ * @note KNX Spec. 3.0 3/6/3 4.1.5.3.3 p.78, 4.1.5.3.4 p.80
+ */
+void processCemiDataRequest(const uint8_t* cemi, const uint8_t cemiLength)
+{
+    uint8_t* buffer = getFtFrameOut();
+    if (!CemiFrame::isValidRequest(cemi, cemiLength))
+    {
+        dump(softUART.println("ERROR cEMI req");)
+        sendCemiFrame(buffer, CemiFrame::negativeConfirmation(&buffer[CEMI_MESSAGE_CODE_INDEX], cemi, cemiLength));
+        return;
+    }
+
+    // Wait till bcuFt12 has sent our previous KNX telegram
+    uint8_t* knxSendBuffer = bcuFt12.acquireSendBuffer();
+    const uint16_t knxTelegramLength = CemiFrame::telegramFromRequest(knxSendBuffer, cemi, bcuFt12.ownAddress());
+    // As in the EMI mode, the confirmation is sent before the telegram is on the bus
+    sendCemiFrame(buffer, CemiFrame::confirmationFromTelegram(&buffer[CEMI_MESSAGE_CODE_INDEX], knxSendBuffer, false));
+    dump(softUART.println("Kou ", knxTelegramLength);)
+    bcuFt12.bus->sendTelegram(knxSendBuffer, knxTelegramLength);
+}
+
+/**
+ * Process a cEMI message: L_Data.req or local device management.
+ * @param cemi       The cEMI message
+ * @param cemiLength Length of the cEMI message, at least 1
+ */
+void processCemiFrame(const uint8_t* cemi, const uint8_t cemiLength)
+{
+    if (cemi[0] == L_Data_Req)
+    {
+        processCemiDataRequest(cemi, cemiLength);
+        return;
+    }
+    uint8_t* buffer = getFtFrameOut();
+    sendCemiFrame(buffer, CemiFrame::managementResponse(&buffer[CEMI_MESSAGE_CODE_INDEX], cemi, cemiLength));
+}
+#endif
+
 /**
  * Process a variable length FT frame
  */
-bool processVariableFrame(const uint8_t* emiFrame, const uint8_t emiFrameLength)
+bool processVariableFrame(const uint8_t* emiFrame, const FtFrameLength emiFrameLength)
 {
     dump(softUART.print("->Rx ");)
     const FtControlField cf  = controlFieldFromByte(emiFrame[4]);
@@ -451,6 +519,15 @@ bool processVariableFrame(const uint8_t* emiFrame, const uint8_t emiFrameLength)
     rcvFrameCountBit = cf.frameCountBit;
     lastCheckSum = checkSum;
 
+#if defined(FT12_CEMI)
+    const uint8_t userDataLength = emiFrame[1];
+    if (userDataLength >= VARIABLE_FRAME_USER_DATA_LENGTH_MIN)
+    {
+        // cEMI message without the control field
+        processCemiFrame(&emiFrame[CEMI_MESSAGE_CODE_INDEX], userDataLength - 1);
+    }
+    return true;
+#else
     uint8_t * emiSendBuffer;
     auto emiCode = static_cast<EmiCode>(emiFrame[5]);
     switch (emiCode)
@@ -532,6 +609,7 @@ bool processVariableFrame(const uint8_t* emiFrame, const uint8_t emiFrameLength)
         return false;
     }
     return true;
+#endif
 }
 
 /**
@@ -539,6 +617,22 @@ bool processVariableFrame(const uint8_t* emiFrame, const uint8_t emiFrameLength)
  */
 void processTelegram()
 {
+#if defined(FT12_CEMI)
+    uint8_t* buffer = getFtFrameOut();
+    // -1 to exclude the KNX telegram checksum
+    const auto knxTelegramLength = static_cast<uint16_t>(bcuFt12.bus->telegramLen - 1);
+    dump(softUART.print("Kin ", knxTelegramLength);)
+    // A telegram that does not fit into a FT1.2 frame is discarded and counted
+    const uint8_t cemiLength = cemiFrame.indicationFromTelegram(&buffer[CEMI_MESSAGE_CODE_INDEX],
+                                                                bcuFt12.bus->telegram, knxTelegramLength);
+    if (cemiLength == 0)
+    {
+        dump(softUART.println(" ERROR discarded ", cemiFrame.discardedTelegrams());)
+        return;
+    }
+    sendCemiFrame(buffer, cemiLength);
+    dump(softUART.println();)
+#else
     uint8_t * buffer = getFtFrameOut();
     const int32_t knxTelegramLength = bcuFt12.bus->telegramLen - 1; // -1 to exclude the KNX telegram checksum
     dump(softUART.print("Kin ", knxTelegramLength);)
@@ -556,6 +650,7 @@ void processTelegram()
     memcpy(buffer + VARIABLE_FRAME_HEADER_LENGTH, bcuFt12.bus->telegram, knxTelegramLength);
     sendVariableFrame(buffer, FC_SEND_UDAT, L_Data_Ind, knxTelegramLength + 2); // +2 control field and EMI
     dump(softUART.println();)
+#endif
 }
 
 /**

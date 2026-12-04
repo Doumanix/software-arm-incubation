@@ -45,9 +45,9 @@ public:
      */
     void handlePeiSwitchRequest(const uint8_t* payload, uint8_t length);
 protected:
-    bool processApci(ApciCommand apciCmd, unsigned char * telegram, uint8_t telLength, uint8_t * sendBuffer) override;
-    bool processGroupAddressTelegram(ApciCommand apciCmd, uint16_t groupAddress, unsigned char *telegram, uint8_t telLength) override;
-    bool processBroadCastTelegram(ApciCommand apciCmd, unsigned char *telegram, uint8_t telLength) override;
+    bool processApci(ApciCommand apciCmd, unsigned char * telegram, TelegramLength telLength, uint8_t * sendBuffer) override;
+    bool processGroupAddressTelegram(ApciCommand apciCmd, uint16_t groupAddress, unsigned char *telegram, TelegramLength telLength) override;
+    bool processBroadCastTelegram(ApciCommand apciCmd, unsigned char *telegram, TelegramLength telLength) override;
 private:
     void dumpLayerRedirection() const;
 
