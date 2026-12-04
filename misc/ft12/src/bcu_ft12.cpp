@@ -35,7 +35,7 @@ BcuFt12::BcuFt12(UserRamBCU1* userRamBcu1) :
 }
 
 bool BcuFt12::processApci([[maybe_unused]] ApciCommand apciCmd, [[maybe_unused]] unsigned char * telegram,
-    [[maybe_unused]] uint8_t telLength, [[maybe_unused]] uint8_t * sendBuffer)
+    [[maybe_unused]] TelegramLength telLength, [[maybe_unused]] uint8_t * sendBuffer)
 {
     return false;
 }
@@ -51,13 +51,13 @@ void BcuFt12::begin()
 }
 
 bool BcuFt12::processBroadCastTelegram([[maybe_unused]] ApciCommand apciCmd, [[maybe_unused]] unsigned char *telegram,
-    [[maybe_unused]] uint8_t telLength)
+    [[maybe_unused]] TelegramLength telLength)
 {
     return true;
 }
 
 bool BcuFt12::processGroupAddressTelegram([[maybe_unused]] ApciCommand apciCmd, [[maybe_unused]] uint16_t groupAddress,
-    [[maybe_unused]] unsigned char *telegram, [[maybe_unused]] uint8_t telLength)
+    [[maybe_unused]] unsigned char *telegram, [[maybe_unused]] TelegramLength telLength)
 {
     return true;
 }
