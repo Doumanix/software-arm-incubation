@@ -62,7 +62,7 @@ enum CemiControlField2 : uint8_t
 };
 
 /**
- * Converts cEMI messages from and to KNX TP1 telegrams.
+ * Converts cEMI messages from and to KNX TP1 telegrams and answers the local device management.
  *
  * A cEMI message starts with the message code at cemi[0]. A KNX telegram is the LPDU without the checksum, in the
  * standard or in the extended frame format (KNX Spec. 3.0 3/2/2 2.2.4, 2.2.5).
@@ -128,6 +128,19 @@ public:
      * @return The length of the confirmation, 0 if the request is too short or its length is wrong (no confirmation)
      */
     static uint8_t negativeConfirmation(uint8_t* confirmation, const uint8_t* cemi, uint8_t cemiLength);
+
+    /**
+     * @brief Answer a message of the local device management.
+     * @details M_Reset.req is answered with M_Reset.ind. M_PropRead.req and M_PropWrite.req are answered positively
+     *          only for PID_COMM_MODE of the cEMI server object with the value Data Link Layer, otherwise negatively.
+     *          Other messages are ignored (3/6/3 4.1.3.3 p.60).
+     * @param response      Buffer for the response, at least 8 octets
+     * @param request       The cEMI message
+     * @param requestLength Length of the cEMI message
+     * @return The length of the response, 0 for no response
+     * @note KNX Spec. 3.0 3/6/3 4.1.7 p.104ff, 4.2.2.4.2 p.115f PID_COMM_MODE
+     */
+    static uint8_t managementResponse(uint8_t* response, const uint8_t* request, uint8_t requestLength);
 
 private:
     uint16_t discarded = 0; //!< Number of discarded telegrams from the bus

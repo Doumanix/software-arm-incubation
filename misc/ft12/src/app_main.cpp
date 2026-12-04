@@ -469,7 +469,7 @@ void processCemiDataRequest(const uint8_t* cemi, const uint8_t cemiLength)
 }
 
 /**
- * Process a cEMI message: L_Data.req, other messages are ignored (KNX Spec. 3.0 3/6/3 4.1.3.3 p.60).
+ * Process a cEMI message: L_Data.req or local device management.
  * @param cemi       The cEMI message
  * @param cemiLength Length of the cEMI message, at least 1
  */
@@ -478,7 +478,10 @@ void processCemiFrame(const uint8_t* cemi, const uint8_t cemiLength)
     if (cemi[0] == L_Data_Req)
     {
         processCemiDataRequest(cemi, cemiLength);
+        return;
     }
+    uint8_t* buffer = getFtFrameOut();
+    sendCemiFrame(buffer, CemiFrame::managementResponse(&buffer[CEMI_MESSAGE_CODE_INDEX], cemi, cemiLength));
 }
 #endif
 
