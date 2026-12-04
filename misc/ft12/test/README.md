@@ -1,0 +1,19 @@
+# Unit tests of the ft12
+
+Host build (x64, Linux or Windows with MinGW) against the sblib repository: its `Catch` is the test framework, the
+LPDU helpers of `sblib/eib/knx_lpdu.h` build and read the telegrams. The tested `CemiFrame` (`../src/cemi_frame.cpp`)
+has no hardware access, so the CPU emulation of the sblib is not needed. The sources are compiled as for the image
+`ft12_cemi_arm` (`FT12_CEMI`, `SBLIB_MAX_APDU_LENGTH=254`).
+
+```sh
+cmake --workflow --preset test-x64                     # configure, build and run (Debug)
+./cmake-build/x64/Debug/ft12-test_x64 "[CemiFrame]"    # by tag
+```
+
+Presets as in `misc/MultiSensorAktor/test`: configure `x64`, build `debug-x64`/`release-x64`, test
+`test-debug-x64`/`test-release-x64`. `SB_PATH_TO_SBLIB_REPO` defaults to the submodule `software-arm-lib` of this
+repository (`../../../software-arm-lib`, as for the application); set it for an sblib repository somewhere else.
+
+| File | Tests |
+| --- | --- |
+| `src/test_cemi_frame.cpp` | `[CemiFrame]` cEMI L_Data.ind from standard and extended frames (APDU 15, 16, 244), frame with APDU 245 discarded and counted, L_Data.req to standard and extended frames (format by length, FT/EFF), additional information skipped, L_Data.con, LTE and wrong length, M_Reset and PID_COMM_MODE |
