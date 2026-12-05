@@ -37,6 +37,7 @@ set(OUT8_TEST_SRC
     src/bus_voltage_return.cpp
     src/forced_positioning.cpp
     src/switch_on_delay.cpp
+    src/logic_truth_table.cpp
 )
 
 # Application sources, as in the MCUXpresso project: all sources of the application except the
@@ -81,4 +82,5 @@ host_test_add_cases(${TARGET} out8
     "OUT8 - Opener after bus voltage return"
     "OUT8 - Forced positioning after the timed function"
     "OUT8 - Switch-on delay runs once"
+    "OUT8 - Logic truth table"
 )
