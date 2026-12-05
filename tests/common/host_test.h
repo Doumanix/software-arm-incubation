@@ -67,8 +67,8 @@ void startBusAfterSetup(BcuDefault* currentBcu);
 void loopBcuUntilTelegramQueued(BcuDefault* currentBcu);
 
 /**
- * @brief Runs a test case on the given BCU. Defined in src/protocol.cpp of the sblib-test project,
- *        declared in its protocol.h only since sblib 851471ab.
+ * @brief Runs a test case on the given BCU. Defined in src/protocol.cpp of the sblib-test project; older
+ *        sblib versions, e.g. the submodule software-arm-lib of this repository, do not declare it in protocol.h.
  * @details An application test must run on the global @ref bcu of the application. executeTest()
  *          creates a BCU instance of its own, which the application logic does not use, so the
  *          application would not see any telegram of the test case.
