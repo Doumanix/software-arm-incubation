@@ -30,6 +30,9 @@ set(OUT8_TEST_SRC
     src/out8.cpp
     src/simple.cpp
     src/special.cpp
+    src/out8_scenario.h
+    src/out8_scenario.cpp
+    src/time_function_logic.cpp
 )
 
 # Application sources, as in the MCUXpresso project: all sources of the application except the
@@ -43,6 +46,7 @@ set(OUT8_APP_SRC
 
 host_test_add_executable(${TARGET}
     ${OUT8_TEST_SRC}
+    ${HOST_TEST_SCENARIO_SOURCES}
     ${OUT8_APP_SRC}
 )
 
@@ -67,4 +71,6 @@ host_test_add_cases(${TARGET} out8
     "OUT8 - Simple Inverted"
     "OUT8 - Simple Delay"
     "OUT8 - Simple Timed"
+    "OUT8 - Logic behind the switch-on delay"
+    "OUT8 - Logic behind the timed function"
 )
