@@ -75,6 +75,8 @@ public:
     /** Relay operation normally closed contact (Relaisbetrieb Öffner). */
     Out8Parameters& opener(unsigned output);
     Out8Parameters& afterBusVoltageReturn(unsigned output, BusVoltageReturn reaction);
+    /** Sets the transmit flag (Ü) of the switching object, which the ETS lets the user set besides K, S (p. 297). */
+    Out8Parameters& switchingObjectTransmits(unsigned output);
 
     /** Image of the user EEPROM 0x100..0x1FF. */
     [[nodiscard]] std::vector<uint8_t> eepromImage() const;

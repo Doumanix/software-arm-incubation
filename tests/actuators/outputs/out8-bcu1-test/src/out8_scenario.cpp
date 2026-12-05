@@ -160,6 +160,14 @@ Out8Parameters& Out8Parameters::afterBusVoltageReturn(const unsigned output, con
     return *this;
 }
 
+Out8Parameters& Out8Parameters::switchingObjectTransmits(const unsigned output)
+{
+    REQUIRE(((output >= 1) && (output <= OutputCount)));
+    const unsigned object = output - 1;
+    at(FirstObjectEntry + ObjectSize * object + ObjectConfigOffset) = SwitchingConfig | COMCONF_TRANS;
+    return *this;
+}
+
 std::vector<uint8_t> Out8Parameters::eepromImage() const
 {
     return image;
