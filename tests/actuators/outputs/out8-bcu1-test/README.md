@@ -9,11 +9,12 @@ Crashes, missing binaries, infrastructure errors and nonzero exits fail normally
 Every case uses Out8TestFixture. Check raw declaration order and random seeds 1095
 (reverse order) and 32 (Logic first). The delay test keeps its feedback/quiet checks.
 
-The Logic scenario follows application 206001, Gira 10283110.pdf, pages 18 and 21:
-AND with feedback resets a switching 1 received while the logic input is 0.
-Raising the logic input alone cannot switch on; a fresh switching 1 is required.
-The Jung ETS application identifies itself as 2060 version 1 and records original
-manufacturer M-000A. The historical generated scenario violated this contract.
+The Logic scenario follows the Jung 2138.10 manual, p. 300: AND with feedback
+resets a switching 1 received while the logic input is 0. Raising the logic input
+alone cannot switch on; a fresh switching 1 is required.
+The ETS product database of the device (ets2.vd_, application program
+"Schalten RM, VK, ZF 206001") gives device type 0x2060, version 1 and original
+manufacturer 0x000A.
 Product sources are unchanged. Additional matrix assertions exercise OR, AND and
 AND with feedback in both input orders, including repeated values and stored state.
 
