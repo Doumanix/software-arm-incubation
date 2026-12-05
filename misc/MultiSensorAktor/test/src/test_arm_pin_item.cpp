@@ -34,7 +34,7 @@ std::vector<uint8_t> registers()
         const auto* first = static_cast<const uint8_t*>(reg);
         bytes.insert(bytes.end(), first, first + size);
     };
-    for (const LPC_GPIO_TypeDef* g : {LPC_GPIO0, LPC_GPIO1, LPC_GPIO2, LPC_GPIO3})
+    for (const LPC_GPIO_TypeDef* g : std::initializer_list<const LPC_GPIO_TypeDef*>{LPC_GPIO0, LPC_GPIO1, LPC_GPIO2, LPC_GPIO3})
     {
         add(g, sizeof(*g));
     }
