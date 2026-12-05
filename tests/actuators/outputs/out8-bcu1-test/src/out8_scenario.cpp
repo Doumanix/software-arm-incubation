@@ -19,12 +19,23 @@ namespace
     constexpr unsigned OutputCount = 8;
     constexpr unsigned AdditionalFunctionCount = 4;
 
-    // Tables of the BCU1 user EEPROM, at the places of the default image of application 206001
+    // Tables of the BCU1 user EEPROM (userEepromBCU1.h), at the places of the default image of application 206001
     constexpr unsigned AssocTabPtr = 0x111; //!< low byte of the address of the association table
     constexpr unsigned CommsTabPtr = 0x112; //!< low byte of the address of the communication object table
-    constexpr unsigned AddrTable = 0x116;   //!< number of addresses incl. the own address, then 2 bytes per address
-    constexpr unsigned AssocTable = 0x159;  //!< number of associations, then (address index, object) pairs
-    constexpr unsigned ObjectTable = 0x19A; //!< number of objects, RAM flags pointer, then 3 bytes per object
+    constexpr unsigned AddrTable = 0x116;   //!< number of addresses incl. the own address, then the addresses
+    constexpr unsigned AssocTable = 0x159;  //!< number of associations, then the associations
+    constexpr unsigned ObjectTable = 0x19A; //!< number of objects, RAM flags pointer, then the objects
+    constexpr unsigned AddressSize = 2;     //!< high byte, low byte
+    constexpr unsigned AssociationSize = 2; //!< index in the address table, object number
+    constexpr unsigned ObjectSize = 3;      //!< RAM address of the value, configuration, type
+    constexpr unsigned OwnAddressEntry = AddrTable + 1;
+    constexpr unsigned FirstGroupAddressEntry = OwnAddressEntry + AddressSize;
+    constexpr unsigned FirstAssociationEntry = AssocTable + 1;
+    constexpr unsigned ObjectRamFlags = ObjectTable + 1;
+    constexpr unsigned FirstObjectEntry = ObjectRamFlags + 1;
+    constexpr unsigned ObjectValuePtrOffset = 0;
+    constexpr unsigned ObjectConfigOffset = 1;
+    constexpr unsigned ObjectTypeOffset = 2;
 
     constexpr uint16_t OwnAddress = 0x1101; //!< 1.1.1
     constexpr unsigned ObjectCount = 20;    //!< 8 switching, 4 additional, 8 feedback objects (pp. 297, 298)
@@ -46,24 +57,26 @@ namespace
 Out8Parameters::Out8Parameters() :
     image(EepromSize, 0)
 {
-    image[AssocTabPtr - EepromStart] = AssocTable & 0xFF;
-    image[CommsTabPtr - EepromStart] = ObjectTable & 0xFF;
+    at(AssocTabPtr) = AssocTable & 0xFF;
+    at(CommsTabPtr) = ObjectTable & 0xFF;
 
-    // Group address of object n at index n + 1 of the address table, after the own address
-    image[AddrTable - EepromStart] = ObjectCount + 1;
-    image[AddrTable - EepromStart + 1] = OwnAddress >> 8;
-    image[AddrTable - EepromStart + 2] = OwnAddress & 0xFF;
-    image[AssocTable - EepromStart] = ObjectCount;
-    image[ObjectTable - EepromStart] = ObjectCount;
-    image[ObjectTable - EepromStart + 1] = RamFlags;
+    at(AddrTable) = ObjectCount + 1;
+    at(OwnAddressEntry) = OwnAddress >> 8;
+    at(OwnAddressEntry + 1) = OwnAddress & 0xFF;
+    at(AssocTable) = ObjectCount;
+    at(ObjectTable) = ObjectCount;
+    at(ObjectRamFlags) = RamFlags;
     for (unsigned object = 0; object < ObjectCount; object++)
     {
+        // Group address 1/0/(n + 1) of object n at index n + 1 of the address table, behind the own address
+        const unsigned addressEntry = FirstGroupAddressEntry + AddressSize * object;
         const uint16_t address = groupAddress(1, 0, object + 1);
-        image[AddrTable - EepromStart + 3 + 2 * object] = address >> 8;
-        image[AddrTable - EepromStart + 4 + 2 * object] = address & 0xFF;
+        at(addressEntry) = address >> 8;
+        at(addressEntry + 1) = address & 0xFF;
 
-        image[AssocTable - EepromStart + 1 + 2 * object] = object + 1;
-        image[AssocTable - EepromStart + 2 + 2 * object] = object;
+        const unsigned associationEntry = FirstAssociationEntry + AssociationSize * object;
+        at(associationEntry) = object + 1;
+        at(associationEntry + 1) = object;
 
         uint8_t config = SwitchingConfig;
         uint8_t type = BIT_1;
@@ -75,23 +88,29 @@ Out8Parameters::Out8Parameters() :
         {
             type = BIT_2; // forced positioning (p. 297)
         }
-        image[ObjectTable - EepromStart + 2 + 3 * object] = FirstObjectValue + object;
-        image[ObjectTable - EepromStart + 3 + 3 * object] = config;
-        image[ObjectTable - EepromStart + 4 + 3 * object] = type;
+        const unsigned objectEntry = FirstObjectEntry + ObjectSize * object;
+        at(objectEntry + ObjectValuePtrOffset) = FirstObjectValue + object;
+        at(objectEntry + ObjectConfigOffset) = config;
+        at(objectEntry + ObjectTypeOffset) = type;
     }
+}
+
+uint8_t& Out8Parameters::at(const unsigned address)
+{
+    return image[address - EepromStart];
 }
 
 void Out8Parameters::setBits(const unsigned address, const unsigned shift, const unsigned width, const unsigned value)
 {
     const unsigned mask = ((1u << width) - 1) << shift;
-    uint8_t& byte = image[address - EepromStart];
+    uint8_t& byte = at(address);
     byte = static_cast<uint8_t>((byte & ~mask) | ((value << shift) & mask));
 }
 
 Out8Parameters& Out8Parameters::switchOnDelay(const unsigned output, const uint8_t factor)
 {
     REQUIRE(((output >= 1) && (output <= OutputCount)));
-    image[APP_DELAY_FACTOR_ON + output - 1 - EepromStart] = factor;
+    at(APP_DELAY_FACTOR_ON + output - 1) = factor;
     return *this;
 }
 
@@ -101,10 +120,10 @@ Out8Parameters& Out8Parameters::timedFunction(const unsigned output, const uint8
     REQUIRE(((output >= 1) && (output <= OutputCount)));
     setBits(APP_DELAY_ACTIVE, output - 1, 1, 1);
     setBits(APP_DELAY_ACTION, output - 1, 1, static_cast<unsigned>(offTelegram));
-    image[APP_DELAY_FACTOR_ON + output - 1 - EepromStart] = onDelayFactor;
+    at(APP_DELAY_FACTOR_ON + output - 1) = onDelayFactor;
     // Own reading of p. 298: the timed function has no time parameter of its own, its duration is the
     // switch-off delay (factor x base); the switch-on delay is the optional delay in front of it.
-    image[APP_DELAY_FACTOR_OFF + output - 1 - EepromStart] = durationFactor;
+    at(APP_DELAY_FACTOR_OFF + output - 1) = durationFactor;
     return *this;
 }
 

@@ -80,6 +80,8 @@ public:
     [[nodiscard]] std::vector<uint8_t> eepromImage() const;
 
 private:
+    /** Byte of the image at the address of the user EEPROM. */
+    uint8_t& at(unsigned address);
     void setBits(unsigned address, unsigned shift, unsigned width, unsigned value);
 
     std::vector<uint8_t> image;
