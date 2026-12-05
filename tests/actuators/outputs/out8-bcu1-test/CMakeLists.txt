@@ -33,6 +33,7 @@ set(OUT8_TEST_SRC
     src/out8_scenario.h
     src/out8_scenario.cpp
     src/time_function_logic.cpp
+    src/timed_function.cpp
 )
 
 # Application sources, as in the MCUXpresso project: all sources of the application except the
@@ -73,4 +74,5 @@ host_test_add_cases(${TARGET} out8
     "OUT8 - Simple Timed"
     "OUT8 - Logic behind the switch-on delay"
     "OUT8 - Logic behind the timed function"
+    "OUT8 - Switch-off during the switch-on delay"
 )
