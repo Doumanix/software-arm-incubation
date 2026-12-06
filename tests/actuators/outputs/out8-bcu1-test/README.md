@@ -1,23 +1,47 @@
 # out8 host tests
 
-Build out8-bcu1-test_x64 in Debug with the fixed sblib checkout, then run CTest
-(`cmake --preset x64`, build directory `cmake-build/x64`, executable in `cmake-build/x64/Debug`).
-All six raw application cases, including Logic, must pass. CTest runs those six
-cases directly and one complete shared-process suite; no expected failure adapter.
-Crashes, missing binaries, infrastructure errors and nonzero exits fail normally.
+Host tests of the out8-bcu1 application (Catch2). The application is compiled unchanged from
+`actuators/outputs/out8-bcu1` and runs on the emulated LPC11xx of the sblib test project; the common part
+is in `tests/common` (see its README).
 
-Every case uses Out8TestFixture. Check raw declaration order and random seeds 1095
-(reverse order) and 32 (Logic first). The delay test keeps its feedback/quiet checks.
+## Build and run
 
-The Logic scenario follows application 206001, Gira 10283110.pdf, pages 18 and 21:
-AND with feedback resets a switching 1 received while the logic input is 0.
-Raising the logic input alone cannot switch on; a fresh switching 1 is required.
-The Jung ETS application identifies itself as 2060 version 1 and records original
-manufacturer M-000A. The historical generated scenario violated this contract.
-Product sources are unchanged. Additional matrix assertions exercise OR, AND and
-AND with feedback in both input orders, including repeated values and stored state.
+```
+cmake --preset x64
+cmake --build --preset debug-x64
+ctest --preset test-debug-x64
+```
 
-Regenerate only the Logic telegram array with Python 3:
-`python regenerate_logic_sequence.py --write`, or `--check` for byte equality.
-This focused renderer consumes special_logic.tc, special_init.steps and its device
-GA table. It does not regenerate EEPROM, locking data, fixtures or other cases.
+The configure presets are `x64` and `x86` (build directory `cmake-build/<preset>`), the build presets
+`debug-x64`, `release-x64` and `debug-x86`. The sblib is the submodule `software-arm-lib` of the apps
+repository; another checkout is set with `-DSB_PATH_TO_SBLIB_REPO=<path>` when configuring. CTest runs
+each case in its own process and all cases together in one process (`out8_complete_suite`). The test
+program `cmake-build/x64/Debug/out8-bcu1-test_x64.exe` takes the usual Catch options, e.g. a case name
+or `--order rand`.
+
+## What the cases check
+
+Page numbers refer to the manual of the Jung 2138.10 REG (application "Schalten RM, VK, ZF 206001").
+
+| Case | Checks |
+|---|---|
+| `OUT8 - Simple`, `Simple Inverted` | switching and feedback, normally closed outputs, inverted feedback |
+| `OUT8 - Simple Delay`, `Simple Timed` | switch-on and switch-off delays, timed function |
+| `OUT8 - Locking`, `OUT8 - Logic` | lock objects; logic objects with OR, AND, AND with feedback (p. 300) |
+| `OUT8 - Logic behind the switch-on delay`, `... the timed function` | the logic works on the output of the time function (p. 296) |
+| `OUT8 - Logic truth table` | OR, AND, AND with feedback behind a switch-on delay, both orders of the telegrams (pp. 296, 300) |
+| `OUT8 - Switch-off during the switch-on delay` | an OFF telegram ends the switch-on delay of the timed function (p. 299) |
+| `OUT8 - Switch-on delay runs once` | an expired switch-on delay does not start again (p. 298) |
+| `OUT8 - Forced positioning after the timed function` | the switching object holds the state after the timed function (p. 300) |
+| `OUT8 - Opener after bus voltage return` | "Kontakt schließen/öffnen" sets the contact of a normally closed output (p. 298) |
+
+Each case starts from the power-on state (`Out8TestFixture`). The newer cases build their EEPROM image from
+named parameters (`src/out8_scenario.*`, values from the ETS product database of the device, ets2.vd_) and
+check the relay contacts. The device type 0x2060, version 1 and original manufacturer 0x000A of the
+application are those of the same database.
+
+## Test data
+
+The tables and EEPROM images in the `.cpp` files are the source of the test data. `tests/*.tc`, `*.steps`,
+`*.device` and `Jung_2138.py` come from the generator the first cases were made with and are no longer used
+to generate them.

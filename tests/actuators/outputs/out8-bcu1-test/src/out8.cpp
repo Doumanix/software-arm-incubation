@@ -163,8 +163,9 @@ void _output34Clear(Out8TestState * refState)
     refState->outputs &= ~0x0C;
 }
 
-// Gira application 206001, 10283110.pdf page 21: a new switching telegram
-// is required after the AND feedback input becomes true.
+// Jung 2138.10 manual, p. 300: with "UND mit Rückführung" a logic object 0 resets
+// the switching object when it is set, so after the logic object becomes 1 a new
+// switching telegram is required.
 void _output3Recirculated(Out8TestState* refState)
 {
     _loop(refState);

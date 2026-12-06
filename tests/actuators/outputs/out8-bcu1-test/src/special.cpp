@@ -904,57 +904,5 @@ static Test_Case out8_logic_tc =
 TEST_CASE_METHOD(Out8TestFixture, "OUT8 - Logic","[LOGIC]")
 {
   executeTestOnBcu(&bcu, &out8_logic_tc);
-
-  // Independent truth-table checks, using the actual object handler. Logical
-  // state is separate from normally-open/closed output pin polarity.
-  for (uint32_t mode = 1; mode <= 3; mode++)
-  {
-      for (uint32_t order = 0; order < 2; order++)
-      {
-          for (uint32_t inputs = 0; inputs < 4; inputs++)
-          {
-              INFO("logic mode=" << mode << " order=" << order << " inputs=" << inputs);
-              const bool switching = (inputs & 1) != 0;
-              const bool logic = (inputs & 2) != 0;
-              (*bcu.userEeprom)[APP_SPECIAL_LOGIC_MODE] =
-                      ((*bcu.userEeprom)[APP_SPECIAL_LOGIC_MODE] & ~0x30u) | (mode << 4);
-              bcu.comObjects->objectSetValue(2, false);
-              bcu.comObjects->objectSetValue(10, false);
-              objectUpdated(2);
-              if (order == 0)
-              {
-                  bcu.comObjects->objectSetValue(2, switching);
-                  objectUpdated(2);
-                  bcu.comObjects->objectSetValue(10, logic);
-                  objectUpdated(10);
-              }
-              else
-              {
-                  bcu.comObjects->objectSetValue(10, logic);
-                  objectUpdated(10);
-                  bcu.comObjects->objectSetValue(2, switching);
-                  objectUpdated(2);
-              }
-              bool expected = switching && logic;
-              if (mode == 1)
-              {
-                  expected = switching || logic;
-              }
-              if (mode == 3 && order == 0)
-              {
-                  expected = false;
-              }
-              REQUIRE(((getRelaysState() >> 2) & 1) == expected);
-              const uint32_t switchingAfter = bcu.comObjects->objectRead(2);
-              objectUpdated(10); // Repeating the same logic value cannot resurrect a command.
-              REQUIRE(((getRelaysState() >> 2) & 1) == expected);
-              REQUIRE(bcu.comObjects->objectRead(2) == switchingAfter);
-              if (mode == 3 && !expected)
-              {
-                  REQUIRE(bcu.comObjects->objectRead(2) == 0);
-              }
-          }
-      }
-  }
 }
 // <<< TC:out8_logic
