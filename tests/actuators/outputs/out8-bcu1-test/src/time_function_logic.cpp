@@ -27,7 +27,7 @@ namespace
 TEST_CASE_METHOD(Out8TestFixture, "OUT8 - Logic behind the switch-on delay", "[LOGIC][TIME]")
 {
     // OR with logic object 0 passes the output of the time function on. During the switch-on delay (p. 298) that
-    // output is still off, so the contact opens only when the delay has expired.
+    // output is still off, so the contact closes only when the delay has expired.
     Out8Scenario device;
     device.start(Out8Parameters()
                          .switchOnDelay(Output, DelayFactor)
