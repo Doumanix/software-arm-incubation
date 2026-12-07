@@ -18,6 +18,7 @@ namespace
     constexpr unsigned DelayMs = DelayFactor * TimeBaseMs;
     constexpr unsigned DurationMs = DurationFactor * TimeBaseMs;
     constexpr unsigned OffAfterMs = DelayMs / 2; //!< the OFF telegram arrives in the middle of the delay
+    constexpr unsigned MarginMs = 10;            //!< distance of the check from the end of the delay
 } // namespace
 
 TEST_CASE_METHOD(Out8TestFixture, "OUT8 - Switch-off during the switch-on delay", "[TIME]")
@@ -33,6 +34,9 @@ TEST_CASE_METHOD(Out8TestFixture, "OUT8 - Switch-off during the switch-on delay"
     REQUIRE_FALSE(device.contactClosed(Output));
     device.receiveSwitching(Output, 0);
     REQUIRE_FALSE(device.contactClosed(Output));
-    device.advanceTime(DelayMs + DurationMs);
+    // Right after the end of the delay, so the check does not depend on how long the contact would stay closed
+    device.advanceTime(DelayMs - OffAfterMs + MarginMs);
+    REQUIRE_FALSE(device.contactClosed(Output));
+    device.advanceTime(DurationMs);
     REQUIRE_FALSE(device.contactClosed(Output));
 }
