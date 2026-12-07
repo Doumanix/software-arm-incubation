@@ -123,6 +123,23 @@ namespace
         relays.updateOutputs();
         require(selected() == 0 && lowTicks() == 0, "physical OFF after inverted commands");
     }
+    void invertedChannelHold()
+    {
+        // Gate levels in PWM counts, 16 counts per tick of the 100 kHz LPC timer:
+        // pull-in drives 85 of 86 ticks LOW, hold drives 22 ticks LOW.
+        constexpr uint32_t PullInLevel = 85 * 16;
+        constexpr uint32_t HoldLevel = 22 * 16;
+        constexpr uint32_t PullInMs = 20;
+        reset(0, 0x01);
+        require(relays.channel(0) == 0 && selected() == 0x01, "inverted channel with logical 0 is selected");
+        require(lowTicks() == PullInLevel, "inverted channel pulls in");
+        model::now = PullInMs - 1;
+        relays.checkPWM();
+        require(lowTicks() == PullInLevel, "inverted channel pulls in until the pull-in time");
+        model::now = PullInMs;
+        relays.checkPWM();
+        require(selected() == 0x01 && lowTicks() == HoldLevel, "inverted channel holds after the pull-in time");
+    }
     void commonGateAndSerialPower()
     {
         reset();
@@ -209,9 +226,10 @@ int main()
         configuration();
         boundaryAndRepetition();
         eightChannelsAndInversion();
+        invertedChannelHold();
         commonGateAndSerialPower();
         wrapAndStop();
-        std::cout << "OUT8_MONO_HOST_PASS: 5 groups, " << assertions << " assertions\n";
+        std::cout << "OUT8_MONO_HOST_PASS: 6 groups, " << assertions << " assertions\n";
         return 0;
     }
     catch (const std::exception& error)
