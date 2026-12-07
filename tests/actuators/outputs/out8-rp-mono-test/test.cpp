@@ -140,6 +140,46 @@ namespace
         relays.checkPWM();
         require(selected() == 0x01 && lowTicks() == HoldLevel, "inverted channel holds after the pull-in time");
     }
+    bool beginRejects(const uint32_t clockHz)
+    {
+        reset();
+        model::clock = clockHz;
+        try
+        {
+            Out8RpPwm::begin();
+        }
+        catch (const std::runtime_error&)
+        {
+            return true;
+        }
+        return false;
+    }
+    void dividerRoundingAndRange()
+    {
+        // RP2350 datasheet 12.5.2.6: period = (TOP + 1) * (DIV_INT + DIV_FRAC / 16) system clocks.
+        // One gate period of 1376 counts (TOP 1375) lasts 860 us, so the slice counts at 1.6 MHz and
+        // DIV is the system clock divided by 1.6 MHz, set to the nearest sixteenth.
+        constexpr uint32_t RoundDownClockHz = 133333333; // DIV 83.333
+        constexpr uint32_t RoundDownDivider16 = 83 * 16 + 5;
+        constexpr uint32_t RoundUpClockHz = 98571428; // DIV 61.607; cutting off gives 61 + 9/16
+        constexpr uint32_t RoundUpDivider16 = 61 * 16 + 10;
+        // Pico SDK 2.2.0 hardware/pwm.h:181-185, pwm_config_set_clkdiv_int_frac4(): DIV_INT 1..255, DIV_FRAC 0..15
+        // (datasheet 12.5.2.4: 8 integer and 4 fractional bits), so the largest divider is 255 + 15/16.
+        constexpr uint32_t LargestDivider16 = 255 * 16 + 15;
+        constexpr uint32_t LargestDividerClockHz = 409500000; // DIV 255.9375 exactly
+        constexpr uint32_t TooLargeClockHz = 409600000; // DIV 256
+        reset();
+        model::clock = RoundDownClockHz;
+        Out8RpPwm::begin();
+        require(model::slices[5].config.divider16 == RoundDownDivider16, "divider rounds down to the nearest sixteenth");
+        reset();
+        model::clock = RoundUpClockHz;
+        Out8RpPwm::begin();
+        require(model::slices[5].config.divider16 == RoundUpDivider16, "divider rounds up to the nearest sixteenth");
+        require(!beginRejects(LargestDividerClockHz), "largest divider accepted");
+        require(model::slices[5].config.divider16 == LargestDivider16, "largest divider 255 + 15/16");
+        require(beginRejects(TooLargeClockHz) && model::pins[26], "divider above 255 + 15/16 rejected, gate inactive");
+    }
     void commonGateAndSerialPower()
     {
         reset();
@@ -229,7 +269,8 @@ int main()
         invertedChannelHold();
         commonGateAndSerialPower();
         wrapAndStop();
-        std::cout << "OUT8_MONO_HOST_PASS: 6 groups, " << assertions << " assertions\n";
+        dividerRoundingAndRange();
+        std::cout << "OUT8_MONO_HOST_PASS: 7 groups, " << assertions << " assertions\n";
         return 0;
     }
     catch (const std::exception& error)
