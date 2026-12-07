@@ -41,7 +41,7 @@ static void resetBusAndMemory(BcuDefault* currentBcu)
     auto* callback = bus->callBack;
     bus->~Bus();
     new (bus) Bus(currentBcu->addrTables, timer16_1, PIN_EIB_RX, PIN_EIB_TX, CAP0, TIMER_MATCH_MAT0, callback);
-    std::memset(currentBcu->userRam->userRamData, 0, currentBcu->userRam->sizeTotal + currentBcu->userRam->shadowSize);
+    std::memset(currentBcu->userRam->userRamData, 0, currentBcu->userRam->sizeTotal + UserRam::ShadowSize);
     currentBcu->userRam->_status = 0;
     std::memset(currentBcu->userEeprom->userEepromData, 0, currentBcu->userEeprom->sizeTotal);
     currentBcu->userEeprom->modified(false);
