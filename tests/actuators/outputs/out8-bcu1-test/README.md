@@ -42,6 +42,4 @@ application are those of the same database.
 
 ## Test data
 
-The tables and EEPROM images in the `.cpp` files are the source of the test data. `tests/*.tc`, `*.steps`,
-`*.device` and `Jung_2138.py` come from the generator the first cases were made with and are no longer used
-to generate them.
+The tables and EEPROM images in the `.cpp` files are the test data.
