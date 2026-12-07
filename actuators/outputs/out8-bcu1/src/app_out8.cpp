@@ -619,7 +619,8 @@ void initApplication(int lastRelayState)
         bcu.comObjects->requestObjectRead(i); // read values of logic objects (8-11) from the KNX bus
     }
 
-    // according to the jung manual, outputs are switched on/off on startup, ignoring timed functions or logics
+    // own reading: on start-up the outputs are switched without time function and logic,
+    // and the output of the time function takes over this start-up state
     timedOutputs = newRelaystate;
     // check logic functions, maybe channels need to be blocked
     for (i=COMOBJ_INPUT1; i < (sizeof(initialOutputState)/sizeof(initialOutputState[0])); i++)
