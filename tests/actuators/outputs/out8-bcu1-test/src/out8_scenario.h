@@ -15,7 +15,7 @@
 
 // Page numbers refer to the technical documentation of the Jung 2138.10 REG (switching actuator 8-gang,
 // application "Schalten RM, VK, ZF 206001"). The values of the parameters are those of the ETS product database
-// of the device (ets2.vd_, application program 206001).
+// of Jung for the 2138.10, application program "Schalten RM, VK, ZF 206001".
 
 /** Time base "130 ms" (ETS value 0), the default base of all delays; time = base x factor (p. 298). */
 constexpr unsigned TimeBaseMs = 130;
