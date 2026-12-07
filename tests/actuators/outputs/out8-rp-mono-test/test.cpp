@@ -171,11 +171,11 @@ namespace
         reset();
         model::clock = RoundDownClockHz;
         Out8RpPwm::begin();
-        require(model::slices[5].config.divider16 == RoundDownDivider16, "divider rounds down to the nearest sixteenth");
+        require(model::slices[5].config.divider16 == RoundDownDivider16, "divider rounds down to the nearest 1/16");
         reset();
         model::clock = RoundUpClockHz;
         Out8RpPwm::begin();
-        require(model::slices[5].config.divider16 == RoundUpDivider16, "divider rounds up to the nearest sixteenth");
+        require(model::slices[5].config.divider16 == RoundUpDivider16, "divider rounds up to the nearest 1/16");
         require(!beginRejects(LargestDividerClockHz), "largest divider accepted");
         require(model::slices[5].config.divider16 == LargestDivider16, "largest divider 255 + 15/16");
         require(beginRejects(TooLargeClockHz) && model::pins[26], "divider above 255 + 15/16 rejected, gate inactive");
