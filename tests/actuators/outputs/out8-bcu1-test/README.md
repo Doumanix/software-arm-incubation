@@ -16,7 +16,7 @@ The configure presets are `x64` and `x86` (build directory `cmake-build/<preset>
 `debug-x64`, `release-x64` and `debug-x86`. The sblib is the submodule `software-arm-lib` of the apps
 repository; another checkout is set with `-DSB_PATH_TO_SBLIB_REPO=<path>` when configuring. CTest runs
 each case in its own process and all cases together in one process (`out8_complete_suite`). The test
-program `cmake-build/x64/Debug/out8-bcu1-test_x64.exe` takes the usual Catch options, e.g. a case name
+program `out8-bcu1-test_x64` in `cmake-build/x64/Debug` takes the usual Catch options, e.g. a case name
 or `--order rand`.
 
 ## What the cases check
@@ -36,12 +36,10 @@ Page numbers refer to the manual of the Jung 2138.10 REG (application "Schalten 
 | `OUT8 - Opener after bus voltage return` | "Kontakt schließen/öffnen" sets the contact of a normally closed output (p. 298) |
 
 Each case starts from the power-on state (`Out8TestFixture`). The newer cases build their EEPROM image from
-named parameters (`src/out8_scenario.*`, values from the ETS product database of the device, ets2.vd_) and
-check the relay contacts. The device type 0x2060, version 1 and original manufacturer 0x000A of the
-application are those of the same database.
+named parameters (`src/out8_scenario.*`) and check the relay contacts. The values of the parameters, the
+device type 0x2060, version 1 and original manufacturer 0x000A are those of the ETS product database of Jung
+for the 2138.10, application program "Schalten RM, VK, ZF 206001".
 
 ## Test data
 
-The tables and EEPROM images in the `.cpp` files are the source of the test data. `tests/*.tc`, `*.steps`,
-`*.device` and `Jung_2138.py` come from the generator the first cases were made with and are no longer used
-to generate them.
+The tables and EEPROM images in the `.cpp` files are the test data.

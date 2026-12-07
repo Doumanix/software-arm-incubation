@@ -7,7 +7,7 @@
  */
 
 // Compile the unchanged application in this test translation unit so its private
-// channel timers can be reset without adding a firmware API.
+// state (channel timers, output of the time function) can be reset without adding a firmware API.
 #include "app_out8.cpp"
 #include <new>
 
@@ -18,6 +18,7 @@ void resetOut8Application()
         timer.On.stop();
         timer.Off.stop();
     }
+    timedOutputs = 0;
     relays.~Outputs();
     new (&relays) Outputs();
 }

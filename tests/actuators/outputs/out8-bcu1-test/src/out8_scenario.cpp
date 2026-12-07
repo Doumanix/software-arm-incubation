@@ -79,19 +79,15 @@ Out8Parameters::Out8Parameters() :
         at(associationEntry + 1) = object;
 
         uint8_t config = SwitchingConfig;
-        uint8_t type = BIT_1;
         if (object >= FirstFeedbackObject)
         {
             config = FeedbackConfig;
         }
-        else if (object >= FirstAdditionalObject)
-        {
-            type = BIT_2; // forced positioning (p. 297)
-        }
+        // The type of an additional object follows its function, see additionalFunction()
         const unsigned objectEntry = FirstObjectEntry + ObjectSize * object;
         at(objectEntry + ObjectValuePtrOffset) = FirstObjectValue + object;
         at(objectEntry + ObjectConfigOffset) = config;
-        at(objectEntry + ObjectTypeOffset) = type;
+        at(objectEntry + ObjectTypeOffset) = BIT_1;
     }
 }
 
@@ -140,6 +136,13 @@ Out8Parameters& Out8Parameters::additionalFunction(const unsigned number, const 
             static_cast<unsigned>(function));
     setBits(APP_SPECIAL_LOGIC_MODE, BitsPerAdditionalFunction * index, BitsPerAdditionalFunction,
             static_cast<unsigned>(logic));
+    // As in the product database: the object of a forced positioning has 2 bits, a logic or lock object 1 bit
+    uint8_t type = BIT_1;
+    if (function == AdditionalFunction::ForcedPositioning)
+    {
+        type = BIT_2;
+    }
+    at(FirstObjectEntry + ObjectSize * (FirstAdditionalObject + index) + ObjectTypeOffset) = type;
     return *this;
 }
 
