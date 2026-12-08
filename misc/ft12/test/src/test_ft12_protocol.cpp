@@ -19,7 +19,9 @@ constexpr uint8_t LongUserData253 = 253;
 constexpr uint8_t LongUserData255 = VARIABLE_FRAME_USER_DATA_LENGTH_MAX;
 constexpr uint8_t ShortUserData = 15;                //!< The following frame gw14 in the HIL 676
 constexpr uint8_t ReadUserData = 14;                 //!< L_Data.req/con of the Memory_Read read63 in the HIL 676
+constexpr uint8_t IndUserData = 77;                  //!< L_Data.ind sent before the L_Data.con in the HIL 708, 13.078 s
 constexpr FtFrameLength NoFrameWaiting = 0;          //!< ftFrameOutBufferLength after resetTx(), app_main.cpp:77
+constexpr uint8_t NoFrameHeld = 0;                   //!< No frame waits for the end of the running service
 
 constexpr uint32_t BaudRate = 19200;                 //!< FT12_BAUD_RATE in config.h:23
 constexpr uint32_t ExchangeTimeoutMs = 54;           //!< ft12ExchangeTimeoutMs in app_main.cpp:34, 2 x 27 ms
@@ -63,6 +65,62 @@ TEST_CASE("A service that ends at the repeat limit alternates the frame count bi
     // A late ACK of the ended service finds no waiting frame (resetTx(), app_main.cpp:77) and keeps the FCB
     frameCountBit = frameCountBitAfterAck(frameCountBit, NoFrameWaiting);
     REQUIRE(frameCountBit != endedFrameCountBit);
+}
+
+TEST_CASE("A L_Data.con waits for the ACK of the sent L_Data.ind", "[ft12_protocol][!shouldfail]")
+{
+    const uint8_t conUserData = GENERATE(ReadUserData, LongUserData255);
+    const FtFrameLength indFrame = VARIABLE_FRAME_HEADER_LENGTH + IndUserData;
+    const FtFrameLength conFrame = VARIABLE_FRAME_HEADER_LENGTH + conUserData;
+    // FCB of the L_Data.ind in the HIL 708, control field F3, KNX Spec. 3.0 3/6/2 6.4.4.2 p.25
+    const bool indFrameCountBit = true;
+
+    // The L_Data.req comes while the L_Data.ind waits for its ACK; both directions run at the same time, so its ACK
+    // goes at once, 3/6/2 6.4.5.1 p.26. Its L_Data.con must wait until the service of the L_Data.ind ends, 6.4.5.2 p.26
+    REQUIRE(receivedFrameAccepted(NoFrameHeld));
+    REQUIRE(newFrameWaits(indFrame));
+
+    // While the L_Data.con waits, a further frame finds no room for its response and gets no ACK, 6.4.5.2 p.27
+    REQUIRE_FALSE(receivedFrameAccepted(conUserData));
+
+    // The ACK of the L_Data.ind ends its service (resetTx(), app_main.cpp:77), the L_Data.con is a new service with
+    // the other FCB, 6.4.5.3 p.27
+    bool frameCountBit = frameCountBitAfterAck(indFrameCountBit, indFrame);
+    REQUIRE_FALSE(newFrameWaits(NoFrameWaiting));
+    const bool conFrameCountBit = frameCountBit;
+    REQUIRE(conFrameCountBit != indFrameCountBit);
+
+    // After the ACK of the L_Data.con the next new frame has the other FCB again: F3, D3, F3. A late second ACK finds
+    // no waiting frame and keeps it
+    frameCountBit = frameCountBitAfterAck(frameCountBit, conFrame);
+    REQUIRE(frameCountBit == indFrameCountBit);
+    frameCountBit = frameCountBitAfterAck(frameCountBit, NoFrameWaiting);
+    REQUIRE(frameCountBit == indFrameCountBit);
+}
+
+TEST_CASE("A L_Data.con waits until the L_Data.ind reaches the repeat limit", "[ft12_protocol][!shouldfail]")
+{
+    const uint8_t conUserData = GENERATE(ReadUserData, LongUserData255);
+    const FtFrameLength indFrame = VARIABLE_FRAME_HEADER_LENGTH + IndUserData;
+    const FtFrameLength conFrame = VARIABLE_FRAME_HEADER_LENGTH + conUserData;
+    // FCB of the L_Data.ind in the HIL 708, control field F3, KNX Spec. 3.0 3/6/2 6.4.4.2 p.25
+    const bool indFrameCountBit = true;
+
+    // No ACK comes for the L_Data.ind. Its repetitions keep the waiting frame (sendFt12RepeatedFrame(), app_main.cpp),
+    // so the L_Data.con waits until the service ends after FT12_REPEAT_LIMIT repetitions, 3/6/2 6.4.5.2 p.27
+    REQUIRE(receivedFrameAccepted(NoFrameHeld));
+    REQUIRE(newFrameWaits(indFrame));
+
+    // The L_Data.con is a new service with the other FCB, 6.4.4.2 p.25
+    bool frameCountBit = frameCountBitAfterRepeatLimit(indFrameCountBit);
+    REQUIRE_FALSE(newFrameWaits(NoFrameWaiting));
+    REQUIRE(frameCountBit != indFrameCountBit);
+
+    // After the ACK of the L_Data.con the next new frame has the FCB of the L_Data.ind again; a late ACK keeps it
+    frameCountBit = frameCountBitAfterAck(frameCountBit, conFrame);
+    REQUIRE(frameCountBit == indFrameCountBit);
+    frameCountBit = frameCountBitAfterAck(frameCountBit, NoFrameWaiting);
+    REQUIRE(frameCountBit == indFrameCountBit);
 }
 
 TEST_CASE("The ACK time-out runs from the end of the sent frame", "[ft12_protocol]")

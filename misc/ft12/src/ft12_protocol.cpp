@@ -170,6 +170,16 @@ bool frameCountBitAfterRepeatLimit(const bool frameCountBit)
     return !frameCountBit;
 }
 
+bool newFrameWaits(const FtFrameLength waitingFrameLength)
+{
+    return false;
+}
+
+bool receivedFrameAccepted(const uint8_t heldUserDataLength)
+{
+    return true;
+}
+
 uint32_t ackTimeoutMs(const FtFrameLength frameLength, const uint32_t baudRate, const uint32_t exchangeTimeoutMs)
 {
     const uint32_t frameBits = frameLength * FT12_CHARACTER_BITS;

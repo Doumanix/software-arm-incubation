@@ -341,6 +341,28 @@ bool frameCountBitAfterAck(bool frameCountBit, FtFrameLength waitingFrameLength)
 bool frameCountBitAfterRepeatLimit(bool frameCountBit);
 
 /**
+ * \brief Whether a new frame with a valid FCB has to wait before it is sent.
+ * \details At most one sent frame waits for its ACK. A new frame waits until the service of the sent frame ends with
+ *          its ACK or at the repeat limit; then it is sent as a new service with the FCB of
+ *          @ref frameCountBitAfterAck or @ref frameCountBitAfterRepeatLimit.
+ * \param waitingFrameLength Length of the sent frame that waits for its ACK, 0 if no frame waits
+ * \return true if the new frame has to wait
+ * \note KNX Spec. 3.0 3/6/2 6.4.5.1 p.26 General requirements, 6.4.5.2 p.26 Send/Confirm service
+ */
+bool newFrameWaits(FtFrameLength waitingFrameLength);
+
+/**
+ * \brief Whether a received frame is acknowledged and processed now.
+ * \details The ACK of a received frame does not wait for the ACK of a sent frame, both directions run at the same
+ *          time. Only if a frame already waits for the end of the running service (@ref newFrameWaits), there is no
+ *          room for the response to a further frame; that frame gets no ACK, and the other side repeats it.
+ * \param heldUserDataLength User data length of the frame that waits for the end of the running service, 0 if none
+ * \return true if the received frame is acknowledged and processed
+ * \note KNX Spec. 3.0 3/6/2 6.4.5.1 p.26 General requirements, 6.4.5.2 p.27 Send/Confirm service (unable to accept)
+ */
+bool receivedFrameAccepted(uint8_t heldUserDataLength);
+
+/**
  * \brief Bits of one character on the line: start bit, 8 data bits, even parity bit, stop bit.
  * \note KNX Spec. 3.0 3/6/2 6.4.2 p.22 Physical Interface
  */
