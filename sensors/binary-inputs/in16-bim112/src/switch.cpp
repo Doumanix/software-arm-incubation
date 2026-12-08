@@ -56,6 +56,12 @@ void Switch::setLock(unsigned int value)
     }
 }
 
+void Switch::lockedInputChanged(int value)
+{
+    // the cycle after the lock sends the current state, the edge itself is not sent
+    inputState = value;
+}
+
 Switch::Switch(unsigned int no, unsigned int longPress,
         unsigned int channelConfig, unsigned int busReturn, unsigned int value) :
         _Switch_(no, longPress)

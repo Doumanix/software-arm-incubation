@@ -20,6 +20,11 @@ void Channel::inputChanged(int value)
 
 }
 
+void Channel::lockedInputChanged(int /* value */)
+{
+
+}
+
 void Channel::checkPeriodic(void)
 {
 

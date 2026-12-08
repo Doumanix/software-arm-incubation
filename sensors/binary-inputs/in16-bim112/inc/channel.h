@@ -29,6 +29,7 @@ public:
     }
     ;
     virtual void inputChanged(int value);
+    virtual void lockedInputChanged(int value); // the input changed while the channel is locked, nothing is sent
     virtual void checkPeriodic(void);
     virtual void setLock(unsigned int value);
     virtual void objectChanged(int value);		//for LED output function only

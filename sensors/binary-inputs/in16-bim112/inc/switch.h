@@ -36,6 +36,7 @@ public:
     virtual void inputChanged(int value);
     virtual void checkPeriodic(void);
     void setLock(unsigned int value) override;
+    void lockedInputChanged(int value) override;
 private:
     unsigned int action;
     unsigned int usage_rising;

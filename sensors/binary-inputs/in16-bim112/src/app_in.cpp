@@ -91,6 +91,10 @@ void checkPeriodic(void)
                 //leds.setStatus(i, value);
                 channel->inputChanged(value);
              }
+            else if (channel)
+            {   // a locked channel only learns the new state of its input, it sends nothing
+                channel->lockedInputChanged(value);
+            }
             for (unsigned int n = 0; n < MAX_LOGIC; n++)
             {
                 if (logicConfig[n])
