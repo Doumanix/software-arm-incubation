@@ -21,7 +21,7 @@ Counter::Counter(unsigned int no, unsigned int longPress,
         _Switch_(no, longPress)
 {
     modeCounter = bcu.userEeprom->getUInt8(channelConfig + 0x03);
-    txDiffCounter = bcu.userEeprom->getUInt8(channelConfig + 0x1d);
+    txDiffCounter = bcu.userEeprom->getUInt16(channelConfig + 0x1c);
 
     debug_eeprom("Channel EEPROM:", channelConfig, 46);
 
