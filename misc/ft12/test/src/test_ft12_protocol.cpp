@@ -22,14 +22,12 @@ constexpr uint8_t ReadUserData = 14;                 //!< L_Data.req/con of the 
 constexpr FtFrameLength NoFrameWaiting = 0;          //!< ftFrameOutBufferLength after resetTx(), app_main.cpp:77
 
 constexpr uint32_t BaudRate = 19200;                 //!< FT12_BAUD_RATE in config.h:23
-constexpr uint32_t CharacterBits = 1 + 8 + 1 + 1;    //!< Start, 8 data, even parity, stop, 3/6/2 6.4.2 p.22
 constexpr uint32_t ExchangeTimeoutMs = 54;           //!< ft12ExchangeTimeoutMs in app_main.cpp:34, 2 x 27 ms
 
-/** Time in milliseconds from the first to the end of the last octet of a frame, rounded up */
-uint32_t transmissionMs(const FtFrameLength frameLength)
-{
-    return (frameLength * CharacterBits * 1000 + BaudRate - 1) / BaudRate;
-}
+// ACK time-outs: frame of L + 6 octets with 11 bits each (start, 8 data, even parity, stop, 3/6/2 6.4.2 p.22) at
+// 19200 baud, rounded up to full milliseconds, plus ExchangeTimeoutMs
+constexpr uint32_t ReadAckTimeoutMs = 66;            //!< L 14: 20 x 11 bits = 220 bits = 11.5 ms -> 12 ms + 54 ms
+constexpr uint32_t LongAckTimeoutMs = 203;           //!< L 253: 259 x 11 bits = 2849 bits = 148.4 ms -> 149 ms + 54 ms
 
 } // namespace
 
@@ -69,10 +67,11 @@ TEST_CASE("A service that ends at the repeat limit alternates the frame count bi
 
 TEST_CASE("The ACK time-out runs from the end of the sent frame", "[ft12_protocol]")
 {
-    const uint8_t userData = GENERATE(ReadUserData, LongUserData253);
-    const FtFrameLength frame = VARIABLE_FRAME_HEADER_LENGTH + userData;
+    const FtFrameLength readFrame = VARIABLE_FRAME_HEADER_LENGTH + ReadUserData;
+    const FtFrameLength longFrame = VARIABLE_FRAME_HEADER_LENGTH + LongUserData253;
 
     // The time-out starts when serial.write() returns, app_main.cpp sendFt12withAckWaiting(); the whole frame may still
     // wait in the transmit buffer. The exchange time-out runs from the end of the frame, 3/6/2 6.4.8 p.29
-    REQUIRE(ackTimeoutMs(frame, BaudRate, ExchangeTimeoutMs) == transmissionMs(frame) + ExchangeTimeoutMs);
+    REQUIRE(ackTimeoutMs(readFrame, BaudRate, ExchangeTimeoutMs) == ReadAckTimeoutMs);
+    REQUIRE(ackTimeoutMs(longFrame, BaudRate, ExchangeTimeoutMs) == LongAckTimeoutMs);
 }
