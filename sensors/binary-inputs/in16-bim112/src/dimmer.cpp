@@ -34,6 +34,7 @@ Dimmer::Dimmer(unsigned int no, unsigned int longPress,
         onOffComObjNo = (number & 0xfffe) * 5;
         dimValComObjNo = (number & 0xfffe) * 5 + 1;
         stateComObjNo = -1;
+        grouped = true;
         if (number & 0x01)
         { // patch this value due to wrong knxprod file
             stepsDownWidthDimmer = 9;

@@ -77,6 +77,7 @@ Switch::Switch(unsigned int no, unsigned int longPress,
     {
         valueComObjNo = (number & 0xfffe) * 5;
         statusComObjNo = (number & 0xfffe) * 5 + 1;
+        grouped = true;
     }
     else
     {

@@ -24,7 +24,7 @@ class Channel
 {
 public:
     Channel(unsigned int no, unsigned int longPress) :
-            locked(0), longPressTime(longPress), number(no)
+            locked(0), grouped(false), longPressTime(longPress), number(no)
     {
     }
     ;
@@ -35,9 +35,11 @@ public:
     virtual void objectChanged(int value);		//for LED output function only
     virtual void resetObjectUpdated(unsigned int value); // the bus wrote channel object 0 (counter reset)
     bool isLocked();
+    bool isGrouped();
 
 protected:
     bool locked;
+    bool grouped; //!< the channel is part of a grouped pair, both use the objects of the first channel
     unsigned int longPressTime;
     unsigned int number;
     Timeout timeout;
@@ -46,5 +48,10 @@ protected:
 inline bool Channel::isLocked(void)
 {
     return locked;
+}
+
+inline bool Channel::isGrouped(void)
+{
+    return grouped;
 }
 #endif /* CHANNEL_H_ */

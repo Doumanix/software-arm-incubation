@@ -26,6 +26,7 @@ Jalo::Jalo(unsigned int no, unsigned int longPress, unsigned int channelConfig,
         upDownComObjNo = (number & 0xfffe) * 5;
         stopComObjNo = (number & 0xfffe) * 5 + 1;
         directionComObjNo = -1;
+        grouped = true;
     }
     else
     {
