@@ -22,12 +22,11 @@ public:
     Counter(unsigned int no, unsigned int longPress, unsigned int channelConfig,
             unsigned int busReturn, unsigned int value);
     virtual void inputChanged(int value);
-    virtual void checkPeriodic(void);
+    virtual void resetObjectUpdated(unsigned int value);
 private:
     unsigned int modeCounter;
     unsigned int txDiffCounter;
     int counterComObjNo;
-    int resetComObjNo;
 
 };
 

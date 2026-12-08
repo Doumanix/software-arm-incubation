@@ -28,3 +28,8 @@ void Channel::objectChanged(int value)
 {
 
 }
+
+void Channel::resetObjectUpdated(unsigned int /* value */)
+{
+
+}

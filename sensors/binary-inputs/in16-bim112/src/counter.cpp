@@ -21,11 +21,10 @@ Counter::Counter(unsigned int no, unsigned int longPress,
         _Switch_(no, longPress)
 {
     modeCounter = bcu.userEeprom->getUInt8(channelConfig + 0x03);
-    txDiffCounter = bcu.userEeprom->getUInt8(channelConfig + 0x1d);
+    txDiffCounter = bcu.userEeprom->getUInt16(channelConfig + 0x1c);
 
     debug_eeprom("Channel EEPROM:", channelConfig, 46);
 
-    resetComObjNo = 5 * no;
     counterComObjNo = 5 * no + 3;
 }
 
@@ -50,7 +49,7 @@ void Counter::inputChanged(int value)
     }
     if (countok)
     {
-        if (!(counter % txDiffCounter))
+        if ((txDiffCounter != 0) && !(counter % txDiffCounter))
         {
             bcu.comObjects->objectWrite(counterComObjNo, counter);
         }
@@ -61,12 +60,8 @@ void Counter::inputChanged(int value)
     }
 }
 
-void Counter::checkPeriodic(void)
+void Counter::resetObjectUpdated(unsigned int /* value */)
 {
-    if (bcu.comObjects->objectRead(resetComObjNo))
-    {
-        int val = 0;
-        bcu.comObjects->objectSetValue(resetComObjNo, val);
-        bcu.comObjects->objectWrite(counterComObjNo, val);
-    }
+    // any value written to the reset object resets the counter, nothing is sent
+    bcu.comObjects->objectSetValue(counterComObjNo, 0);
 }
