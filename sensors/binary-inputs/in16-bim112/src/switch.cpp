@@ -87,7 +87,7 @@ Switch::Switch(unsigned int no, unsigned int longPress,
         }
     }
     if (repeat)
-    {
+    {   // the cycle runs from the end of the start-up time, an edge does not restart it
         timeout.start(delay);
     }
 
@@ -115,8 +115,6 @@ void Switch::inputChanged(int value)
             break;
         case SEND_STATE:
             objValue = usage_rising;
-            if (repeat && delay)
-                timeout.start(delay);
             break;
         case SEND_STATE_ON_DELAY:
             timeout.start(delay);
@@ -142,8 +140,6 @@ void Switch::inputChanged(int value)
             break;
         case SEND_STATE:
             objValue = usage_falling;
-            if (repeat && delay)
-                timeout.start(delay);
             break;
         case SEND_STATE_ON_DELAY:
             objValue = 0;
