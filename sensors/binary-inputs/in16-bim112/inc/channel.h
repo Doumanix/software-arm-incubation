@@ -32,6 +32,7 @@ public:
     virtual void checkPeriodic(void);
     virtual void setLock(unsigned int value);
     virtual void objectChanged(int value);		//for LED output function only
+    virtual void resetObjectUpdated(unsigned int value); // the bus wrote channel object 0 (counter reset)
     bool isLocked();
 
 protected:
