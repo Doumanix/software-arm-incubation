@@ -41,6 +41,7 @@ private:
     unsigned int usage_falling;
     unsigned int delay;
     unsigned int repeat;
+    unsigned int inputState; //!< state of the input at the last edge, sent by the cycle
 
     int valueComObjNo;
     int statusComObjNo;

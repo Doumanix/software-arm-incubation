@@ -53,6 +53,7 @@ Switch::Switch(unsigned int no, unsigned int longPress,
     usage_rising = bcu.userEeprom->getUInt8(channelConfig + 8);
     delay = bcu.userEeprom->getUInt16(channelConfig + 0x1E) * 1000;
     repeat = bcu.userEeprom->getUInt8(channelConfig + 0x20) & 0x03;
+    inputState = value;
 
     if ((action & GROUP_SEND_ON) == GROUP_SEND_ON)
     {
@@ -97,6 +98,7 @@ void Switch::inputChanged(int value)
 {
     int objValue = -1;
 
+    inputState = value;
     if (value)
     {   // this change is a rising edge
         switch (action)
@@ -173,7 +175,15 @@ void Switch::checkPeriodic(void)
             objValue = 0;
             break;
         case SEND_STATE:
-            objValue = bcu.comObjects->objectRead(valueComObjNo);
+            // the cycle sends the value of the input state, not the value of the object
+            if (inputState)
+            {
+                objValue = usage_rising;
+            }
+            else
+            {
+                objValue = usage_falling;
+            }
             timeout.start(delay);
             break;
         }
