@@ -78,6 +78,12 @@ Switch::Switch(unsigned int no, unsigned int longPress,
             break;
         case SEND_STATE:
         case SEND_VALUE_ANY_EDGE:
+            // only the own parameter of the bus return action (K+0x20 bits 0x08, 0x04) sends, neither the bits
+            // of the cycle nor the query of the values for toggling
+            if (!(bcu.userEeprom->getUInt8(channelConfig + 0x20) & 0x0C))
+            {
+                break;
+            }
             if (value)
                 bcu.comObjects->objectWrite(valueComObjNo, usage_rising);
             else
