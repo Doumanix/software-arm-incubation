@@ -317,6 +317,10 @@ uint8_t calcCheckSum(const uint8_t* frame, const uint8_t& userDataLength);
 #if defined(FT12_CEMI)
 /**
  * \brief Frame count bit for the next new frame, after a positive acknowledgement (ACK) was received.
+ * \details The FCB alternates once for each new SEND/CONFIRM service. A repetition keeps the FCB. If the ACK comes
+ *          after the time-out, the repetition is acknowledged as well; this second ACK finds no waiting frame and
+ *          must not alternate the FCB again, otherwise the other side takes the next new frame for a repetition and
+ *          drops it.
  * \param frameCountBit      FCB of the last sent frame
  * \param waitingFrameLength Length of the sent frame that waits for this ACK, 0 if no frame waits
  * \return The FCB for the next new frame

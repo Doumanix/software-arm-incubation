@@ -155,8 +155,13 @@ FtError isValidVariableFrameHeader(const uint8_t* frame, const FtFrameLength fra
 }
 
 #if defined(FT12_CEMI)
-bool frameCountBitAfterAck(const bool frameCountBit, [[maybe_unused]] const FtFrameLength waitingFrameLength)
+bool frameCountBitAfterAck(const bool frameCountBit, const FtFrameLength waitingFrameLength)
 {
+    if (waitingFrameLength == 0)
+    {
+        // ACK of a repetition whose service already ended with the ACK of an earlier transmission
+        return frameCountBit;
+    }
     return !frameCountBit;
 }
 #endif

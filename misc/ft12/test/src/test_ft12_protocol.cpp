@@ -22,7 +22,7 @@ constexpr FtFrameLength NoFrameWaiting = 0;          //!< ftFrameOutBufferLength
 
 } // namespace
 
-TEST_CASE("The ACK of a repeated frame does not alternate the frame count bit again", "[ft12_protocol][!shouldfail]")
+TEST_CASE("The ACK of a repeated frame does not alternate the frame count bit again", "[ft12_protocol]")
 {
     const uint8_t longUserData = GENERATE(LongUserData248, LongUserData252, LongUserData253, LongUserData255);
     const FtFrameLength longFrame = VARIABLE_FRAME_HEADER_LENGTH + longUserData;
