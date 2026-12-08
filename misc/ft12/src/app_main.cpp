@@ -62,6 +62,9 @@ CemiFrame cemiFrame; //!< Converts between cEMI and KNX telegrams, counts discar
 
 /** Index of the message code in a FT1.2 variable frame: start, length, length, start, control field, 3/6/2 6.4.3.3.1 */
 constexpr uint8_t CEMI_MESSAGE_CODE_INDEX = 5;
+
+/** User data length of the frame in ftFrameOut that waits for the end of the running service, 0 if none */
+uint8_t ftFrameHeldUserDataLength = 0;
 #endif
 
 bool ackPending()
@@ -103,6 +106,9 @@ void reset()
     rcvFrameCountBit = true;
     resetTx();
     resetRx();
+#if defined(FT12_CEMI)
+    ftFrameHeldUserDataLength = 0;
+#endif
 }
 
 uint8_t * getFtFrameOut()
@@ -365,6 +371,16 @@ void sendVariableFrame(uint8_t* frame, const FtFunctionCode& funcCode, const Emi
     dirtyCheckAndReplaceInvalidDefaultSenderAddress(frame, funcCode, emi, userDataLength);
 #endif
 
+#if defined(FT12_CEMI)
+    if (newFrameWaits(ftFrameOutBufferLength))
+    {
+        // The frame (always ftFrameOut) waits there for the end of the running service and gets its control field
+        // with the FCB of the new service then, sendHeldFrame()
+        ftFrameHeldUserDataLength = userDataLength;
+        return;
+    }
+#endif
+
     const FtControlField cf { true, true, sendFrameCountBit, true, funcCode };
     frame[0] = FT_VARIABLE_START;
     frame[1] = userDataLength;
@@ -377,6 +393,24 @@ void sendVariableFrame(uint8_t* frame, const FtFunctionCode& funcCode, const Emi
     frame[5 + userDataLength] = FT_END;
     sendFt12withAckWaiting(frame, userDataLength + VARIABLE_FRAME_HEADER_LENGTH);
 }
+
+#if defined(FT12_CEMI)
+/**
+ * \brief Send the frame held back in ftFrameOut, when the service of the previous frame has ended.
+ * \note KNX Spec. 3.0 3/6/2 6.4.5.2 p.26 Send/Confirm service, 6.4.5.3 p.27 the FCB alternates for the new service
+ */
+void sendHeldFrame()
+{
+    if ((ftFrameHeldUserDataLength == 0) || newFrameWaits(ftFrameOutBufferLength))
+    {
+        return;
+    }
+    const uint8_t userDataLength = ftFrameHeldUserDataLength;
+    ftFrameHeldUserDataLength = 0;
+    const auto emi = static_cast<EmiCode>(ftFrameOut[CEMI_MESSAGE_CODE_INDEX]);
+    sendVariableFrame(ftFrameOut, FC_SEND_UDAT, emi, userDataLength);
+}
+#endif
 
 /**
  * Process a fixed length FT frame
@@ -703,6 +737,7 @@ void loop()
 #if defined(FT12_CEMI)
                     sendFrameCountBit = frameCountBitAfterAck(sendFrameCountBit, ftFrameOutBufferLength);
                     resetTx();
+                    sendHeldFrame();
 #else
                     resetTx();
                     sendFrameCountBit = !sendFrameCountBit;
@@ -799,6 +834,14 @@ void loop()
                     break;
 
                 case FtError::FT_NO_ERROR:
+#if defined(FT12_CEMI)
+                    if (!receivedFrameAccepted(ftFrameHeldUserDataLength))
+                    {
+                        // No room for a further response; without the ACK the other side repeats the frame
+                        resetRx();
+                        break;
+                    }
+#endif
                     sendFt12Ack();
                     dump(
                         if (ackPending())
@@ -825,6 +868,10 @@ void loop()
     if (ft12AckTimeout.expired())
     {
         sendFt12RepeatedFrame();
+#if defined(FT12_CEMI)
+        // The service may have ended at the repeat limit
+        sendHeldFrame();
+#endif
     }
 
     if (bcuFt12.bus->telegramReceived() && !ackPending())

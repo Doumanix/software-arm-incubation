@@ -172,12 +172,12 @@ bool frameCountBitAfterRepeatLimit(const bool frameCountBit)
 
 bool newFrameWaits(const FtFrameLength waitingFrameLength)
 {
-    return false;
+    return waitingFrameLength != 0;
 }
 
 bool receivedFrameAccepted(const uint8_t heldUserDataLength)
 {
-    return true;
+    return heldUserDataLength == 0;
 }
 
 uint32_t ackTimeoutMs(const FtFrameLength frameLength, const uint32_t baudRate, const uint32_t exchangeTimeoutMs)
