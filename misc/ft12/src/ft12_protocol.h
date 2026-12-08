@@ -314,5 +314,51 @@ FtError isValidFixedFrameHeader(const uint8_t* frame, uint8_t frameLength);
 FtError isValidVariableFrameHeader(const uint8_t* frame, FtFrameLength frameLength);
 uint8_t calcCheckSum(const uint8_t* frame, const uint8_t& userDataLength);
 
+#if defined(FT12_CEMI)
+/**
+ * \brief Frame count bit for the next new frame, after a positive acknowledgement (ACK) was received.
+ * \details The FCB alternates once for each new SEND/CONFIRM service. A repetition keeps the FCB. The service ends
+ *          with the ACK of the waiting frame (here) or at the repeat limit (@ref frameCountBitAfterRepeatLimit). If
+ *          the ACK comes after the time-out, the repetition is acknowledged as well; this second ACK, like a late ACK
+ *          after the repeat limit, finds no waiting frame and must not alternate the FCB again, otherwise the other
+ *          side takes the next new frame for a repetition and drops it.
+ * \param frameCountBit      FCB of the last sent frame
+ * \param waitingFrameLength Length of the sent frame that waits for this ACK, 0 if no frame waits
+ * \return The FCB for the next new frame
+ * \note KNX Spec. 3.0 3/6/2 6.4.4.2 p.25 Control field from primary station, 6.4.5.3 p.27 Protection against message
+ *       loss or message duplication
+ */
+bool frameCountBitAfterAck(bool frameCountBit, FtFrameLength waitingFrameLength);
+
+/**
+ * \brief Frame count bit for the next new frame, after the service ended at the repeat limit without an ACK.
+ * \details The service ends after the maximum number of repetitions, the next frame is a new service and gets the
+ *          other FCB. A late ACK of the ended service does not alternate it again (@ref frameCountBitAfterAck).
+ * \param frameCountBit FCB of the frame whose service ended
+ * \return The FCB for the next new frame
+ * \note KNX Spec. 3.0 3/6/2 6.4.4.2 p.25 Control field from primary station, 6.4.5.2 p.26 Send/Confirm service
+ */
+bool frameCountBitAfterRepeatLimit(bool frameCountBit);
+
+/**
+ * \brief Bits of one character on the line: start bit, 8 data bits, even parity bit, stop bit.
+ * \note KNX Spec. 3.0 3/6/2 6.4.2 p.22 Physical Interface
+ */
+constexpr uint32_t FT12_CHARACTER_BITS = 11;
+
+/**
+ * \brief Time-out for the ACK of a sent frame, started when the frame was written to the serial port.
+ * \details The exchange time-out runs from the end of the frame. When serial.write() returns, up to the whole frame
+ *          still waits in the transmit buffer, a frame of 259 octets takes 149 ms at 19200 baud. So the time-out adds
+ *          the transmission time of the whole frame, rounded up, to the exchange time-out.
+ * \param frameLength       Length of the sent frame in octets
+ * \param baudRate          Baud rate of the serial port
+ * \param exchangeTimeoutMs Exchange time-out in milliseconds, counted from the end of the frame
+ * \return The time-out in milliseconds
+ * \note KNX Spec. 3.0 3/6/2 6.4.8 p.29 Parameter descriptions (EXCHANGE_TIMEOUT)
+ */
+uint32_t ackTimeoutMs(FtFrameLength frameLength, uint32_t baudRate, uint32_t exchangeTimeoutMs);
+#endif
+
 #endif /* FT12_PROTOCOL_H_ */
 /** @}*/

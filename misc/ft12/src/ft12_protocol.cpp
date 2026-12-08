@@ -154,6 +154,28 @@ FtError isValidVariableFrameHeader(const uint8_t* frame, const FtFrameLength fra
     return FtError::FT_NO_ERROR;
 }
 
+#if defined(FT12_CEMI)
+bool frameCountBitAfterAck(const bool frameCountBit, const FtFrameLength waitingFrameLength)
+{
+    if (waitingFrameLength == 0)
+    {
+        // ACK of a repetition whose service already ended with the ACK of an earlier transmission
+        return frameCountBit;
+    }
+    return !frameCountBit;
+}
 
+bool frameCountBitAfterRepeatLimit(const bool frameCountBit)
+{
+    return !frameCountBit;
+}
+
+uint32_t ackTimeoutMs(const FtFrameLength frameLength, const uint32_t baudRate, const uint32_t exchangeTimeoutMs)
+{
+    const uint32_t frameBits = frameLength * FT12_CHARACTER_BITS;
+    const uint32_t frameMs = (frameBits * 1000 + baudRate - 1) / baudRate;
+    return frameMs + exchangeTimeoutMs;
+}
+#endif
 
 /** @}*/

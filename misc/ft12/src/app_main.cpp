@@ -171,7 +171,12 @@ void sendFt12withAckWaiting(uint8_t* frame, const int32_t frameSize)
     memcpy(ftFrameOutBuffer, frame, ftFrameOutBufferLength);
     serial.write(frame, ftFrameOutBufferLength);
     lastSerialSendTime = millis();
+#if defined(FT12_CEMI)
+    // The exchange time-out runs from the end of the frame, KNX Spec. 3.0 3/6/2 6.4.8 p.29
+    ft12AckTimeout.start(ackTimeoutMs(ftFrameOutBufferLength, FT12_BAUD_RATE, ft12ExchangeTimeoutMs));
+#else
     ft12AckTimeout.start(ft12ExchangeTimeoutMs);
+#endif
     digitalWrite(LED_SERIAL_RX, LED_ON);
     dump(softUART.print("<-Tx ", ftFrameOutBufferLength);)
 }
@@ -186,12 +191,19 @@ void sendFt12RepeatedFrame()
 
     if (repeatCounter <= 0)
     {
+#if defined(FT12_CEMI)
+        sendFrameCountBit = frameCountBitAfterRepeatLimit(sendFrameCountBit);
+#endif
         resetTx();
         return;
     }
 
     serial.write(ftFrameOutBuffer, ftFrameOutBufferLength);
+#if defined(FT12_CEMI)
+    ft12AckTimeout.start(ackTimeoutMs(ftFrameOutBufferLength, FT12_BAUD_RATE, ft12ExchangeTimeoutMs));
+#else
     ft12AckTimeout.start(ft12ExchangeTimeoutMs);
+#endif
     repeatCounter--;
     digitalWrite(LED_SERIAL_RX, LED_ON);
     dump(softUART.println("ERROR Tx ", ftFrameOutBufferLength);)
@@ -682,8 +694,13 @@ void loop()
                             softUART.println("ERROR FT_NONE:ACK");
                         }
                     )
+#if defined(FT12_CEMI)
+                    sendFrameCountBit = frameCountBitAfterAck(sendFrameCountBit, ftFrameOutBufferLength);
+                    resetTx();
+#else
                     resetTx();
                     sendFrameCountBit = !sendFrameCountBit;
+#endif
                     digitalWrite(LED_SERIAL_RX, LED_OFF);
                     continue;
                 }
