@@ -17,8 +17,19 @@ constexpr uint8_t LongUserData248 = 248;
 constexpr uint8_t LongUserData252 = 252;
 constexpr uint8_t LongUserData253 = 253;
 constexpr uint8_t LongUserData255 = VARIABLE_FRAME_USER_DATA_LENGTH_MAX;
-constexpr uint8_t ShortUserData = 15;                //!< L_Data.req/con of a standard frame with APDU 4 (gw14 in 676)
+constexpr uint8_t ShortUserData = 15;                //!< The following frame gw14 in the HIL 676
+constexpr uint8_t ReadUserData = 14;                 //!< L_Data.req/con of the Memory_Read read63 in the HIL 676
 constexpr FtFrameLength NoFrameWaiting = 0;          //!< ftFrameOutBufferLength after resetTx(), app_main.cpp:77
+
+constexpr uint32_t BaudRate = 19200;                 //!< FT12_BAUD_RATE in config.h:23
+constexpr uint32_t CharacterBits = 1 + 8 + 1 + 1;    //!< Start, 8 data, even parity, stop, 3/6/2 6.4.2 p.22
+constexpr uint32_t ExchangeTimeoutMs = 54;           //!< ft12ExchangeTimeoutMs in app_main.cpp:34, 2 x 27 ms
+
+/** Time in milliseconds from the first to the end of the last octet of a frame, rounded up */
+uint32_t transmissionMs(const FtFrameLength frameLength)
+{
+    return (frameLength * CharacterBits * 1000 + BaudRate - 1) / BaudRate;
+}
 
 } // namespace
 
@@ -39,4 +50,14 @@ TEST_CASE("The ACK of a repeated frame does not alternate the frame count bit ag
     // for a repetition and drops it, so its L_Data.con is lost
     REQUIRE(frameCountBit != longFrameCountBit);
     REQUIRE(frameCountBitAfterAck(frameCountBit, shortFrame) == longFrameCountBit);
+}
+
+TEST_CASE("The ACK time-out runs from the end of the sent frame", "[ft12_protocol]")
+{
+    const uint8_t userData = GENERATE(ReadUserData, LongUserData253);
+    const FtFrameLength frame = VARIABLE_FRAME_HEADER_LENGTH + userData;
+
+    // The time-out starts when serial.write() returns, app_main.cpp sendFt12withAckWaiting(); the whole frame may still
+    // wait in the transmit buffer. The exchange time-out runs from the end of the frame, 3/6/2 6.4.8 p.29
+    REQUIRE(ackTimeoutMs(frame, BaudRate, ExchangeTimeoutMs) == transmissionMs(frame) + ExchangeTimeoutMs);
 }

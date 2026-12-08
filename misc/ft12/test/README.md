@@ -18,4 +18,4 @@ repository (`../../../software-arm-lib`, as for the application); set it for an 
 | File | Tests |
 | --- | --- |
 | `src/test_cemi_frame.cpp` | `[CemiFrame]` cEMI L_Data.ind from standard and extended frames (APDU 15, 16, 244), frame with APDU 245 discarded and counted, L_Data.req to standard and extended frames (format by length, FT/EFF), additional information skipped, L_Data.con, LTE and wrong length, M_Reset and PID_COMM_MODE |
-| `src/test_ft12_protocol.cpp` | `[ft12_protocol]` frame count bit after the ACK of a repeated frame (FT1.2 L 248, 252, 253, 255, followed by L 15) |
+| `src/test_ft12_protocol.cpp` | `[ft12_protocol]` frame count bit after the ACK of a repeated frame (FT1.2 L 248, 252, 253, 255, followed by L 15), ACK time-out from the end of the frame (L 14, 253) |
