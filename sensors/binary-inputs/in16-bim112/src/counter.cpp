@@ -16,6 +16,10 @@
 #define COUNT_ON_FALLING_EDGE        0x0001
 #define COUNT_ON_ANY_EDGE            0x0002
 
+// Value of the reset object while no telegram has written it. The object is neither read nor sent (read and transmit
+// flag disabled in the product database); a group write stores 0 or 1, so a write of either value resets the counter.
+constexpr uint8_t ResetObjectIdle = 0xff;
+
 Counter::Counter(unsigned int no, unsigned int longPress,
         unsigned int channelConfig, unsigned int busReturn, unsigned int value) :
         _Switch_(no, longPress)
@@ -27,6 +31,7 @@ Counter::Counter(unsigned int no, unsigned int longPress,
 
     resetComObjNo = 5 * no;
     counterComObjNo = 5 * no + 3;
+    bcu.comObjects->objectSetValue(resetComObjNo, ResetObjectIdle);
 }
 
 void Counter::inputChanged(int value)
@@ -63,10 +68,9 @@ void Counter::inputChanged(int value)
 
 void Counter::checkPeriodic(void)
 {
-    if (bcu.comObjects->objectRead(resetComObjNo))
+    if (bcu.comObjects->objectRead(resetComObjNo) != ResetObjectIdle)
     {
-        int val = 0;
-        bcu.comObjects->objectSetValue(resetComObjNo, val);
-        bcu.comObjects->objectWrite(counterComObjNo, val);
+        bcu.comObjects->objectSetValue(resetComObjNo, ResetObjectIdle);
+        bcu.comObjects->objectSetValue(counterComObjNo, 0);
     }
 }
