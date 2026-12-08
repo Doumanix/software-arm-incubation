@@ -682,8 +682,13 @@ void loop()
                             softUART.println("ERROR FT_NONE:ACK");
                         }
                     )
+#if defined(FT12_CEMI)
+                    sendFrameCountBit = frameCountBitAfterAck(sendFrameCountBit, ftFrameOutBufferLength);
+                    resetTx();
+#else
                     resetTx();
                     sendFrameCountBit = !sendFrameCountBit;
+#endif
                     digitalWrite(LED_SERIAL_RX, LED_OFF);
                     continue;
                 }

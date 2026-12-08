@@ -314,5 +314,17 @@ FtError isValidFixedFrameHeader(const uint8_t* frame, uint8_t frameLength);
 FtError isValidVariableFrameHeader(const uint8_t* frame, FtFrameLength frameLength);
 uint8_t calcCheckSum(const uint8_t* frame, const uint8_t& userDataLength);
 
+#if defined(FT12_CEMI)
+/**
+ * \brief Frame count bit for the next new frame, after a positive acknowledgement (ACK) was received.
+ * \param frameCountBit      FCB of the last sent frame
+ * \param waitingFrameLength Length of the sent frame that waits for this ACK, 0 if no frame waits
+ * \return The FCB for the next new frame
+ * \note KNX Spec. 3.0 3/6/2 6.4.4.2 p.25 Control field from primary station, 6.4.5.3 p.27 Protection against message
+ *       loss or message duplication
+ */
+bool frameCountBitAfterAck(bool frameCountBit, FtFrameLength waitingFrameLength);
+#endif
+
 #endif /* FT12_PROTOCOL_H_ */
 /** @}*/

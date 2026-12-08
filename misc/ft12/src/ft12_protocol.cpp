@@ -154,6 +154,11 @@ FtError isValidVariableFrameHeader(const uint8_t* frame, const FtFrameLength fra
     return FtError::FT_NO_ERROR;
 }
 
-
+#if defined(FT12_CEMI)
+bool frameCountBitAfterAck(const bool frameCountBit, [[maybe_unused]] const FtFrameLength waitingFrameLength)
+{
+    return !frameCountBit;
+}
+#endif
 
 /** @}*/
