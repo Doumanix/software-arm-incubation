@@ -35,12 +35,15 @@ public:
             unsigned int busReturn, unsigned int value);
     virtual void inputChanged(int value);
     virtual void checkPeriodic(void);
+    void setLock(unsigned int value) override;
+    void lockedInputChanged(int value) override;
 private:
     unsigned int action;
     unsigned int usage_rising;
     unsigned int usage_falling;
     unsigned int delay;
     unsigned int repeat;
+    unsigned int inputState; //!< state of the input at the last edge, sent by the cycle
 
     int valueComObjNo;
     int statusComObjNo;

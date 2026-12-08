@@ -44,6 +44,24 @@ void _Switch_::setLock(unsigned int value)
     timeout.stop();
 }
 
+void Switch::setLock(unsigned int value)
+{
+    if (action == SEND_STATE)
+    {   // the cycle keeps its timing during the lock, checkPeriodic() sends nothing while locked
+        Channel::setLock(value);
+    }
+    else
+    {   // a running delay ends
+        _Switch_::setLock(value);
+    }
+}
+
+void Switch::lockedInputChanged(int value)
+{
+    // the cycle after the lock sends the current state, the edge itself is not sent
+    inputState = value;
+}
+
 Switch::Switch(unsigned int no, unsigned int longPress,
         unsigned int channelConfig, unsigned int busReturn, unsigned int value) :
         _Switch_(no, longPress)
@@ -53,6 +71,7 @@ Switch::Switch(unsigned int no, unsigned int longPress,
     usage_rising = bcu.userEeprom->getUInt8(channelConfig + 8);
     delay = bcu.userEeprom->getUInt16(channelConfig + 0x1E) * 1000;
     repeat = bcu.userEeprom->getUInt8(channelConfig + 0x20) & 0x03;
+    inputState = value;
 
     if ((action & GROUP_SEND_ON) == GROUP_SEND_ON)
     {
@@ -77,6 +96,12 @@ Switch::Switch(unsigned int no, unsigned int longPress,
             break;
         case SEND_STATE:
         case SEND_VALUE_ANY_EDGE:
+            // only the own parameter of the bus return action (K+0x20 bits 0x08, 0x04) sends, neither the bits
+            // of the cycle nor the query of the values for toggling
+            if (!(bcu.userEeprom->getUInt8(channelConfig + 0x20) & 0x0C))
+            {
+                break;
+            }
             if (value)
                 bcu.comObjects->objectWrite(valueComObjNo, usage_rising);
             else
@@ -87,7 +112,7 @@ Switch::Switch(unsigned int no, unsigned int longPress,
         }
     }
     if (repeat)
-    {
+    {   // the cycle runs from the end of the start-up time, an edge does not restart it
         timeout.start(delay);
     }
 
@@ -97,6 +122,7 @@ void Switch::inputChanged(int value)
 {
     int objValue = -1;
 
+    inputState = value;
     if (value)
     {   // this change is a rising edge
         switch (action)
@@ -115,14 +141,19 @@ void Switch::inputChanged(int value)
             break;
         case SEND_STATE:
             objValue = usage_rising;
-            if (repeat && delay)
-                timeout.start(delay);
             break;
         case SEND_STATE_ON_DELAY:
             timeout.start(delay);
             break;
         case SEND_STATE_OFF_DELAY:
-            objValue = 1;
+            if (timeout.started())
+            {   // the edge ends the running switch-off delay, nothing is sent
+                timeout.stop();
+            }
+            else
+            {
+                objValue = 1;
+            }
             break;
         case SEND_VALUE_RISING_EDGE:
         case SEND_VALUE_ANY_EDGE:
@@ -142,11 +173,16 @@ void Switch::inputChanged(int value)
             break;
         case SEND_STATE:
             objValue = usage_falling;
-            if (repeat && delay)
-                timeout.start(delay);
             break;
         case SEND_STATE_ON_DELAY:
-            objValue = 0;
+            if (timeout.started())
+            {   // the edge ends the running switch-on delay, nothing is sent
+                timeout.stop();
+            }
+            else
+            {
+                objValue = 0;
+            }
             break;
         case SEND_STATE_OFF_DELAY:
             timeout.start(delay);
@@ -177,11 +213,19 @@ void Switch::checkPeriodic(void)
             objValue = 0;
             break;
         case SEND_STATE:
-            objValue = bcu.comObjects->objectRead(valueComObjNo);
+            // the cycle sends the value of the input state, not the value of the object
+            if (inputState)
+            {
+                objValue = usage_rising;
+            }
+            else
+            {
+                objValue = usage_falling;
+            }
             timeout.start(delay);
             break;
         }
-        if (objValue != -1)
+        if (objValue != -1 && !locked)
         {
             bcu.comObjects->objectWrite(valueComObjNo, objValue);
         }
