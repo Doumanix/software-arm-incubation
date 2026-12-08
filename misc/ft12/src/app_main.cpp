@@ -152,6 +152,9 @@ void sendFt12withAckWaiting(uint8_t* frame, const int32_t frameSize)
         return;
     }
 
+    // In the cEMI mode a new frame never meets a frame that waits for its ACK, sendVariableFrame() holds it back until
+    // the service ends and sets the FCB of the new service then. So the FCB is not alternated in the frame only.
+#if !defined(FT12_CEMI)
     // ReSharper disable once CppDFAArrayIndexOutOfBounds
     FtControlField cf  = controlFieldFromByte(frame[CONTROL_FIELD_POSITION]);
     if (cf.frameCountBitValid && ackPending())
@@ -177,6 +180,7 @@ void sendFt12withAckWaiting(uint8_t* frame, const int32_t frameSize)
         // ReSharper disable once CppDFAArrayIndexOutOfBounds
         frame[CONTROL_FIELD_POSITION] = controlFieldToByte(cf);
     }
+#endif
     resetTx();
 
     ftFrameOutBufferLength = frameSize;
