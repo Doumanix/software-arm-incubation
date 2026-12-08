@@ -35,6 +35,7 @@ public:
             unsigned int busReturn, unsigned int value);
     virtual void inputChanged(int value);
     virtual void checkPeriodic(void);
+    void setLock(unsigned int value) override;
 private:
     unsigned int action;
     unsigned int usage_rising;

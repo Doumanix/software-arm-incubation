@@ -44,6 +44,18 @@ void _Switch_::setLock(unsigned int value)
     timeout.stop();
 }
 
+void Switch::setLock(unsigned int value)
+{
+    if (action == SEND_STATE)
+    {   // the cycle keeps its timing during the lock, checkPeriodic() sends nothing while locked
+        Channel::setLock(value);
+    }
+    else
+    {   // a running delay ends
+        _Switch_::setLock(value);
+    }
+}
+
 Switch::Switch(unsigned int no, unsigned int longPress,
         unsigned int channelConfig, unsigned int busReturn, unsigned int value) :
         _Switch_(no, longPress)
@@ -193,7 +205,7 @@ void Switch::checkPeriodic(void)
             timeout.start(delay);
             break;
         }
-        if (objValue != -1)
+        if (objValue != -1 && !locked)
         {
             bcu.comObjects->objectWrite(valueComObjNo, objValue);
         }
