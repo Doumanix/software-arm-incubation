@@ -317,10 +317,11 @@ uint8_t calcCheckSum(const uint8_t* frame, const uint8_t& userDataLength);
 #if defined(FT12_CEMI)
 /**
  * \brief Frame count bit for the next new frame, after a positive acknowledgement (ACK) was received.
- * \details The FCB alternates once for each new SEND/CONFIRM service. A repetition keeps the FCB. If the ACK comes
- *          after the time-out, the repetition is acknowledged as well; this second ACK finds no waiting frame and
- *          must not alternate the FCB again, otherwise the other side takes the next new frame for a repetition and
- *          drops it.
+ * \details The FCB alternates once for each new SEND/CONFIRM service. A repetition keeps the FCB. The service ends
+ *          with the ACK of the waiting frame (here) or at the repeat limit (@ref frameCountBitAfterRepeatLimit). If
+ *          the ACK comes after the time-out, the repetition is acknowledged as well; this second ACK, like a late ACK
+ *          after the repeat limit, finds no waiting frame and must not alternate the FCB again, otherwise the other
+ *          side takes the next new frame for a repetition and drops it.
  * \param frameCountBit      FCB of the last sent frame
  * \param waitingFrameLength Length of the sent frame that waits for this ACK, 0 if no frame waits
  * \return The FCB for the next new frame
@@ -331,6 +332,8 @@ bool frameCountBitAfterAck(bool frameCountBit, FtFrameLength waitingFrameLength)
 
 /**
  * \brief Frame count bit for the next new frame, after the service ended at the repeat limit without an ACK.
+ * \details The service ends after the maximum number of repetitions, the next frame is a new service and gets the
+ *          other FCB. A late ACK of the ended service does not alternate it again (@ref frameCountBitAfterAck).
  * \param frameCountBit FCB of the frame whose service ended
  * \return The FCB for the next new frame
  * \note KNX Spec. 3.0 3/6/2 6.4.4.2 p.25 Control field from primary station, 6.4.5.2 p.26 Send/Confirm service
