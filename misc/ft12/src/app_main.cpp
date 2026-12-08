@@ -66,9 +66,15 @@ constexpr uint8_t CEMI_MESSAGE_CODE_INDEX = 5;
 
 bool ackPending()
 {
+#if defined(FT12_CEMI)
+    // The sent frame waits for its ACK until its service ends with the ACK or at the repeat limit. Asking the time-out
+    // here would stop it when it just expired (Timeout::expired()), and the frame would never be repeated.
+    return ftFrameOutBufferLength != 0;
+#else
     const auto stopped = ft12AckTimeout.stopped();
     const auto expired = ft12AckTimeout.expired();
     return !stopped && !expired;
+#endif
 }
 
 void resetTx()
