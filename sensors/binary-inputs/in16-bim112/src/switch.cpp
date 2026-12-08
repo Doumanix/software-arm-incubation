@@ -140,7 +140,14 @@ void Switch::inputChanged(int value)
             timeout.start(delay);
             break;
         case SEND_STATE_OFF_DELAY:
-            objValue = 1;
+            if (timeout.started())
+            {   // the edge ends the running switch-off delay, nothing is sent
+                timeout.stop();
+            }
+            else
+            {
+                objValue = 1;
+            }
             break;
         case SEND_VALUE_RISING_EDGE:
         case SEND_VALUE_ANY_EDGE:
@@ -162,7 +169,14 @@ void Switch::inputChanged(int value)
             objValue = usage_falling;
             break;
         case SEND_STATE_ON_DELAY:
-            objValue = 0;
+            if (timeout.started())
+            {   // the edge ends the running switch-on delay, nothing is sent
+                timeout.stop();
+            }
+            else
+            {
+                objValue = 0;
+            }
             break;
         case SEND_STATE_OFF_DELAY:
             timeout.start(delay);
