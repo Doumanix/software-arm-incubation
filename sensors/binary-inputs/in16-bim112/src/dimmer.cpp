@@ -102,7 +102,6 @@ void Dimmer::inputChanged(int value)
             if (oneButtonDimmer)
             { // in one button mode use the inverse direction com obj value
                 state = !bcu.comObjects->objectRead(stateComObjNo);
-                bcu.comObjects->objectSetValue(stateComObjNo, state);
             }
             else
             {
