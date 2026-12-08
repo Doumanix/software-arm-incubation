@@ -63,6 +63,15 @@ Dimmer::Dimmer(unsigned int no, unsigned int longPress,
     }
 }
 
+void Dimmer::setLock(unsigned int value)
+{
+    _Switch_::setLock(value);
+    if (value)
+    {   // a running dimming ends without a stop telegram, the next short press switches
+        doStopFlag = 0;
+    }
+}
+
 void Dimmer::inputChanged(int value)
 {
     if (value)
