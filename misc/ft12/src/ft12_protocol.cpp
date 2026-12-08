@@ -164,6 +164,13 @@ bool frameCountBitAfterAck(const bool frameCountBit, const FtFrameLength waiting
     }
     return !frameCountBit;
 }
+
+uint32_t ackTimeoutMs(const FtFrameLength frameLength, const uint32_t baudRate, const uint32_t exchangeTimeoutMs)
+{
+    const uint32_t frameBits = frameLength * FT12_CHARACTER_BITS;
+    const uint32_t frameMs = (frameBits * 1000 + baudRate - 1) / baudRate;
+    return frameMs + exchangeTimeoutMs;
+}
 #endif
 
 /** @}*/
