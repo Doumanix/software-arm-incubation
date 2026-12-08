@@ -47,11 +47,9 @@ void Scene::inputChanged(int value)
 
 void Scene::checkPeriodic(void)
 {
-    if (timeout.started() && timeout.expired())
+    // without the save function the timeout keeps running, the release recalls the scene
+    if (saveScene && timeout.started() && timeout.expired())
     {
-        if (saveScene)
-        {
-            bcu.comObjects->objectWrite(sceneComObjNo, numberScene | 0x80);
-        }
+        bcu.comObjects->objectWrite(sceneComObjNo, numberScene | 0x80);
     }
 }
