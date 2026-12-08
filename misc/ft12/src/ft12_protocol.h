@@ -330,6 +330,14 @@ uint8_t calcCheckSum(const uint8_t* frame, const uint8_t& userDataLength);
 bool frameCountBitAfterAck(bool frameCountBit, FtFrameLength waitingFrameLength);
 
 /**
+ * \brief Frame count bit for the next new frame, after the service ended at the repeat limit without an ACK.
+ * \param frameCountBit FCB of the frame whose service ended
+ * \return The FCB for the next new frame
+ * \note KNX Spec. 3.0 3/6/2 6.4.4.2 p.25 Control field from primary station, 6.4.5.2 p.26 Send/Confirm service
+ */
+bool frameCountBitAfterRepeatLimit(bool frameCountBit);
+
+/**
  * \brief Bits of one character on the line: start bit, 8 data bits, even parity bit, stop bit.
  * \note KNX Spec. 3.0 3/6/2 6.4.2 p.22 Physical Interface
  */

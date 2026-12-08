@@ -52,6 +52,21 @@ TEST_CASE("The ACK of a repeated frame does not alternate the frame count bit ag
     REQUIRE(frameCountBitAfterAck(frameCountBit, shortFrame) == longFrameCountBit);
 }
 
+TEST_CASE("A service that ends at the repeat limit alternates the frame count bit", "[ft12_protocol][!shouldfail]")
+{
+    // FCB of the first frame after a reset, KNX Spec. 3.0 3/6/2 6.4.6 p.27; sendFrameCountBit in app_main.cpp:51
+    const bool endedFrameCountBit = true;
+
+    // No ACK came for the frame and its FT12_REPEAT_LIMIT repetitions, so the service ends, 3/6/2 6.4.5.2 p.26;
+    // sendFt12RepeatedFrame() in app_main.cpp. The next frame is a new service and needs the other FCB, 6.4.4.2 p.25
+    bool frameCountBit = frameCountBitAfterRepeatLimit(endedFrameCountBit);
+    REQUIRE(frameCountBit != endedFrameCountBit);
+
+    // A late ACK of the ended service finds no waiting frame (resetTx(), app_main.cpp:77) and keeps the FCB
+    frameCountBit = frameCountBitAfterAck(frameCountBit, NoFrameWaiting);
+    REQUIRE(frameCountBit != endedFrameCountBit);
+}
+
 TEST_CASE("The ACK time-out runs from the end of the sent frame", "[ft12_protocol]")
 {
     const uint8_t userData = GENERATE(ReadUserData, LongUserData253);

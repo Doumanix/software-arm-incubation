@@ -191,6 +191,9 @@ void sendFt12RepeatedFrame()
 
     if (repeatCounter <= 0)
     {
+#if defined(FT12_CEMI)
+        sendFrameCountBit = frameCountBitAfterRepeatLimit(sendFrameCountBit);
+#endif
         resetTx();
         return;
     }
