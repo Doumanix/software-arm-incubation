@@ -50,7 +50,7 @@ void Counter::inputChanged(int value)
     }
     if (countok)
     {
-        if (!(counter % txDiffCounter))
+        if ((txDiffCounter != 0) && !(counter % txDiffCounter))
         {
             bcu.comObjects->objectWrite(counterComObjNo, counter);
         }
