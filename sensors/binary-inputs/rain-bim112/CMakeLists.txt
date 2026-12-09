@@ -39,6 +39,9 @@ list(TRANSFORM RAIN_BIM112_SRC PREPEND "${CMAKE_CURRENT_SOURCE_DIR}/")
 include(${SBLIB_PATH}/../lpc11xx/lpc11xx_firmware.cmake)
 # Serial logger (serPrintf()) of the sblib repository, as the MCUXpresso project "logger" (-llogger)
 sb_lpc11xx_add_logger()
+# Debug links the sblib built with -Og (SBLIB_ARM_DEBUG_OG, also for logger_arm), with -O0 the Debug image does not
+# fit into the flash
+include(${CMAKE_CURRENT_LIST_DIR}/../../../cmake/sblib_debug_og.cmake)
 
 # Definitions for all variants (as in the MCUXpresso build configurations)
 set(APP_COMMON_DEFINES
@@ -65,7 +68,7 @@ set(_args
         ${SBLPC_DIR}/inc
         ${SBLIB_PATH}/inc
     DEFINES ${APP_COMMON_DEFINES}
-    LIBRARIES CMSIS_CORE_LPC11xx_arm logger_arm sblib_arm
+    LIBRARIES CMSIS_CORE_LPC11xx_arm logger_arm ${SBLIB_ARM_DEBUG_OG}
 )
 sb_lpc11xx_add_app_variant("" ${_args})
 

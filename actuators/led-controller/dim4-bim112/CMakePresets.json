@@ -35,7 +35,7 @@
             "configurePreset": "arm",
             "configuration": "Debug",
             "displayName": "ARM Target Debug Build",
-            "description": "Build the standalone firmware of dim4-bim112 in Debug configuration (does not fit in flash, as in MCUXpresso)",
+            "description": "Build the standalone firmware of dim4-bim112 in Debug configuration (with sblib -O0 it does not fit in flash, so it links sblib_arm_og (-Og))",
             "hidden": false,
             "targets": [
                 "dim4-bim112_all"
@@ -56,7 +56,7 @@
     "workflowPresets": [
         {
             "name": "build-arm-all",
-            "description": "Build dim4-bim112 in Release configuration (the Debug image does not fit in flash, see README)",
+            "description": "Build dim4-bim112 in Release configuration (Debug stays the preset debug-arm, it links sblib_arm_og (-Og))",
             "displayName": "Build ARM (all configs)",
             "steps": [
                 {

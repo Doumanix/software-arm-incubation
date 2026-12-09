@@ -27,6 +27,8 @@ endif()
 
 add_subdirectory(${SBLIB_PATH} sblib_arm)
 add_subdirectory(${SBLPC_DIR} CMSIS_CORE_LPC11xx_arm)
+# Debug links the sblib built with -Og (SBLIB_ARM_DEBUG_OG), with -O0 the Debug images do not fit into the flash
+include(${CMAKE_CURRENT_LIST_DIR}/../../../cmake/sblib_debug_og.cmake)
 
 # Build options
 option(IN16_BUILD_FLASHSTART "Additionally build the Flashstart variants for use with the Selfbus bootloader" ON)
@@ -98,7 +100,7 @@ foreach(variant ${IN16_VARIANTS})
             ${SBLIB_PATH}/inc
             ${CMAKE_CURRENT_SOURCE_DIR}/inc
         DEFINES ${IN16_COMMON_DEFINES} ${_parts}
-        LIBRARIES CMSIS_CORE_LPC11xx_arm sblib_arm
+        LIBRARIES CMSIS_CORE_LPC11xx_arm ${SBLIB_ARM_DEBUG_OG}
     )
     sb_lpc11xx_add_app_variant(${_name} ${_args})
     if(IN16_BUILD_FLASHSTART AND _flashstart STREQUAL "FS")

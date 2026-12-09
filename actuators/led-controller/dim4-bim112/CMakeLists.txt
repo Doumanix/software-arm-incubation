@@ -27,6 +27,8 @@ endif()
 
 add_subdirectory(${SBLIB_PATH} sblib_arm)
 add_subdirectory(${SBLPC_DIR} CMSIS_CORE_LPC11xx_arm)
+# Debug links the sblib built with -Og (SBLIB_ARM_DEBUG_OG), with -O0 the Debug image does not fit into the flash
+include(${CMAKE_CURRENT_LIST_DIR}/../../../cmake/sblib_debug_og.cmake)
 
 # The last flash sector (4 KB) holds the sblib UserEeprom, as configured in the MCUXpresso project (MFlash64 = 0xF000)
 set(DIM4_FLASH_END "0xF000" CACHE STRING "End of the flash area usable for code (start of the UserEeprom sector)")
@@ -39,8 +41,8 @@ include(${SBLIB_PATH}/../lpc11xx/lpc11xx_firmware.cmake)
 
 # Firmware as the Debug and Release configurations of the MCUXpresso project (no further variants),
 # target dim4-bim112 and dim4-bim112_all, artifacts dim4-bim112_v<version>.axf (+ .map, .hex, .bin).
-# As in MCUXpresso, the Debug image does not fit in flash: the workflow build-arm-all builds Release only,
-# Debug stays a target (preset debug-arm)
+# With sblib -O0 the Debug image does not fit in flash, so it links sblib_arm_og (-Og): the workflow build-arm-all
+# builds Release only, Debug stays a target (preset debug-arm)
 # TS_ARM and LED4 (build variable num_inputs) as in the MCUXpresso build configurations
 sb_lpc11xx_add_app_variant(""
     FLASH_END ${DIM4_FLASH_END}
@@ -60,5 +62,5 @@ sb_lpc11xx_add_app_variant(""
         LED4
         $<$<CONFIG:Debug>:DEBUG>
         $<$<NOT:$<CONFIG:Debug>>:NDEBUG>
-    LIBRARIES CMSIS_CORE_LPC11xx_arm sblib_arm
+    LIBRARIES CMSIS_CORE_LPC11xx_arm ${SBLIB_ARM_DEBUG_OG}
 )

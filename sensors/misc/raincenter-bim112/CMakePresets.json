@@ -35,7 +35,7 @@
             "configurePreset": "arm",
             "configuration": "Debug",
             "displayName": "ARM Target Debug Build",
-            "description": "Build all standalone raincenter-bim112 variants in Debug configuration (do not fit in flash, as in MCUXpresso)",
+            "description": "Build all standalone raincenter-bim112 variants in Debug configuration (with sblib -O0 they do not fit in flash, so they link sblib_arm_og (-Og))",
             "hidden": false,
             "targets": [
                 "raincenter-bim112_all"
@@ -68,7 +68,7 @@
     "workflowPresets": [
         {
             "name": "build-arm-all",
-            "description": "Build all raincenter-bim112 variants in Release configuration and the Selfbus bootloader variants in Debug configuration (the standalone Debug images do not fit in flash, see README)",
+            "description": "Build all raincenter-bim112 variants in Release configuration and the Selfbus bootloader variants in Debug configuration (the standalone Debug images stay the preset debug-arm, they link sblib_arm_og (-Og))",
             "displayName": "Build ARM (all configs)",
             "steps": [
                 {
