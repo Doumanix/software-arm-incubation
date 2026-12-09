@@ -75,8 +75,9 @@ set(RAINCENTER_FLASHSTART_4TE CONFIGURATIONS Debug RELEASE_LIBRARIES CMSIS_CORE_
 # lpc11xx/lpc11xx_firmware.cmake): standalone from 0x0, Debug and Release (target raincenter-bim112_all), and with
 # RAINCENTER_BUILD_FLASHSTART for the Selfbus bootloader from RAINCENTER_FLASHSTART_ADDRESS, Release in
 # raincenter-bim112_flashstart and Debug in raincenter-bim112_flashstart_debug.
-# As in MCUXpresso, the standalone Debug images do not fit in flash: the workflow build-arm-all builds Release and the
-# Flashstart variants in Debug (preset debug-flashstart-arm), the standalone Debug targets stay (preset debug-arm)
+# With sblib -O0 the standalone Debug images do not fit in flash, so they link sblib_arm_og (-Og): the workflow
+# build-arm-all builds Release and the Flashstart variants in Debug (preset debug-flashstart-arm), the standalone
+# Debug targets stay (preset debug-arm)
 foreach(variant ${RAINCENTER_VARIANTS})
     string(REPLACE "|" ";" _parts "${variant}")
     string(REPLACE "," ";" _parts "${_parts}")
