@@ -43,6 +43,11 @@ void objectUpdated(int objno)
 		{ // change of the lock object
 		    channelConfig[channel]->setLock(bcu.comObjects->objectRead(objno));
 		}
+        if ((channelObjno == 4) && !(channel & 0x01) && (channel + 1 < channels) &&
+                (channelConfig[channel + 1] != nullptr) && channelConfig[channel + 1]->isGrouped())
+        {   // the lock object of a grouped pair locks both channels
+            channelConfig[channel + 1]->setLock(bcu.comObjects->objectRead(objno));
+        }
         if ((channelObjno == 0) && (channelConfig[channel] != nullptr))
         { // write to the reset object of a counter
             channelConfig[channel]->resetObjectUpdated(bcu.comObjects->objectRead(objno));

@@ -34,6 +34,7 @@ Dimmer::Dimmer(unsigned int no, unsigned int longPress,
         onOffComObjNo = (number & 0xfffe) * 5;
         dimValComObjNo = (number & 0xfffe) * 5 + 1;
         stateComObjNo = -1;
+        grouped = true;
         if (number & 0x01)
         { // patch this value due to wrong knxprod file
             stepsDownWidthDimmer = 9;
@@ -59,6 +60,15 @@ Dimmer::Dimmer(unsigned int no, unsigned int longPress,
     if (busReturn && oneButtonDimmer)
     {
         bcu.comObjects->requestObjectRead(stateComObjNo);
+    }
+}
+
+void Dimmer::setLock(unsigned int value)
+{
+    _Switch_::setLock(value);
+    if (value)
+    {   // a running dimming ends without a stop telegram, the next short press switches
+        doStopFlag = 0;
     }
 }
 
@@ -92,7 +102,6 @@ void Dimmer::inputChanged(int value)
             if (oneButtonDimmer)
             { // in one button mode use the inverse direction com obj value
                 state = !bcu.comObjects->objectRead(stateComObjNo);
-                bcu.comObjects->objectSetValue(stateComObjNo, state);
             }
             else
             {
