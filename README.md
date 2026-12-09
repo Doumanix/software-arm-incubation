@@ -41,6 +41,10 @@ This repository contains Selfbus software projects for the ARM microcontrollers 
 2. Environment variable `SB_PATH_TO_SBLIB_REPO`; it must be an absolute path, otherwise the configure stops.
 3. The submodule `software-arm-lib`, with a CMake warning.
 
+Build folders from before keep the former default `../../../software-arm-lib` in the cache. It still counts as
+CMake variable, so the environment variable is not used; the configure warns about the submodule. Configure with
+`--fresh` to drop it.
+
 The configure log shows `sblib repository: <path> (cache|environment|submodule)`. For LPC1115 builds without a given
 toolchain file the toolchain file comes from the same library, `<lib>/cmake/toolchains/arm-none-eabi.cmake`; a toolchain
 file given with `-DCMAKE_TOOLCHAIN_FILE`, `--toolchain`, a preset or an IDE is kept. RP2350 builds take the toolchain

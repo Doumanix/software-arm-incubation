@@ -48,6 +48,11 @@ if(_sb_sblib_source STREQUAL "submodule")
     message(WARNING "Using the sblib of the submodule ${SBLIB_REPO}. Set the CMake variable SB_PATH_TO_SBLIB_REPO "
                     "(-DSB_PATH_TO_SBLIB_REPO=<path>) or the environment variable SB_PATH_TO_SBLIB_REPO to the "
                     "sblib repository to use.")
+elseif(_sb_sblib_source STREQUAL "cache" AND SBLIB_REPO STREQUAL "${_sb_apps_repo}/software-arm-lib")
+    # Older build directories keep the former default ../../../software-arm-lib in the cache
+    message(WARNING "Using the sblib of the submodule ${SBLIB_REPO}, as set in the cache variable "
+                    "SB_PATH_TO_SBLIB_REPO. The environment variable SB_PATH_TO_SBLIB_REPO is not used while the cache "
+                    "variable is set; configure with --fresh to take it.")
 endif()
 message(STATUS "sblib repository: ${SBLIB_REPO} (${_sb_sblib_source})")
 
