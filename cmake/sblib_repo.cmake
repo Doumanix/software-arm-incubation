@@ -13,8 +13,8 @@
 # Sets SBLIB_REPO (absolute path), SBLIB_PATH and SBLPC_DIR. Before the first project() of an LPC1115 build
 # (SBLIB_MCU not set or LPC1115) without a toolchain file it sets CMAKE_TOOLCHAIN_FILE to
 # <sblib repository>/cmake/toolchains/arm-none-eabi.cmake, so library and toolchain always belong together. A toolchain
-# file given on the command line, in a preset or by an IDE is not changed. RP2350 builds take the toolchain from
-# cmake/rp2350/pico_sdk_setup.cmake of the library.
+# file given on the command line, in a preset or by an IDE is not changed (a warning if it is not from that repository).
+# RP2350 builds take the toolchain from cmake/rp2350/pico_sdk_setup.cmake of the library.
 
 include_guard(GLOBAL)
 
@@ -80,6 +80,18 @@ if(NOT DEFINED PROJECT_NAME AND (NOT SBLIB_MCU OR SBLIB_MCU STREQUAL "LPC1115"))
     set(_sb_sblib_toolchain "${SBLIB_REPO}/cmake/toolchains/arm-none-eabi.cmake")
     if(DEFINED CMAKE_TOOLCHAIN_FILE AND NOT "${CMAKE_TOOLCHAIN_FILE}" STREQUAL "${_SB_SBLIB_TOOLCHAIN_AUTO}")
         message(STATUS "Toolchain file given: ${CMAKE_TOOLCHAIN_FILE}")
+        file(TO_CMAKE_PATH "${CMAKE_TOOLCHAIN_FILE}" _sb_given_toolchain)
+        get_filename_component(_sb_given_toolchain "${_sb_given_toolchain}" ABSOLUTE BASE_DIR "${CMAKE_BINARY_DIR}")
+        set(_sb_sblib_prefix "${SBLIB_REPO}/")
+        if(CMAKE_HOST_WIN32)
+            string(TOLOWER "${_sb_given_toolchain}" _sb_given_toolchain)
+            string(TOLOWER "${_sb_sblib_prefix}" _sb_sblib_prefix)
+        endif()
+        string(FIND "${_sb_given_toolchain}" "${_sb_sblib_prefix}" _sb_prefix_pos)
+        if(NOT _sb_prefix_pos EQUAL 0)
+            message(WARNING "Toolchain file not from the selected sblib repository: ${CMAKE_TOOLCHAIN_FILE} "
+                            "(sblib repository ${SBLIB_REPO}).")
+        endif()
     elseif(DEFINED CMAKE_TOOLCHAIN_FILE AND NOT "${CMAKE_TOOLCHAIN_FILE}" STREQUAL "${_sb_sblib_toolchain}")
         message(WARNING "This build directory keeps the toolchain file ${CMAKE_TOOLCHAIN_FILE} of another sblib "
                         "repository. Configure with --fresh to take ${_sb_sblib_toolchain}.")
@@ -90,7 +102,8 @@ if(NOT DEFINED PROJECT_NAME AND (NOT SBLIB_MCU OR SBLIB_MCU STREQUAL "LPC1115"))
                                 "-DCMAKE_TOOLCHAIN_FILE=<path>.")
         endif()
         set(CMAKE_TOOLCHAIN_FILE "${_sb_sblib_toolchain}")
-        set(_SB_SBLIB_TOOLCHAIN_AUTO "${_sb_sblib_toolchain}" CACHE INTERNAL "CMAKE_TOOLCHAIN_FILE set by sblib_repo.cmake")
+        set(_SB_SBLIB_TOOLCHAIN_AUTO "${_sb_sblib_toolchain}" CACHE INTERNAL
+            "CMAKE_TOOLCHAIN_FILE set by sblib_repo.cmake")
         message(STATUS "Toolchain file from the sblib repository: ${CMAKE_TOOLCHAIN_FILE}")
     endif()
 endif()

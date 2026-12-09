@@ -47,5 +47,5 @@ CMake variable, so the environment variable is not used; the configure warns abo
 
 The configure log shows `sblib repository: <path> (cache|environment|submodule)`. For LPC1115 builds without a given
 toolchain file the toolchain file comes from the same library, `<lib>/cmake/toolchains/arm-none-eabi.cmake`; a toolchain
-file given with `-DCMAKE_TOOLCHAIN_FILE`, `--toolchain`, a preset or an IDE is kept. RP2350 builds take the toolchain
-from `cmake/rp2350/pico_sdk_setup.cmake` of the library.
+file given with `-DCMAKE_TOOLCHAIN_FILE`, `--toolchain`, a preset or an IDE is kept, with a warning if it is not
+from the selected library. RP2350 builds take the toolchain from `cmake/rp2350/pico_sdk_setup.cmake` of the library.
