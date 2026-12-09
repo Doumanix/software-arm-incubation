@@ -19,20 +19,13 @@
             "generator": "Ninja Multi-Config"
         },
         {
-            "name": "default-toolchain-arm-none-eabi",
-            "description": "Sets the generic Toolchain arm-none-eabi (from ARM_TOOLCHAIN_PATH, MCUXPRESSO_TOOLCHAIN_PATH or PATH)",
-            "hidden": true,
-            "toolchainFile": "${sourceDir}/../../../software-arm-lib/cmake/toolchains/arm-none-eabi.cmake"
-        },
-        {
             "name": "arm",
             "displayName": "ARM Target",
-            "description": "Sets the generic Toolchain arm-none-eabi (from ARM_TOOLCHAIN_PATH, MCUXPRESSO_TOOLCHAIN_PATH or PATH), build directory and Ninja Multi Config generator",
+            "description": "Generic Toolchain arm-none-eabi of the sblib (cmake/sblib_repo.cmake; compiler from ARM_TOOLCHAIN_PATH, MCUXPRESSO_TOOLCHAIN_PATH or PATH), build directory and Ninja Multi Config generator",
             "hidden": false,
             "inherits": [
                 "default-build-directory",
-                "default-generator-ninja-multi-config",
-                "default-toolchain-arm-none-eabi"
+                "default-generator-ninja-multi-config"
             ]
         },
         {
