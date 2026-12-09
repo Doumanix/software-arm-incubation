@@ -380,6 +380,27 @@ constexpr uint32_t FT12_CHARACTER_BITS = 11;
  * \note KNX Spec. 3.0 3/6/2 6.4.8 p.29 Parameter descriptions (EXCHANGE_TIMEOUT)
  */
 uint32_t ackTimeoutMs(FtFrameLength frameLength, uint32_t baudRate, uint32_t exchangeTimeoutMs);
+
+/**
+ * \brief Size of the transmit buffer of the serial port in octets, passed to serial.begin() in setup().
+ */
+constexpr uint16_t FT12_TRANSMIT_BUFFER_SIZE = 128;
+
+/**
+ * \brief Octets a RingBuffer of @ref FT12_TRANSMIT_BUFFER_SIZE holds: one less than its size, because a full buffer
+ *        would look empty (sblib ring_buffer.cpp:37 RingBuffer::available()).
+ */
+constexpr uint16_t FT12_TRANSMIT_BUFFER_CAPACITY = FT12_TRANSMIT_BUFFER_SIZE - 1;
+
+/**
+ * \brief Length of the next part of a frame that is written to the serial port with one serial.write().
+ * \details serial.write(data, count) starts the transmitter of an idle serial port only after all count octets are
+ *          in the transmit buffer (sblib serial.cpp:348). If they do not fit, it waits for space that only the
+ *          transmit interrupt makes, and no byte goes out until another UART interrupt (a received byte) comes.
+ * \param remainingLength Octets of the frame that are not yet written
+ * \return Octets to write now, 1 to remainingLength
+ */
+FtFrameLength transmitChunkLength(FtFrameLength remainingLength);
 #endif
 
 #endif /* FT12_PROTOCOL_H_ */

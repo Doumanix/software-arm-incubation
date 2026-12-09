@@ -133,3 +133,25 @@ TEST_CASE("The ACK time-out runs from the end of the sent frame", "[ft12_protoco
     REQUIRE(ackTimeoutMs(readFrame, BaudRate, ExchangeTimeoutMs) == ReadAckTimeoutMs);
     REQUIRE(ackTimeoutMs(longFrame, BaudRate, ExchangeTimeoutMs) == LongAckTimeoutMs);
 }
+
+TEST_CASE("A long frame is written to the serial port in parts that fit into the transmit buffer",
+          "[ft12_protocol][!shouldfail]")
+{
+    // L_Data.con L 14 and L 255 of the HIL 719 (12.684 s); 127 and 128 octets are the limits of the transmit buffer
+    const FtFrameLength frameLength = GENERATE(FtFrameLength(VARIABLE_FRAME_HEADER_LENGTH + ReadUserData),
+                                               FtFrameLength(FT12_TRANSMIT_BUFFER_CAPACITY),
+                                               FtFrameLength(FT12_TRANSMIT_BUFFER_CAPACITY + 1),
+                                               FtFrameLength(VARIABLE_FRAME_HEADER_LENGTH + LongUserData255));
+
+    // A part that does not fit into the empty transmit buffer never starts the idle transmitter (sblib
+    // serial.cpp:348); in the HIL 719 the L_Data.con waited for the next received byte
+    FtFrameLength writtenLength = 0;
+    while (writtenLength < frameLength)
+    {
+        const FtFrameLength chunkLength = transmitChunkLength(frameLength - writtenLength);
+        REQUIRE(chunkLength > 0);
+        REQUIRE(chunkLength <= FT12_TRANSMIT_BUFFER_CAPACITY);
+        writtenLength += chunkLength;
+    }
+    REQUIRE(writtenLength == frameLength);
+}

@@ -186,6 +186,11 @@ uint32_t ackTimeoutMs(const FtFrameLength frameLength, const uint32_t baudRate, 
     const uint32_t frameMs = (frameBits * 1000 + baudRate - 1) / baudRate;
     return frameMs + exchangeTimeoutMs;
 }
+
+FtFrameLength transmitChunkLength(const FtFrameLength remainingLength)
+{
+    return remainingLength;
+}
 #endif
 
 /** @}*/
