@@ -189,6 +189,10 @@ uint32_t ackTimeoutMs(const FtFrameLength frameLength, const uint32_t baudRate, 
 
 FtFrameLength transmitChunkLength(const FtFrameLength remainingLength)
 {
+    if (remainingLength > FT12_TRANSMIT_BUFFER_CAPACITY)
+    {
+        return FT12_TRANSMIT_BUFFER_CAPACITY;
+    }
     return remainingLength;
 }
 #endif

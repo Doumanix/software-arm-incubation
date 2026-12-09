@@ -398,7 +398,8 @@ constexpr uint16_t FT12_TRANSMIT_BUFFER_CAPACITY = FT12_TRANSMIT_BUFFER_SIZE - 1
  *          in the transmit buffer (sblib serial.cpp:348). If they do not fit, it waits for space that only the
  *          transmit interrupt makes, and no byte goes out until another UART interrupt (a received byte) comes.
  * \param remainingLength Octets of the frame that are not yet written
- * \return Octets to write now, 1 to remainingLength
+ * \return Octets to write now, 1 to remainingLength and at most @ref FT12_TRANSMIT_BUFFER_CAPACITY, so that each part
+ *         fits into the empty transmit buffer and the first part starts the transmitter
  */
 FtFrameLength transmitChunkLength(FtFrameLength remainingLength);
 #endif

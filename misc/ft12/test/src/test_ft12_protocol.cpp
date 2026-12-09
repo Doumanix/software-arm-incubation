@@ -135,7 +135,7 @@ TEST_CASE("The ACK time-out runs from the end of the sent frame", "[ft12_protoco
 }
 
 TEST_CASE("A long frame is written to the serial port in parts that fit into the transmit buffer",
-          "[ft12_protocol][!shouldfail]")
+          "[ft12_protocol]")
 {
     // L_Data.con L 14 and L 255 of the HIL 719 (12.684 s); 127 and 128 octets are the limits of the transmit buffer
     const FtFrameLength frameLength = GENERATE(FtFrameLength(VARIABLE_FRAME_HEADER_LENGTH + ReadUserData),
