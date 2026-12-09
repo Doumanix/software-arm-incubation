@@ -181,7 +181,8 @@ void initApplication(void)
             }
         }
 
-        busReturn = bcu.userEeprom->getUInt8(configBase + 32) || bcu.userEeprom->getUInt8(addressStartupDelay - 1) & 0x02; // param sendValue || readToggleObject
+        // of K+0x20 only the bus return bits 0x0C count, not the bits 0x03 of the cycle or the repetition
+        busReturn = (bcu.userEeprom->getUInt8(configBase + 32) & 0x0C) || bcu.userEeprom->getUInt8(addressStartupDelay - 1) & 0x02; // param sendValue || readToggleObject
         switch (channelType)
         {
         case 0: // channel is configured as switch

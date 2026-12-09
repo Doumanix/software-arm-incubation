@@ -85,10 +85,6 @@ void Jalo::checkPeriodic(void)
         }
         if (shortLongInverse)
         {
-            if (oneButtonShutter)
-            {
-                direction ^= 1;
-            }
             bcu.comObjects->objectWrite(stopComObjNo, direction);
         }
         else
