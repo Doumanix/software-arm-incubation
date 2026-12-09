@@ -157,7 +157,7 @@ TEST_CASE("A repetition of the processed L_Data.req gets its ACK while the L_Dat
     REQUIRE_FALSE(newFrame);
     REQUIRE_FALSE(receivedFrameAccepted(heldConUserData, newFrame));
 
-    // Same FCB with another checksum is another frame; after a reset no frame was processed (app_main.cpp resetRx())
+    // Same FCB with another checksum is another frame; after a reset no frame was processed (app_main.cpp reset())
     REQUIRE_FALSE(repeatedFrame(reqFrameCountBit, newCheckSum, reqFrameCountBit, ReqCheckSum));
     REQUIRE_FALSE(repeatedFrame(reqFrameCountBit, ReqCheckSum, reqFrameCountBit, InvalidCheckSum));
     REQUIRE(receivedFrameAccepted(NoFrameHeld, NewFrame));
@@ -166,7 +166,7 @@ TEST_CASE("A repetition of the processed L_Data.req gets its ACK while the L_Dat
 }
 
 TEST_CASE("A repetition of a processed frame is recognised after the end of its reception",
-          "[ft12_protocol][!shouldfail]")
+          "[ft12_protocol]")
 {
     // L_Data.req L 255 of the HIL 719 (12.684 s), control field 53 (FCB 0), KNX Spec. 3.0 3/6/2 6.4.4.2 p.25
     const bool reqFrameCountBit = false;

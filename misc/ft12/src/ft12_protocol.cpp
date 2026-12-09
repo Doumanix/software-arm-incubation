@@ -203,8 +203,7 @@ void Ft12ReceiveState::processed(const bool frameCountBit, const uint8_t checkSu
 
 void Ft12ReceiveState::frameEnded()
 {
-    // Behaviour of app_main.cpp resetRx() up to 0767a1cf
-    processedCheckSum = InvalidCheckSum;
+    // The processed frame is kept, so that its repetition is recognised; only reset() forgets it
 }
 
 void Ft12ReceiveState::reset()

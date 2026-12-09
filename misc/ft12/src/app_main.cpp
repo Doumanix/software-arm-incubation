@@ -49,9 +49,13 @@ uint32_t lastSerialRecvTime = 0;
 uint32_t lastSerialSendTime = 0;
 
 bool sendFrameCountBit = true;
+#if defined(FT12_CEMI)
+Ft12ReceiveState ft12ReceiveState; //!< FCB and checksum of the last processed frame, forgotten only in reset()
+#else
 bool rcvFrameCountBit = true;
 
 int16_t lastCheckSum = InvalidCheckSum;
+#endif
 Timeout ft12AckTimeout;     //!< waiting for ft12 ACK timeout
 Timeout knxRxTimeout;       //!< KNX-Rx LED blinking timeout
 
@@ -116,7 +120,11 @@ void resetRx()
     ftFrameInLen = 0;
     ftFrameType = FT_NONE;
     lastSerialRecvTime = 0;
+#if defined(FT12_CEMI)
+    ft12ReceiveState.frameEnded();
+#else
     lastCheckSum = InvalidCheckSum;
+#endif
 }
 
 /**
@@ -126,7 +134,11 @@ void reset()
 {
     serial.clearBuffers();
     sendFrameCountBit = true;
+#if defined(FT12_CEMI)
+    ft12ReceiveState.reset();
+#else
     rcvFrameCountBit = true;
+#endif
     resetTx();
     resetRx();
 #if defined(FT12_CEMI)
@@ -596,6 +608,14 @@ bool processVariableFrame(const uint8_t* emiFrame, const FtFrameLength emiFrameL
         return false;
     }
 
+#if defined(FT12_CEMI)
+    if (ft12ReceiveState.repeated(cf.frameCountBit, checkSum))
+    {
+        // Repetition of the last processed frame, 3/6/2 6.4.5.3: it got its ACK again and is not processed twice
+        return true;
+    }
+    ft12ReceiveState.processed(cf.frameCountBit, checkSum);
+#else
     // Compare cf.frameCountBit and checksum with last received once
     if (cf.frameCountBit == rcvFrameCountBit)
     {
@@ -608,6 +628,7 @@ bool processVariableFrame(const uint8_t* emiFrame, const FtFrameLength emiFrameL
     }
     rcvFrameCountBit = cf.frameCountBit;
     lastCheckSum = checkSum;
+#endif
 
 #if defined(FT12_CEMI)
     const uint8_t userDataLength = emiFrame[1];
@@ -876,8 +897,8 @@ void loop()
                 {
                     // A repetition gets its ACK again and is dropped in processVariableFrame()
                     const FtControlField receivedCf = controlFieldFromByte(ftFrameIn[4]);
-                    const bool repetition = repeatedFrame(receivedCf.frameCountBit, ftFrameIn[ftFrameInLen - 2],
-                                                          rcvFrameCountBit, lastCheckSum);
+                    const bool repetition = ft12ReceiveState.repeated(receivedCf.frameCountBit,
+                                                                      ftFrameIn[ftFrameInLen - 2]);
                     if (!receivedFrameAccepted(ftFrameHeldUserDataLength, repetition))
                     {
                         // No room for a further response; without the ACK the other side repeats the frame
