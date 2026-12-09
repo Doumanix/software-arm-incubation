@@ -19,7 +19,13 @@ constexpr uint8_t LongUserData253 = 253;
 constexpr uint8_t LongUserData255 = VARIABLE_FRAME_USER_DATA_LENGTH_MAX;
 constexpr uint8_t ShortUserData = 15;                //!< The following frame gw14 in the HIL 676
 constexpr uint8_t ReadUserData = 14;                 //!< L_Data.req/con of the Memory_Read read63 in the HIL 676
+constexpr uint8_t IndUserData = 77;                  //!< L_Data.ind sent before the L_Data.con in the HIL 708, 13.078 s
 constexpr FtFrameLength NoFrameWaiting = 0;          //!< ftFrameOutBufferLength after resetTx(), app_main.cpp:77
+constexpr uint8_t NoFrameHeld = 0;                   //!< No frame waits for the end of the running service
+constexpr bool NewFrame = false;                     //!< The received frame is not a repetition
+constexpr bool Repetition = true;                    //!< The received frame repeats the last processed frame
+constexpr uint8_t ReqCheckSum = 0x3d;                //!< Any checksum of a L_Data.req, its repetition repeats it
+constexpr uint8_t FrameCountBitMask = 1 << 5;        //!< FCB in the control field, 3/6/2 6.4.4.2 p.25
 
 constexpr uint32_t BaudRate = 19200;                 //!< FT12_BAUD_RATE in config.h:23
 constexpr uint32_t ExchangeTimeoutMs = 54;           //!< ft12ExchangeTimeoutMs in app_main.cpp:34, 2 x 27 ms
@@ -65,6 +71,62 @@ TEST_CASE("A service that ends at the repeat limit alternates the frame count bi
     REQUIRE(frameCountBit != endedFrameCountBit);
 }
 
+TEST_CASE("A L_Data.con waits for the ACK of the sent L_Data.ind", "[ft12_protocol]")
+{
+    const uint8_t conUserData = GENERATE(ReadUserData, LongUserData255);
+    const FtFrameLength indFrame = VARIABLE_FRAME_HEADER_LENGTH + IndUserData;
+    const FtFrameLength conFrame = VARIABLE_FRAME_HEADER_LENGTH + conUserData;
+    // FCB of the L_Data.ind in the HIL 708, control field F3, KNX Spec. 3.0 3/6/2 6.4.4.2 p.25
+    const bool indFrameCountBit = true;
+
+    // The L_Data.req comes while the L_Data.ind waits for its ACK; both directions run at the same time, so its ACK
+    // goes at once, 3/6/2 6.4.5.1 p.26. Its L_Data.con must wait until the service of the L_Data.ind ends, 6.4.5.2 p.26
+    REQUIRE(receivedFrameAccepted(NoFrameHeld, NewFrame));
+    REQUIRE(newFrameWaits(indFrame));
+
+    // While the L_Data.con waits, a further frame finds no room for its response and gets no ACK, 6.4.5.2 p.27
+    REQUIRE_FALSE(receivedFrameAccepted(conUserData, NewFrame));
+
+    // The ACK of the L_Data.ind ends its service (resetTx(), app_main.cpp:77), the L_Data.con is a new service with
+    // the other FCB, 6.4.5.3 p.27
+    bool frameCountBit = frameCountBitAfterAck(indFrameCountBit, indFrame);
+    REQUIRE_FALSE(newFrameWaits(NoFrameWaiting));
+    const bool conFrameCountBit = frameCountBit;
+    REQUIRE(conFrameCountBit != indFrameCountBit);
+
+    // After the ACK of the L_Data.con the next new frame has the other FCB again: F3, D3, F3. A late second ACK finds
+    // no waiting frame and keeps it
+    frameCountBit = frameCountBitAfterAck(frameCountBit, conFrame);
+    REQUIRE(frameCountBit == indFrameCountBit);
+    frameCountBit = frameCountBitAfterAck(frameCountBit, NoFrameWaiting);
+    REQUIRE(frameCountBit == indFrameCountBit);
+}
+
+TEST_CASE("A L_Data.con waits until the L_Data.ind reaches the repeat limit", "[ft12_protocol]")
+{
+    const uint8_t conUserData = GENERATE(ReadUserData, LongUserData255);
+    const FtFrameLength indFrame = VARIABLE_FRAME_HEADER_LENGTH + IndUserData;
+    const FtFrameLength conFrame = VARIABLE_FRAME_HEADER_LENGTH + conUserData;
+    // FCB of the L_Data.ind in the HIL 708, control field F3, KNX Spec. 3.0 3/6/2 6.4.4.2 p.25
+    const bool indFrameCountBit = true;
+
+    // No ACK comes for the L_Data.ind. Its repetitions keep the waiting frame (sendFt12RepeatedFrame(), app_main.cpp),
+    // so the L_Data.con waits until the service ends after FT12_REPEAT_LIMIT repetitions, 3/6/2 6.4.5.2 p.27
+    REQUIRE(receivedFrameAccepted(NoFrameHeld, NewFrame));
+    REQUIRE(newFrameWaits(indFrame));
+
+    // The L_Data.con is a new service with the other FCB, 6.4.4.2 p.25
+    bool frameCountBit = frameCountBitAfterRepeatLimit(indFrameCountBit);
+    REQUIRE_FALSE(newFrameWaits(NoFrameWaiting));
+    REQUIRE(frameCountBit != indFrameCountBit);
+
+    // After the ACK of the L_Data.con the next new frame has the FCB of the L_Data.ind again; a late ACK keeps it
+    frameCountBit = frameCountBitAfterAck(frameCountBit, conFrame);
+    REQUIRE(frameCountBit == indFrameCountBit);
+    frameCountBit = frameCountBitAfterAck(frameCountBit, NoFrameWaiting);
+    REQUIRE(frameCountBit == indFrameCountBit);
+}
+
 TEST_CASE("The ACK time-out runs from the end of the sent frame", "[ft12_protocol]")
 {
     const FtFrameLength readFrame = VARIABLE_FRAME_HEADER_LENGTH + ReadUserData;
@@ -74,4 +136,85 @@ TEST_CASE("The ACK time-out runs from the end of the sent frame", "[ft12_protoco
     // wait in the transmit buffer. The exchange time-out runs from the end of the frame, 3/6/2 6.4.8 p.29
     REQUIRE(ackTimeoutMs(readFrame, BaudRate, ExchangeTimeoutMs) == ReadAckTimeoutMs);
     REQUIRE(ackTimeoutMs(longFrame, BaudRate, ExchangeTimeoutMs) == LongAckTimeoutMs);
+}
+
+TEST_CASE("A repetition of the processed L_Data.req gets its ACK while the L_Data.con is held", "[ft12_protocol]")
+{
+    // FCB of the L_Data.req L 255 in the HIL 719 (12.684 s), control field 53, KNX Spec. 3.0 3/6/2 6.4.4.2 p.25
+    const bool reqFrameCountBit = false;
+    const uint8_t heldConUserData = LongUserData255;
+
+    // The other side repeats the frame with the same FCB and so the same checksum, 3/6/2 6.4.5.3 p.27. It gets its ACK
+    // again, although the L_Data.con of the L_Data.req waits; processVariableFrame() drops it (app_main.cpp)
+    const bool repetition = repeatedFrame(reqFrameCountBit, ReqCheckSum, reqFrameCountBit, ReqCheckSum);
+    REQUIRE(repetition);
+    REQUIRE(receivedFrameAccepted(heldConUserData, repetition));
+
+    // A new frame has the other FCB (control field 73, HIL 719 14.686 s) and the checksum changes with it; it finds no
+    // room for its response and gets no ACK, 6.4.5.2 p.27
+    const uint8_t newCheckSum = ReqCheckSum + FrameCountBitMask;
+    const bool newFrame = repeatedFrame(!reqFrameCountBit, newCheckSum, reqFrameCountBit, ReqCheckSum);
+    REQUIRE_FALSE(newFrame);
+    REQUIRE_FALSE(receivedFrameAccepted(heldConUserData, newFrame));
+
+    // Same FCB with another checksum is another frame; after a reset no frame was processed (app_main.cpp reset())
+    REQUIRE_FALSE(repeatedFrame(reqFrameCountBit, newCheckSum, reqFrameCountBit, ReqCheckSum));
+    REQUIRE_FALSE(repeatedFrame(reqFrameCountBit, ReqCheckSum, reqFrameCountBit, InvalidCheckSum));
+    REQUIRE(receivedFrameAccepted(NoFrameHeld, NewFrame));
+    REQUIRE_FALSE(receivedFrameAccepted(heldConUserData, NewFrame));
+    REQUIRE(receivedFrameAccepted(heldConUserData, Repetition));
+}
+
+TEST_CASE("A repetition of a processed frame is recognised after the end of its reception",
+          "[ft12_protocol]")
+{
+    // L_Data.req L 255 of the HIL 719 (12.684 s), control field 53 (FCB 0), KNX Spec. 3.0 3/6/2 6.4.4.2 p.25
+    const bool reqFrameCountBit = false;
+    const uint8_t heldConUserData = LongUserData255;
+    const uint8_t otherCheckSum = ReqCheckSum + FrameCountBitMask;
+
+    // app_main.cpp: processVariableFrame() processes the frame, then resetRx() ends its reception
+    Ft12ReceiveState state;
+    state.processed(reqFrameCountBit, ReqCheckSum);
+    state.frameEnded();
+
+    // The repetition (same FCB and checksum, 3/6/2 6.4.5.3 p.27) gets its ACK with and without a held frame and is
+    // dropped by processVariableFrame(), so the L_Data.req does not go to the bus twice
+    const bool repetition = state.repeated(reqFrameCountBit, ReqCheckSum);
+    REQUIRE(repetition);
+    REQUIRE(receivedFrameAccepted(NoFrameHeld, repetition));
+    REQUIRE(receivedFrameAccepted(heldConUserData, repetition));
+    state.frameEnded();
+    REQUIRE(state.repeated(reqFrameCountBit, ReqCheckSum));
+
+    // Same FCB with another checksum is a new frame, it is processed; with a held frame it gets no ACK, 6.4.5.2 p.27
+    const bool newFrame = state.repeated(reqFrameCountBit, otherCheckSum);
+    REQUIRE_FALSE(newFrame);
+    REQUIRE_FALSE(receivedFrameAccepted(heldConUserData, newFrame));
+
+    // The reset of the remote link forgets the processed frame, 6.4.6 (app_main.cpp reset())
+    state.reset();
+    REQUIRE_FALSE(state.repeated(reqFrameCountBit, ReqCheckSum));
+}
+
+TEST_CASE("A long frame is written to the serial port in parts that fit into the transmit buffer",
+          "[ft12_protocol]")
+{
+    // L_Data.con L 14 and L 255 of the HIL 719 (12.684 s); 127 and 128 octets are the limits of the transmit buffer
+    const FtFrameLength frameLength = GENERATE(FtFrameLength(VARIABLE_FRAME_HEADER_LENGTH + ReadUserData),
+                                               FtFrameLength(FT12_TRANSMIT_BUFFER_CAPACITY),
+                                               FtFrameLength(FT12_TRANSMIT_BUFFER_CAPACITY + 1),
+                                               FtFrameLength(VARIABLE_FRAME_HEADER_LENGTH + LongUserData255));
+
+    // A part that does not fit into the empty transmit buffer never starts the idle transmitter (sblib
+    // serial.cpp:348); in the HIL 719 the L_Data.con waited for the next received byte
+    FtFrameLength writtenLength = 0;
+    while (writtenLength < frameLength)
+    {
+        const FtFrameLength chunkLength = transmitChunkLength(frameLength - writtenLength);
+        REQUIRE(chunkLength > 0);
+        REQUIRE(chunkLength <= FT12_TRANSMIT_BUFFER_CAPACITY);
+        writtenLength += chunkLength;
+    }
+    REQUIRE(writtenLength == frameLength);
 }

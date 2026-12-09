@@ -49,9 +49,13 @@ uint32_t lastSerialRecvTime = 0;
 uint32_t lastSerialSendTime = 0;
 
 bool sendFrameCountBit = true;
+#if defined(FT12_CEMI)
+Ft12ReceiveState ft12ReceiveState; //!< FCB and checksum of the last processed frame, forgotten only in reset()
+#else
 bool rcvFrameCountBit = true;
 
 int16_t lastCheckSum = InvalidCheckSum;
+#endif
 Timeout ft12AckTimeout;     //!< waiting for ft12 ACK timeout
 Timeout knxRxTimeout;       //!< KNX-Rx LED blinking timeout
 
@@ -62,13 +66,45 @@ CemiFrame cemiFrame; //!< Converts between cEMI and KNX telegrams, counts discar
 
 /** Index of the message code in a FT1.2 variable frame: start, length, length, start, control field, 3/6/2 6.4.3.3.1 */
 constexpr uint8_t CEMI_MESSAGE_CODE_INDEX = 5;
+
+/** User data length of the frame in ftFrameOut that waits for the end of the running service, 0 if none */
+uint8_t ftFrameHeldUserDataLength = 0;
+
+/** Size of the transmit buffer of the serial port, see @ref FT12_TRANSMIT_BUFFER_SIZE */
+constexpr auto ft12TransmitBufferSize = RingBuffer::Size::bytes_128;
+static_assert(static_cast<uint16_t>(ft12TransmitBufferSize) == FT12_TRANSMIT_BUFFER_SIZE);
+
+/**
+ * \brief Write a frame to the serial port in parts that fit into the transmit buffer.
+ * \details A long frame in one serial.write() would not start an idle transmitter (@ref transmitChunkLength); it
+ *          waited until the next received byte, so the L_Data.con of a long L_Data.req and the repetitions after the
+ *          ACK time-out did not go out (HIL 719).
+ * @param frame       The frame to send
+ * @param frameLength Length of the frame in octets
+ */
+void writeFrame(const uint8_t* frame, const FtFrameLength frameLength)
+{
+    FtFrameLength writtenLength = 0;
+    while (writtenLength < frameLength)
+    {
+        const FtFrameLength chunkLength = transmitChunkLength(frameLength - writtenLength);
+        serial.write(&frame[writtenLength], chunkLength);
+        writtenLength += chunkLength;
+    }
+}
 #endif
 
 bool ackPending()
 {
+#if defined(FT12_CEMI)
+    // The sent frame waits for its ACK until its service ends with the ACK or at the repeat limit. Asking the time-out
+    // here would stop it when it just expired (Timeout::expired()), and the frame would never be repeated.
+    return ftFrameOutBufferLength != 0;
+#else
     const auto stopped = ft12AckTimeout.stopped();
     const auto expired = ft12AckTimeout.expired();
     return !stopped && !expired;
+#endif
 }
 
 void resetTx()
@@ -84,7 +120,11 @@ void resetRx()
     ftFrameInLen = 0;
     ftFrameType = FT_NONE;
     lastSerialRecvTime = 0;
+#if defined(FT12_CEMI)
+    ft12ReceiveState.frameEnded();
+#else
     lastCheckSum = InvalidCheckSum;
+#endif
 }
 
 /**
@@ -94,9 +134,16 @@ void reset()
 {
     serial.clearBuffers();
     sendFrameCountBit = true;
+#if defined(FT12_CEMI)
+    ft12ReceiveState.reset();
+#else
     rcvFrameCountBit = true;
+#endif
     resetTx();
     resetRx();
+#if defined(FT12_CEMI)
+    ftFrameHeldUserDataLength = 0;
+#endif
 }
 
 uint8_t * getFtFrameOut()
@@ -140,6 +187,9 @@ void sendFt12withAckWaiting(uint8_t* frame, const int32_t frameSize)
         return;
     }
 
+    // In the cEMI mode a new frame never meets a frame that waits for its ACK, sendVariableFrame() holds it back until
+    // the service ends and sets the FCB of the new service then. So the FCB is not alternated in the frame only.
+#if !defined(FT12_CEMI)
     // ReSharper disable once CppDFAArrayIndexOutOfBounds
     FtControlField cf  = controlFieldFromByte(frame[CONTROL_FIELD_POSITION]);
     if (cf.frameCountBitValid && ackPending())
@@ -165,11 +215,16 @@ void sendFt12withAckWaiting(uint8_t* frame, const int32_t frameSize)
         // ReSharper disable once CppDFAArrayIndexOutOfBounds
         frame[CONTROL_FIELD_POSITION] = controlFieldToByte(cf);
     }
+#endif
     resetTx();
 
     ftFrameOutBufferLength = frameSize;
     memcpy(ftFrameOutBuffer, frame, ftFrameOutBufferLength);
+#if defined(FT12_CEMI)
+    writeFrame(frame, ftFrameOutBufferLength);
+#else
     serial.write(frame, ftFrameOutBufferLength);
+#endif
     lastSerialSendTime = millis();
 #if defined(FT12_CEMI)
     // The exchange time-out runs from the end of the frame, KNX Spec. 3.0 3/6/2 6.4.8 p.29
@@ -198,10 +253,11 @@ void sendFt12RepeatedFrame()
         return;
     }
 
-    serial.write(ftFrameOutBuffer, ftFrameOutBufferLength);
 #if defined(FT12_CEMI)
+    writeFrame(ftFrameOutBuffer, ftFrameOutBufferLength);
     ft12AckTimeout.start(ackTimeoutMs(ftFrameOutBufferLength, FT12_BAUD_RATE, ft12ExchangeTimeoutMs));
 #else
+    serial.write(ftFrameOutBuffer, ftFrameOutBufferLength);
     ft12AckTimeout.start(ft12ExchangeTimeoutMs);
 #endif
     repeatCounter--;
@@ -266,7 +322,13 @@ BcuBase* setup()
     bcuFt12.setOwnAddress(FT_OWN_KNX_ADDRESS);
     serial.setTxPin(PIN_FT_SERIAL_TX);
     pinMode(PIN_FT_SERIAL_RX, SERIAL_RXD | PULL_UP | HYSTERESIS);
+#if defined(FT12_CEMI)
+    // writeFrame() splits a frame into parts that fit into this transmit buffer
+    serial.begin(FT12_BAUD_RATE, SERIAL_8E1, RxTriggerLevel::CHAR_1, RingBuffer::Size::bytes_128,
+                 ft12TransmitBufferSize);
+#else
     serial.begin(FT12_BAUD_RATE, SERIAL_8E1, RxTriggerLevel::CHAR_1); /// ACKs are just one byte, and we need to be fast
+#endif
     reset();
     return &bcuFt12;
 }
@@ -359,6 +421,16 @@ void sendVariableFrame(uint8_t* frame, const FtFunctionCode& funcCode, const Emi
     dirtyCheckAndReplaceInvalidDefaultSenderAddress(frame, funcCode, emi, userDataLength);
 #endif
 
+#if defined(FT12_CEMI)
+    if (newFrameWaits(ftFrameOutBufferLength))
+    {
+        // The frame (always ftFrameOut) waits there for the end of the running service and gets its control field
+        // with the FCB of the new service then, sendHeldFrame()
+        ftFrameHeldUserDataLength = userDataLength;
+        return;
+    }
+#endif
+
     const FtControlField cf { true, true, sendFrameCountBit, true, funcCode };
     frame[0] = FT_VARIABLE_START;
     frame[1] = userDataLength;
@@ -371,6 +443,24 @@ void sendVariableFrame(uint8_t* frame, const FtFunctionCode& funcCode, const Emi
     frame[5 + userDataLength] = FT_END;
     sendFt12withAckWaiting(frame, userDataLength + VARIABLE_FRAME_HEADER_LENGTH);
 }
+
+#if defined(FT12_CEMI)
+/**
+ * \brief Send the frame held back in ftFrameOut, when the service of the previous frame has ended.
+ * \note KNX Spec. 3.0 3/6/2 6.4.5.2 p.26 Send/Confirm service, 6.4.5.3 p.27 the FCB alternates for the new service
+ */
+void sendHeldFrame()
+{
+    if ((ftFrameHeldUserDataLength == 0) || newFrameWaits(ftFrameOutBufferLength))
+    {
+        return;
+    }
+    const uint8_t userDataLength = ftFrameHeldUserDataLength;
+    ftFrameHeldUserDataLength = 0;
+    const auto emi = static_cast<EmiCode>(ftFrameOut[CEMI_MESSAGE_CODE_INDEX]);
+    sendVariableFrame(ftFrameOut, FC_SEND_UDAT, emi, userDataLength);
+}
+#endif
 
 /**
  * Process a fixed length FT frame
@@ -518,6 +608,14 @@ bool processVariableFrame(const uint8_t* emiFrame, const FtFrameLength emiFrameL
         return false;
     }
 
+#if defined(FT12_CEMI)
+    if (ft12ReceiveState.repeated(cf.frameCountBit, checkSum))
+    {
+        // Repetition of the last processed frame, 3/6/2 6.4.5.3: it got its ACK again and is not processed twice
+        return true;
+    }
+    ft12ReceiveState.processed(cf.frameCountBit, checkSum);
+#else
     // Compare cf.frameCountBit and checksum with last received once
     if (cf.frameCountBit == rcvFrameCountBit)
     {
@@ -530,6 +628,7 @@ bool processVariableFrame(const uint8_t* emiFrame, const FtFrameLength emiFrameL
     }
     rcvFrameCountBit = cf.frameCountBit;
     lastCheckSum = checkSum;
+#endif
 
 #if defined(FT12_CEMI)
     const uint8_t userDataLength = emiFrame[1];
@@ -697,6 +796,7 @@ void loop()
 #if defined(FT12_CEMI)
                     sendFrameCountBit = frameCountBitAfterAck(sendFrameCountBit, ftFrameOutBufferLength);
                     resetTx();
+                    sendHeldFrame();
 #else
                     resetTx();
                     sendFrameCountBit = !sendFrameCountBit;
@@ -793,6 +893,20 @@ void loop()
                     break;
 
                 case FtError::FT_NO_ERROR:
+#if defined(FT12_CEMI)
+                {
+                    // A repetition gets its ACK again and is dropped in processVariableFrame()
+                    const FtControlField receivedCf = controlFieldFromByte(ftFrameIn[4]);
+                    const bool repetition = ft12ReceiveState.repeated(receivedCf.frameCountBit,
+                                                                      ftFrameIn[ftFrameInLen - 2]);
+                    if (!receivedFrameAccepted(ftFrameHeldUserDataLength, repetition))
+                    {
+                        // No room for a further response; without the ACK the other side repeats the frame
+                        resetRx();
+                        break;
+                    }
+                }
+#endif
                     sendFt12Ack();
                     dump(
                         if (ackPending())
@@ -819,6 +933,10 @@ void loop()
     if (ft12AckTimeout.expired())
     {
         sendFt12RepeatedFrame();
+#if defined(FT12_CEMI)
+        // The service may have ended at the repeat limit
+        sendHeldFrame();
+#endif
     }
 
     if (bcuFt12.bus->telegramReceived() && !ackPending())

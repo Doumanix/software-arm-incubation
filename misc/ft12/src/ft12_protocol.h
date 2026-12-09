@@ -341,6 +341,83 @@ bool frameCountBitAfterAck(bool frameCountBit, FtFrameLength waitingFrameLength)
 bool frameCountBitAfterRepeatLimit(bool frameCountBit);
 
 /**
+ * \brief Whether a new frame with a valid FCB has to wait before it is sent.
+ * \details At most one sent frame waits for its ACK. A new frame waits until the service of the sent frame ends with
+ *          its ACK or at the repeat limit; then it is sent as a new service with the FCB of
+ *          @ref frameCountBitAfterAck or @ref frameCountBitAfterRepeatLimit.
+ * \param waitingFrameLength Length of the sent frame that waits for its ACK, 0 if no frame waits
+ * \return true if the new frame has to wait
+ * \note KNX Spec. 3.0 3/6/2 6.4.5.1 p.26 General requirements, 6.4.5.2 p.26 Send/Confirm service
+ */
+bool newFrameWaits(FtFrameLength waitingFrameLength);
+
+/**
+ * \brief Whether a received frame is a repetition of the last processed frame: same FCB and same checksum.
+ * \param frameCountBit     FCB of the received frame
+ * \param checkSum          Checksum of the received frame
+ * \param lastFrameCountBit FCB of the last processed frame
+ * \param lastCheckSum      Checksum of the last processed frame, @ref InvalidCheckSum after a reset
+ * \return true if the received frame is a repetition
+ * \note KNX Spec. 3.0 3/6/2 6.4.5.3 p.27 Protection against message loss or message duplication
+ */
+bool repeatedFrame(bool frameCountBit, uint8_t checkSum, bool lastFrameCountBit, int16_t lastCheckSum);
+
+/**
+ * \brief Whether a received frame is acknowledged now.
+ * \details The ACK of a received frame does not wait for the ACK of a sent frame, both directions run at the same
+ *          time. Only if a frame already waits for the end of the running service (@ref newFrameWaits), there is no
+ *          room for the response to a further new frame; that frame gets no ACK, and the other side repeats it. A
+ *          repetition of the last processed frame needs no room: it gets its ACK again and is not processed, so the
+ *          other side does not give up while the response waits.
+ * \param heldUserDataLength User data length of the frame that waits for the end of the running service, 0 if none
+ * \param repetition         true if the received frame is a repetition (@ref repeatedFrame)
+ * \return true if the received frame is acknowledged
+ * \note KNX Spec. 3.0 3/6/2 6.4.5.1 p.26 General requirements, 6.4.5.2 p.27 Send/Confirm service (unable to accept),
+ *       6.4.5.3 p.27 Protection against message loss or message duplication
+ */
+bool receivedFrameAccepted(uint8_t heldUserDataLength, bool repetition);
+
+/**
+ * @brief Receive state of the secondary station: FCB and checksum of the last processed frame.
+ * @details A repetition of the last processed frame (@ref repeatedFrame) gets its ACK again and is not processed a
+ *          second time. Only a reset of the remote link forgets the processed frame.
+ * @note KNX Spec. 3.0 3/6/2 6.4.5.3 p.27 Protection against message loss or message duplication, 6.4.6 Reset of
+ *       remote link
+ */
+class Ft12ReceiveState
+{
+public:
+    /**
+     * @brief Whether a received frame repeats the last processed frame: same FCB and same checksum.
+     * @param frameCountBit FCB of the received frame
+     * @param checkSum      Checksum of the received frame
+     * @return true if the received frame is a repetition
+     */
+    bool repeated(bool frameCountBit, uint8_t checkSum) const;
+
+    /**
+     * @brief Remember a received frame that is processed now.
+     * @param frameCountBit FCB of the processed frame
+     * @param checkSum      Checksum of the processed frame
+     */
+    void processed(bool frameCountBit, uint8_t checkSum);
+
+    /**
+     * @brief The reception of one frame ended (app_main.cpp resetRx()), after it was processed or dropped.
+     */
+    void frameEnded();
+
+    /**
+     * @brief Reset of the remote link: forget the processed frame, the next FCB is 1.
+     */
+    void reset();
+
+private:
+    bool processedFrameCountBit = true;          //!< FCB of the last processed frame
+    int16_t processedCheckSum = InvalidCheckSum; //!< Checksum of the last processed frame, InvalidCheckSum if none
+};
+
+/**
  * \brief Bits of one character on the line: start bit, 8 data bits, even parity bit, stop bit.
  * \note KNX Spec. 3.0 3/6/2 6.4.2 p.22 Physical Interface
  */
@@ -358,6 +435,28 @@ constexpr uint32_t FT12_CHARACTER_BITS = 11;
  * \note KNX Spec. 3.0 3/6/2 6.4.8 p.29 Parameter descriptions (EXCHANGE_TIMEOUT)
  */
 uint32_t ackTimeoutMs(FtFrameLength frameLength, uint32_t baudRate, uint32_t exchangeTimeoutMs);
+
+/**
+ * \brief Size of the transmit buffer of the serial port in octets, passed to serial.begin() in setup().
+ */
+constexpr uint16_t FT12_TRANSMIT_BUFFER_SIZE = 128;
+
+/**
+ * \brief Octets a RingBuffer of @ref FT12_TRANSMIT_BUFFER_SIZE holds: one less than its size, because a full buffer
+ *        would look empty (sblib ring_buffer.cpp:37 RingBuffer::available()).
+ */
+constexpr uint16_t FT12_TRANSMIT_BUFFER_CAPACITY = FT12_TRANSMIT_BUFFER_SIZE - 1;
+
+/**
+ * \brief Length of the next part of a frame that is written to the serial port with one serial.write().
+ * \details serial.write(data, count) starts the transmitter of an idle serial port only after all count octets are
+ *          in the transmit buffer (sblib serial.cpp:348). If they do not fit, it waits for space that only the
+ *          transmit interrupt makes, and no byte goes out until another UART interrupt (a received byte) comes.
+ * \param remainingLength Octets of the frame that are not yet written
+ * \return Octets to write now, 1 to remainingLength and at most @ref FT12_TRANSMIT_BUFFER_CAPACITY, so that each part
+ *         fits into the empty transmit buffer and the first part starts the transmitter
+ */
+FtFrameLength transmitChunkLength(FtFrameLength remainingLength);
 #endif
 
 #endif /* FT12_PROTOCOL_H_ */

@@ -170,11 +170,62 @@ bool frameCountBitAfterRepeatLimit(const bool frameCountBit)
     return !frameCountBit;
 }
 
+bool newFrameWaits(const FtFrameLength waitingFrameLength)
+{
+    return waitingFrameLength != 0;
+}
+
+bool repeatedFrame(const bool frameCountBit, const uint8_t checkSum, const bool lastFrameCountBit,
+                   const int16_t lastCheckSum)
+{
+    if ((frameCountBit != lastFrameCountBit) || (lastCheckSum == InvalidCheckSum))
+    {
+        return false;
+    }
+    return checkSum == lastCheckSum;
+}
+
+bool receivedFrameAccepted(const uint8_t heldUserDataLength, const bool repetition)
+{
+    return (heldUserDataLength == 0) || repetition;
+}
+
+bool Ft12ReceiveState::repeated(const bool frameCountBit, const uint8_t checkSum) const
+{
+    return repeatedFrame(frameCountBit, checkSum, processedFrameCountBit, processedCheckSum);
+}
+
+void Ft12ReceiveState::processed(const bool frameCountBit, const uint8_t checkSum)
+{
+    processedFrameCountBit = frameCountBit;
+    processedCheckSum = checkSum;
+}
+
+void Ft12ReceiveState::frameEnded()
+{
+    // The processed frame is kept, so that its repetition is recognised; only reset() forgets it
+}
+
+void Ft12ReceiveState::reset()
+{
+    processedFrameCountBit = true;
+    processedCheckSum = InvalidCheckSum;
+}
+
 uint32_t ackTimeoutMs(const FtFrameLength frameLength, const uint32_t baudRate, const uint32_t exchangeTimeoutMs)
 {
     const uint32_t frameBits = frameLength * FT12_CHARACTER_BITS;
     const uint32_t frameMs = (frameBits * 1000 + baudRate - 1) / baudRate;
     return frameMs + exchangeTimeoutMs;
+}
+
+FtFrameLength transmitChunkLength(const FtFrameLength remainingLength)
+{
+    if (remainingLength > FT12_TRANSMIT_BUFFER_CAPACITY)
+    {
+        return FT12_TRANSMIT_BUFFER_CAPACITY;
+    }
+    return remainingLength;
 }
 #endif
 
