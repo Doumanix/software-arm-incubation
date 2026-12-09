@@ -32,3 +32,17 @@ This repository contains Selfbus software projects for the ARM microcontrollers 
   `cmake --build --preset release-arm`  
   A `CMakeUserPresets.json` with a preset that inherits `arm` and sets `toolchainFile` and `SB_PATH_TO_SBLIB_REPO`
   does the same.
+
+### Path to the sblib repository
+
+`cmake/sblib_repo.cmake` selects the sblib repository for the apps and their host tests, in this order:
+
+1. CMake variable `SB_PATH_TO_SBLIB_REPO` (`-DSB_PATH_TO_SBLIB_REPO=<path>`, preset, IDE); a relative path is relative
+   to the folder of the app (or test project).
+2. Environment variable `SB_PATH_TO_SBLIB_REPO`; it must be an absolute path, otherwise the configure stops.
+3. The submodule `software-arm-lib`, with a CMake warning.
+
+The configure log shows `sblib repository: <path> (cache|environment|submodule)`. For LPC1115 builds without a given
+toolchain file the toolchain file comes from the same library, `<lib>/cmake/toolchains/arm-none-eabi.cmake`; a toolchain
+file given with `-DCMAKE_TOOLCHAIN_FILE`, `--toolchain`, a preset or an IDE is kept. RP2350 builds take the toolchain
+from `cmake/rp2350/pico_sdk_setup.cmake` of the library.
