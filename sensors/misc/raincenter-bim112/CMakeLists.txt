@@ -27,6 +27,9 @@ endif()
 
 add_subdirectory(${SBLIB_PATH} sblib_arm)
 add_subdirectory(${SBLPC_DIR} CMSIS_CORE_LPC11xx_arm)
+# The standalone Debug images link the sblib built with -Og (SBLIB_ARM_DEBUG_OG), with -O0 they do not fit into the
+# flash. The Flashstart variants keep their rule (RELEASE_LIBRARIES sblib_arm).
+include(${CMAKE_CURRENT_LIST_DIR}/../../../cmake/sblib_debug_og.cmake)
 
 # Build options
 option(RAINCENTER_BUILD_FLASHSTART "Additionally build the Flashstart variants for use with the Selfbus bootloader" ON)
@@ -90,11 +93,12 @@ foreach(variant ${RAINCENTER_VARIANTS})
             ${CMAKE_CURRENT_SOURCE_DIR}/inc
             ${SBLIB_PATH}/inc
             ${SBLPC_DIR}/inc
-        LIBRARIES CMSIS_CORE_LPC11xx_arm sblib_arm
     )
-    sb_lpc11xx_add_app_variant(${_name} ${_args} DEFINES ${_defines})
+    sb_lpc11xx_add_app_variant(${_name} ${_args} DEFINES ${_defines}
+        LIBRARIES CMSIS_CORE_LPC11xx_arm ${SBLIB_ARM_DEBUG_OG})
     if(RAINCENTER_BUILD_FLASHSTART AND _flashstart STREQUAL "FS")
-        sb_lpc11xx_add_app_variant(${_name} ${_args} FLASH_START ${RAINCENTER_FLASHSTART_ADDRESS}
+        sb_lpc11xx_add_app_variant(${_name} ${_args} LIBRARIES CMSIS_CORE_LPC11xx_arm sblib_arm
+            FLASH_START ${RAINCENTER_FLASHSTART_ADDRESS}
             ${RAINCENTER_FLASHSTART_${_name}} DEFINES ${_defines} ${RAINCENTER_FLASHSTART_DEFINES_${_name}})
     endif()
 endforeach()
