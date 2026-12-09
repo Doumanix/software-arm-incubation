@@ -378,6 +378,46 @@ bool repeatedFrame(bool frameCountBit, uint8_t checkSum, bool lastFrameCountBit,
 bool receivedFrameAccepted(uint8_t heldUserDataLength, bool repetition);
 
 /**
+ * @brief Receive state of the secondary station: FCB and checksum of the last processed frame.
+ * @details A repetition of the last processed frame (@ref repeatedFrame) gets its ACK again and is not processed a
+ *          second time. Only a reset of the remote link forgets the processed frame.
+ * @note KNX Spec. 3.0 3/6/2 6.4.5.3 p.27 Protection against message loss or message duplication, 6.4.6 Reset of
+ *       remote link
+ */
+class Ft12ReceiveState
+{
+public:
+    /**
+     * @brief Whether a received frame repeats the last processed frame: same FCB and same checksum.
+     * @param frameCountBit FCB of the received frame
+     * @param checkSum      Checksum of the received frame
+     * @return true if the received frame is a repetition
+     */
+    bool repeated(bool frameCountBit, uint8_t checkSum) const;
+
+    /**
+     * @brief Remember a received frame that is processed now.
+     * @param frameCountBit FCB of the processed frame
+     * @param checkSum      Checksum of the processed frame
+     */
+    void processed(bool frameCountBit, uint8_t checkSum);
+
+    /**
+     * @brief The reception of one frame ended (app_main.cpp resetRx()), after it was processed or dropped.
+     */
+    void frameEnded();
+
+    /**
+     * @brief Reset of the remote link: forget the processed frame, the next FCB is 1.
+     */
+    void reset();
+
+private:
+    bool processedFrameCountBit = true;          //!< FCB of the last processed frame
+    int16_t processedCheckSum = InvalidCheckSum; //!< Checksum of the last processed frame, InvalidCheckSum if none
+};
+
+/**
  * \brief Bits of one character on the line: start bit, 8 data bits, even parity bit, stop bit.
  * \note KNX Spec. 3.0 3/6/2 6.4.2 p.22 Physical Interface
  */

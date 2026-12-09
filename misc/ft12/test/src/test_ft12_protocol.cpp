@@ -165,6 +165,38 @@ TEST_CASE("A repetition of the processed L_Data.req gets its ACK while the L_Dat
     REQUIRE(receivedFrameAccepted(heldConUserData, Repetition));
 }
 
+TEST_CASE("A repetition of a processed frame is recognised after the end of its reception",
+          "[ft12_protocol][!shouldfail]")
+{
+    // L_Data.req L 255 of the HIL 719 (12.684 s), control field 53 (FCB 0), KNX Spec. 3.0 3/6/2 6.4.4.2 p.25
+    const bool reqFrameCountBit = false;
+    const uint8_t heldConUserData = LongUserData255;
+    const uint8_t otherCheckSum = ReqCheckSum + FrameCountBitMask;
+
+    // app_main.cpp: processVariableFrame() processes the frame, then resetRx() ends its reception
+    Ft12ReceiveState state;
+    state.processed(reqFrameCountBit, ReqCheckSum);
+    state.frameEnded();
+
+    // The repetition (same FCB and checksum, 3/6/2 6.4.5.3 p.27) gets its ACK with and without a held frame and is
+    // dropped by processVariableFrame(), so the L_Data.req does not go to the bus twice
+    const bool repetition = state.repeated(reqFrameCountBit, ReqCheckSum);
+    REQUIRE(repetition);
+    REQUIRE(receivedFrameAccepted(NoFrameHeld, repetition));
+    REQUIRE(receivedFrameAccepted(heldConUserData, repetition));
+    state.frameEnded();
+    REQUIRE(state.repeated(reqFrameCountBit, ReqCheckSum));
+
+    // Same FCB with another checksum is a new frame, it is processed; with a held frame it gets no ACK, 6.4.5.2 p.27
+    const bool newFrame = state.repeated(reqFrameCountBit, otherCheckSum);
+    REQUIRE_FALSE(newFrame);
+    REQUIRE_FALSE(receivedFrameAccepted(heldConUserData, newFrame));
+
+    // The reset of the remote link forgets the processed frame, 6.4.6 (app_main.cpp reset())
+    state.reset();
+    REQUIRE_FALSE(state.repeated(reqFrameCountBit, ReqCheckSum));
+}
+
 TEST_CASE("A long frame is written to the serial port in parts that fit into the transmit buffer",
           "[ft12_protocol]")
 {

@@ -190,6 +190,29 @@ bool receivedFrameAccepted(const uint8_t heldUserDataLength, const bool repetiti
     return (heldUserDataLength == 0) || repetition;
 }
 
+bool Ft12ReceiveState::repeated(const bool frameCountBit, const uint8_t checkSum) const
+{
+    return repeatedFrame(frameCountBit, checkSum, processedFrameCountBit, processedCheckSum);
+}
+
+void Ft12ReceiveState::processed(const bool frameCountBit, const uint8_t checkSum)
+{
+    processedFrameCountBit = frameCountBit;
+    processedCheckSum = checkSum;
+}
+
+void Ft12ReceiveState::frameEnded()
+{
+    // Behaviour of app_main.cpp resetRx() up to 0767a1cf
+    processedCheckSum = InvalidCheckSum;
+}
+
+void Ft12ReceiveState::reset()
+{
+    processedFrameCountBit = true;
+    processedCheckSum = InvalidCheckSum;
+}
+
 uint32_t ackTimeoutMs(const FtFrameLength frameLength, const uint32_t baudRate, const uint32_t exchangeTimeoutMs)
 {
     const uint32_t frameBits = frameLength * FT12_CHARACTER_BITS;
