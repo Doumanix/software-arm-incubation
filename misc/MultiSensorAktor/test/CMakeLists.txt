@@ -8,14 +8,11 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
-# Path to the sblib repository, as in the CMakeLists.txt of the application: the submodule software-arm-lib
-set(SB_PATH_TO_SBLIB_REPO "../../../software-arm-lib" CACHE PATH
-    "Path to the sblib repository (e.g. /home/user/sblib), absolute or relative to this directory.")
-cmake_path(ABSOLUTE_PATH SB_PATH_TO_SBLIB_REPO BASE_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR} NORMALIZE OUTPUT_VARIABLE SBLIB_REPO)
+# Path to the sblib repository (SBLIB_REPO, SBLIB_PATH), as for the application
+include(${CMAKE_CURRENT_LIST_DIR}/../../../cmake/sblib_repo.cmake)
 
 set(SBLIB_ARCHITECTURE "x64" CACHE STRING "Architecture of the host build (only x64)")
 set(CATCH_PATH ${SBLIB_REPO}/Catch CACHE PATH "Path to the Catch project")
-set(SBLIB_PATH ${SBLIB_REPO}/sblib CACHE PATH "Path to the sblib")
 set(SBLIB_TEST_PATH ${SBLIB_REPO}/test/sblib CACHE PATH "Path to the sblib-test project (CPU emulation)")
 if (NOT EXISTS "${SBLIB_TEST_PATH}")
     message(FATAL_ERROR "sblib-test project not found. Check setting of SB_PATH_TO_SBLIB_REPO (${SBLIB_REPO})")
