@@ -15,18 +15,11 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(HOST_TEST_COMMON_DIR "${CMAKE_CURRENT_LIST_DIR}")
 get_filename_component(HOST_TEST_APPS_REPO "${HOST_TEST_COMMON_DIR}/../.." ABSOLUTE)
 
-# Path to the sblib repository, by default the submodule software-arm-lib in the apps repository.
-# A relative path is relative to the directory of the test project.
-set(SB_PATH_TO_SBLIB_REPO "${HOST_TEST_APPS_REPO}/software-arm-lib" CACHE PATH "Path to the sblib repository (e.g. /home/user/sblib)")
-if(IS_ABSOLUTE "${SB_PATH_TO_SBLIB_REPO}")
-    set(_sblib_repo "${SB_PATH_TO_SBLIB_REPO}")
-else()
-    set(_sblib_repo "${CMAKE_CURRENT_SOURCE_DIR}/${SB_PATH_TO_SBLIB_REPO}")
-endif()
-get_filename_component(SBLIB_REPO "${_sblib_repo}" ABSOLUTE)
+# Path to the sblib repository (SBLIB_REPO, SBLIB_PATH), as for the applications; a relative path is relative to the
+# directory of the test project
+include(${CMAKE_CURRENT_LIST_DIR}/../../cmake/sblib_repo.cmake)
 
 set(CATCH_PATH "${SBLIB_REPO}/Catch" CACHE PATH "Path to the Catch project")
-set(SBLIB_PATH "${SBLIB_REPO}/sblib" CACHE PATH "Path to the sblib project")
 set(SBLIB_TEST_PATH "${SBLIB_REPO}/test/sblib" CACHE PATH "Path to the sblib-test project")
 
 foreach(_required_dir

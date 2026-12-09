@@ -4,19 +4,13 @@
 # per sblib board). Uses the sblib main(), the Pico SDK startup and linker script and the sblib
 # storage area at the end of the flash for the BCU2 UserEeprom.
 
-# Path to the sblib repository. Relative paths are relative to this directory.
-set(SB_PATH_TO_SBLIB_REPO "../../../software-arm-lib" CACHE PATH "Path to the sblib repository (e.g. /home/user/sblib).")
-if(IS_ABSOLUTE "${SB_PATH_TO_SBLIB_REPO}")
-    set(_sblib_repo "${SB_PATH_TO_SBLIB_REPO}")
-else()
-    set(_sblib_repo "${CMAKE_CURRENT_SOURCE_DIR}/${SB_PATH_TO_SBLIB_REPO}")
-endif()
-set(SBLIB_PATH "${_sblib_repo}/sblib" CACHE PATH "Path to the sblib")
+# Path to the sblib repository (SBLIB_REPO, SBLIB_PATH)
+include(${CMAKE_CURRENT_LIST_DIR}/../../../cmake/sblib_repo.cmake)
 if(NOT EXISTS "${SBLIB_PATH}")
     message(FATAL_ERROR "sblib project not found. Check setting of SB_PATH_TO_SBLIB_REPO/SBLIB_PATH (${SBLIB_PATH})")
 endif()
 
-include(${_sblib_repo}/cmake/rp2350/pico_sdk_setup.cmake)
+include(${SBLIB_REPO}/cmake/rp2350/pico_sdk_setup.cmake)
 
 project(in4-bcu2 LANGUAGES C CXX ASM VERSION 0.02)
 

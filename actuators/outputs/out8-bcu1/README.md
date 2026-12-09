@@ -102,8 +102,8 @@ Flash for code ends at `0xF000` (last 4 KB sector = UserEeprom), see `OUT8_FLASH
 The targets are created by `sb_lpc11xx_add_app_variant()` in `software-arm-lib/lpc11xx/lpc11xx_firmware.cmake`
 (start-up code, linker script, CRP check at 0x2FC for images from 0x0).
 
-To use a sblib checkout at another location, override `SB_PATH_TO_SBLIB_REPO` and the toolchain file
-in a local `CMakeUserPresets.json`.
+To use a sblib checkout at another location, set `SB_PATH_TO_SBLIB_REPO` (CMake or environment variable); the
+toolchain file comes from the same checkout (top-level `README.md`, "Path to the sblib repository").
 
 ## RP monostable test signals
 

@@ -1,5 +1,8 @@
 cmake_minimum_required(VERSION 3.28)
 
+# Path to the sblib repository and, for LPC1115, the toolchain file of the same library
+include(${CMAKE_CURRENT_LIST_DIR}/../../cmake/sblib_repo.cmake)
+
 project(ft12 LANGUAGES CXX VERSION 0.02)
 
 set(CMAKE_VERBOSE_MAKEFILE ON CACHE BOOL "Enable verbose output from the build system")
@@ -7,25 +10,6 @@ set(CMAKE_C_STANDARD 17)
 set(CMAKE_C_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
-
-# Path to the sblib repository. Relative paths are relative to this directory.
-set(SB_PATH_TO_SBLIB_REPO "../../software-arm-lib" CACHE PATH "Path to the sblib repository (e.g. /home/user/sblib).
- This is used to set SBLIB_PATH and SBLPC_DIR based on the expected structure of the sblib repository.")
-if(IS_ABSOLUTE "${SB_PATH_TO_SBLIB_REPO}")
-    set(_sblib_repo "${SB_PATH_TO_SBLIB_REPO}")
-else()
-    set(_sblib_repo "${CMAKE_CURRENT_SOURCE_DIR}/${SB_PATH_TO_SBLIB_REPO}")
-endif()
-set(SBLPC_DIR "${_sblib_repo}/vendor/CMSIS_CORE_LPC11xx" CACHE PATH "Path to the 'CMSIS_CORE_LPC11xx' directory")
-set(SBLIB_PATH "${_sblib_repo}/sblib" CACHE PATH "Path to the sblib")
-
-# Toolchain file is set in CMakePresets.json or on command line
-if(CMAKE_CROSSCOMPILING AND NOT DEFINED CMAKE_TOOLCHAIN_FILE)
-    message(FATAL_ERROR "Cross-compiling but CMAKE_TOOLCHAIN_FILE not set. Set in CMakePresets.json or configure with -DCMAKE_TOOLCHAIN_FILE=<path to>/arm-none-eabi_mcuxpresso.cmake")
-endif()
-if(CMAKE_CROSSCOMPILING AND DEFINED CMAKE_TOOLCHAIN_FILE AND NOT EXISTS "${CMAKE_TOOLCHAIN_FILE}")
-    message(FATAL_ERROR "Toolchain file does not exist: ${CMAKE_TOOLCHAIN_FILE}")
-endif()
 
 # cEMI instead of EMI1/EMI2 at the FT1.2 interface, with L_Data_Extended frames (APDU up to 244 octets in a FT1.2 frame
 # of length 255). The sblib then receives APDUs up to 254 octets. Off: the image ft12_arm is unchanged.
