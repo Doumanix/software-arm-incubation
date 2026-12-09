@@ -22,6 +22,10 @@ constexpr uint8_t ReadUserData = 14;                 //!< L_Data.req/con of the 
 constexpr uint8_t IndUserData = 77;                  //!< L_Data.ind sent before the L_Data.con in the HIL 708, 13.078 s
 constexpr FtFrameLength NoFrameWaiting = 0;          //!< ftFrameOutBufferLength after resetTx(), app_main.cpp:77
 constexpr uint8_t NoFrameHeld = 0;                   //!< No frame waits for the end of the running service
+constexpr bool NewFrame = false;                     //!< The received frame is not a repetition
+constexpr bool Repetition = true;                    //!< The received frame repeats the last processed frame
+constexpr uint8_t ReqCheckSum = 0x3d;                //!< Any checksum of a L_Data.req, its repetition repeats it
+constexpr uint8_t FrameCountBitMask = 1 << 5;        //!< FCB in the control field, 3/6/2 6.4.4.2 p.25
 
 constexpr uint32_t BaudRate = 19200;                 //!< FT12_BAUD_RATE in config.h:23
 constexpr uint32_t ExchangeTimeoutMs = 54;           //!< ft12ExchangeTimeoutMs in app_main.cpp:34, 2 x 27 ms
@@ -77,11 +81,11 @@ TEST_CASE("A L_Data.con waits for the ACK of the sent L_Data.ind", "[ft12_protoc
 
     // The L_Data.req comes while the L_Data.ind waits for its ACK; both directions run at the same time, so its ACK
     // goes at once, 3/6/2 6.4.5.1 p.26. Its L_Data.con must wait until the service of the L_Data.ind ends, 6.4.5.2 p.26
-    REQUIRE(receivedFrameAccepted(NoFrameHeld));
+    REQUIRE(receivedFrameAccepted(NoFrameHeld, NewFrame));
     REQUIRE(newFrameWaits(indFrame));
 
     // While the L_Data.con waits, a further frame finds no room for its response and gets no ACK, 6.4.5.2 p.27
-    REQUIRE_FALSE(receivedFrameAccepted(conUserData));
+    REQUIRE_FALSE(receivedFrameAccepted(conUserData, NewFrame));
 
     // The ACK of the L_Data.ind ends its service (resetTx(), app_main.cpp:77), the L_Data.con is a new service with
     // the other FCB, 6.4.5.3 p.27
@@ -108,7 +112,7 @@ TEST_CASE("A L_Data.con waits until the L_Data.ind reaches the repeat limit", "[
 
     // No ACK comes for the L_Data.ind. Its repetitions keep the waiting frame (sendFt12RepeatedFrame(), app_main.cpp),
     // so the L_Data.con waits until the service ends after FT12_REPEAT_LIMIT repetitions, 3/6/2 6.4.5.2 p.27
-    REQUIRE(receivedFrameAccepted(NoFrameHeld));
+    REQUIRE(receivedFrameAccepted(NoFrameHeld, NewFrame));
     REQUIRE(newFrameWaits(indFrame));
 
     // The L_Data.con is a new service with the other FCB, 6.4.4.2 p.25
@@ -132,6 +136,33 @@ TEST_CASE("The ACK time-out runs from the end of the sent frame", "[ft12_protoco
     // wait in the transmit buffer. The exchange time-out runs from the end of the frame, 3/6/2 6.4.8 p.29
     REQUIRE(ackTimeoutMs(readFrame, BaudRate, ExchangeTimeoutMs) == ReadAckTimeoutMs);
     REQUIRE(ackTimeoutMs(longFrame, BaudRate, ExchangeTimeoutMs) == LongAckTimeoutMs);
+}
+
+TEST_CASE("A repetition of the processed L_Data.req gets its ACK while the L_Data.con is held", "[ft12_protocol]")
+{
+    // FCB of the L_Data.req L 255 in the HIL 719 (12.684 s), control field 53, KNX Spec. 3.0 3/6/2 6.4.4.2 p.25
+    const bool reqFrameCountBit = false;
+    const uint8_t heldConUserData = LongUserData255;
+
+    // The other side repeats the frame with the same FCB and so the same checksum, 3/6/2 6.4.5.3 p.27. It gets its ACK
+    // again, although the L_Data.con of the L_Data.req waits; processVariableFrame() drops it (app_main.cpp)
+    const bool repetition = repeatedFrame(reqFrameCountBit, ReqCheckSum, reqFrameCountBit, ReqCheckSum);
+    REQUIRE(repetition);
+    REQUIRE(receivedFrameAccepted(heldConUserData, repetition));
+
+    // A new frame has the other FCB (control field 73, HIL 719 14.686 s) and the checksum changes with it; it finds no
+    // room for its response and gets no ACK, 6.4.5.2 p.27
+    const uint8_t newCheckSum = ReqCheckSum + FrameCountBitMask;
+    const bool newFrame = repeatedFrame(!reqFrameCountBit, newCheckSum, reqFrameCountBit, ReqCheckSum);
+    REQUIRE_FALSE(newFrame);
+    REQUIRE_FALSE(receivedFrameAccepted(heldConUserData, newFrame));
+
+    // Same FCB with another checksum is another frame; after a reset no frame was processed (app_main.cpp resetRx())
+    REQUIRE_FALSE(repeatedFrame(reqFrameCountBit, newCheckSum, reqFrameCountBit, ReqCheckSum));
+    REQUIRE_FALSE(repeatedFrame(reqFrameCountBit, ReqCheckSum, reqFrameCountBit, InvalidCheckSum));
+    REQUIRE(receivedFrameAccepted(NoFrameHeld, NewFrame));
+    REQUIRE_FALSE(receivedFrameAccepted(heldConUserData, NewFrame));
+    REQUIRE(receivedFrameAccepted(heldConUserData, Repetition));
 }
 
 TEST_CASE("A long frame is written to the serial port in parts that fit into the transmit buffer",

@@ -873,12 +873,18 @@ void loop()
 
                 case FtError::FT_NO_ERROR:
 #if defined(FT12_CEMI)
-                    if (!receivedFrameAccepted(ftFrameHeldUserDataLength))
+                {
+                    // A repetition gets its ACK again and is dropped in processVariableFrame()
+                    const FtControlField receivedCf = controlFieldFromByte(ftFrameIn[4]);
+                    const bool repetition = repeatedFrame(receivedCf.frameCountBit, ftFrameIn[ftFrameInLen - 2],
+                                                          rcvFrameCountBit, lastCheckSum);
+                    if (!receivedFrameAccepted(ftFrameHeldUserDataLength, repetition))
                     {
                         // No room for a further response; without the ACK the other side repeats the frame
                         resetRx();
                         break;
                     }
+                }
 #endif
                     sendFt12Ack();
                     dump(

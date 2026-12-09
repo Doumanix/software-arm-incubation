@@ -352,15 +352,30 @@ bool frameCountBitAfterRepeatLimit(bool frameCountBit);
 bool newFrameWaits(FtFrameLength waitingFrameLength);
 
 /**
- * \brief Whether a received frame is acknowledged and processed now.
+ * \brief Whether a received frame is a repetition of the last processed frame: same FCB and same checksum.
+ * \param frameCountBit     FCB of the received frame
+ * \param checkSum          Checksum of the received frame
+ * \param lastFrameCountBit FCB of the last processed frame
+ * \param lastCheckSum      Checksum of the last processed frame, @ref InvalidCheckSum after a reset
+ * \return true if the received frame is a repetition
+ * \note KNX Spec. 3.0 3/6/2 6.4.5.3 p.27 Protection against message loss or message duplication
+ */
+bool repeatedFrame(bool frameCountBit, uint8_t checkSum, bool lastFrameCountBit, int16_t lastCheckSum);
+
+/**
+ * \brief Whether a received frame is acknowledged now.
  * \details The ACK of a received frame does not wait for the ACK of a sent frame, both directions run at the same
  *          time. Only if a frame already waits for the end of the running service (@ref newFrameWaits), there is no
- *          room for the response to a further frame; that frame gets no ACK, and the other side repeats it.
+ *          room for the response to a further new frame; that frame gets no ACK, and the other side repeats it. A
+ *          repetition of the last processed frame needs no room: it gets its ACK again and is not processed, so the
+ *          other side does not give up while the response waits.
  * \param heldUserDataLength User data length of the frame that waits for the end of the running service, 0 if none
- * \return true if the received frame is acknowledged and processed
- * \note KNX Spec. 3.0 3/6/2 6.4.5.1 p.26 General requirements, 6.4.5.2 p.27 Send/Confirm service (unable to accept)
+ * \param repetition         true if the received frame is a repetition (@ref repeatedFrame)
+ * \return true if the received frame is acknowledged
+ * \note KNX Spec. 3.0 3/6/2 6.4.5.1 p.26 General requirements, 6.4.5.2 p.27 Send/Confirm service (unable to accept),
+ *       6.4.5.3 p.27 Protection against message loss or message duplication
  */
-bool receivedFrameAccepted(uint8_t heldUserDataLength);
+bool receivedFrameAccepted(uint8_t heldUserDataLength, bool repetition);
 
 /**
  * \brief Bits of one character on the line: start bit, 8 data bits, even parity bit, stop bit.

@@ -175,9 +175,19 @@ bool newFrameWaits(const FtFrameLength waitingFrameLength)
     return waitingFrameLength != 0;
 }
 
-bool receivedFrameAccepted(const uint8_t heldUserDataLength)
+bool repeatedFrame(const bool frameCountBit, const uint8_t checkSum, const bool lastFrameCountBit,
+                   const int16_t lastCheckSum)
 {
-    return heldUserDataLength == 0;
+    if ((frameCountBit != lastFrameCountBit) || (lastCheckSum == InvalidCheckSum))
+    {
+        return false;
+    }
+    return checkSum == lastCheckSum;
+}
+
+bool receivedFrameAccepted(const uint8_t heldUserDataLength, const bool repetition)
+{
+    return (heldUserDataLength == 0) || repetition;
 }
 
 uint32_t ackTimeoutMs(const FtFrameLength frameLength, const uint32_t baudRate, const uint32_t exchangeTimeoutMs)
