@@ -323,7 +323,6 @@ uint8_t calcCheckSum(const uint8_t* frame, const uint8_t& userDataLength);
  */
 uint8_t statusResponseControlField();
 
-#if defined(FT12_CEMI)
 /**
  * \brief Frame count bit for the next new frame, after a positive acknowledgement (ACK) was received.
  * \details The FCB alternates once for each new SEND/CONFIRM service. A repetition keeps the FCB. The service ends
@@ -349,6 +348,7 @@ bool frameCountBitAfterAck(bool frameCountBit, FtFrameLength waitingFrameLength)
  */
 bool frameCountBitAfterRepeatLimit(bool frameCountBit);
 
+#if defined(FT12_CEMI)
 /**
  * \brief Whether a new frame with a valid FCB has to wait before it is sent.
  * \details At most one sent frame waits for its ACK. A new frame waits until the service of the sent frame ends with

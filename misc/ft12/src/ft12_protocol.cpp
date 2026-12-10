@@ -178,7 +178,21 @@ bool frameCountBitAfterRepeatLimit(const bool frameCountBit)
 {
     return !frameCountBit;
 }
+#else
+bool frameCountBitAfterAck(const bool frameCountBit, const FtFrameLength waitingFrameLength)
+{
+    // EMI mode, current behaviour of app_main.cpp loop(): every ACK alternates the FCB
+    return !frameCountBit;
+}
 
+bool frameCountBitAfterRepeatLimit(const bool frameCountBit)
+{
+    // EMI mode, current behaviour of app_main.cpp sendFt12RepeatedFrame(): the FCB is kept
+    return frameCountBit;
+}
+#endif
+
+#if defined(FT12_CEMI)
 bool newFrameWaits(const FtFrameLength waitingFrameLength)
 {
     return waitingFrameLength != 0;

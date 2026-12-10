@@ -3,12 +3,14 @@
 Host build (x64, Linux or Windows with MinGW) against the sblib repository: its `Catch` is the test framework, the
 LPDU helpers of `sblib/eib/knx_lpdu.h` build and read the telegrams. The tested `CemiFrame` (`../src/cemi_frame.cpp`)
 and the FT1.2 protocol functions (`../src/ft12_protocol.cpp`) have no hardware access, so the CPU emulation of the sblib
-is not needed. The sources are compiled as for the image
-`ft12_cemi_arm` (`FT12_CEMI`, `SBLIB_MAX_APDU_LENGTH=254`).
+is not needed. `ft12-test_x64` compiles the sources as for the image
+`ft12_cemi_arm` (`FT12_CEMI`, `SBLIB_MAX_APDU_LENGTH=254`), `ft12-test-emi_x64` runs the FT1.2 protocol tests once more
+as for the image `ft12_arm` (EMI, without `FT12_CEMI`).
 
 ```sh
 cmake --workflow --preset test-x64                     # configure, build and run (Debug)
 ./cmake-build/x64/Debug/ft12-test_x64 "[CemiFrame]"    # by tag
+./cmake-build/x64/Debug/ft12-test-emi_x64              # EMI mode
 ```
 
 Presets as in `misc/MultiSensorAktor/test`: configure `x64`, build `debug-x64`/`release-x64`, test

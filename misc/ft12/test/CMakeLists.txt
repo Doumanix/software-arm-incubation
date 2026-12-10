@@ -46,3 +46,19 @@ target_compile_options(${TARGET_X64} PRIVATE -m64 -Wall -Wextra -Wno-unused-para
 target_link_options(${TARGET_X64} PRIVATE -m64)
 
 add_test(NAME ${TARGET_X64} COMMAND ${TARGET_X64})
+
+# The FT1.2 protocol tests once more as for the image ft12_arm (EMI, without FT12_CEMI)
+set(TARGET_EMI_X64 ${PROJECT_NAME}-emi_x64)
+add_executable(${TARGET_EMI_X64}
+    src/main.cpp
+    src/test_ft12_protocol.cpp
+    ${FT12_DIR}/src/ft12_protocol.cpp
+)
+target_include_directories(${TARGET_EMI_X64} PRIVATE
+    ${FT12_DIR}/src
+    ${CATCH_PATH}/inc
+)
+target_compile_options(${TARGET_EMI_X64} PRIVATE -m64 -Wall -Wextra -Wno-unused-parameter -g3 $<$<CONFIG:Debug>:-O0>)
+target_link_options(${TARGET_EMI_X64} PRIVATE -m64)
+
+add_test(NAME ${TARGET_EMI_X64} COMMAND ${TARGET_EMI_X64})

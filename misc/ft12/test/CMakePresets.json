@@ -41,7 +41,8 @@
             "description": "Build the x64 host test in Debug configuration",
             "hidden": false,
             "targets": [
-                "ft12-test_x64"
+                "ft12-test_x64",
+                "ft12-test-emi_x64"
             ]
         },
         {
@@ -52,7 +53,8 @@
             "description": "Build the x64 host test in Release configuration",
             "hidden": false,
             "targets": [
-                "ft12-test_x64"
+                "ft12-test_x64",
+                "ft12-test-emi_x64"
             ]
         }
     ],
