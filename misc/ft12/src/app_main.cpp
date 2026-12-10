@@ -277,14 +277,9 @@ void sendFt12RepeatedFrame()
 void sendFt12StatusResponse(const bool bufferFull)
 {
     dump(softUART.println("FC_RESPOND_STATUS ", bufferFull);)
-    constexpr uint8_t DIR = 1 << 7; // BAU (bus access unit) to external station
-    constexpr uint8_t PRM = 0 << 6; // Message from responding station
-    constexpr uint8_t RES = 0 << 5; // reserved
-    const uint8_t DFC = bufferFull << 4; // Data flow control
-
     uint8_t frame[FIXED_FRAME_LENGTH];
     frame[0] = FT_FIXED_START;
-    frame[1] = DIR | PRM | RES | DFC | FC_RESPOND_STATUS;
+    frame[1] = statusResponseControlField(bufferFull);
     frame[2] = frame[1]; // checksum modulo 256 of one byte control field is the same as the control field
     frame[3] = FT_END;
     serial.write(frame, FIXED_FRAME_LENGTH);

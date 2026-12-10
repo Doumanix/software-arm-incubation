@@ -35,7 +35,19 @@ constexpr uint32_t ExchangeTimeoutMs = 54;           //!< ft12ExchangeTimeoutMs 
 constexpr uint32_t ReadAckTimeoutMs = 66;            //!< L 14: 20 x 11 bits = 220 bits = 11.5 ms -> 12 ms + 54 ms
 constexpr uint32_t LongAckTimeoutMs = 203;           //!< L 253: 259 x 11 bits = 2849 bits = 148.4 ms -> 149 ms + 54 ms
 
+constexpr uint8_t DataFlowControlMask = 1 << 4;      //!< DFC in the control field of the secondary station, 6.4.4.3 p.26
+constexpr uint8_t StatusResponseControlField = 0x8b; //!< DIR 1, PRM 0, RES 0, DFC 0, RESPOND_STATUS 0Bh, 6.4.4.3 p.26
+
 } // namespace
+
+TEST_CASE("The status response never sets the data flow control bit", "[ft12_protocol][!shouldfail]")
+{
+    // The BAU answers a REQ_STATUS as secondary station and does not set the DFC bit, KNX Spec. 3.0 3/6/2 6.4.4.3
+    // p.26. app_main.cpp processFixedFrame() sends it also while a sent frame waits for its ACK
+    const uint8_t controlField = statusResponseControlField(true);
+    REQUIRE((controlField & DataFlowControlMask) == 0);
+    REQUIRE(controlField == StatusResponseControlField);
+}
 
 TEST_CASE("The ACK of a repeated frame does not alternate the frame count bit again", "[ft12_protocol]")
 {
