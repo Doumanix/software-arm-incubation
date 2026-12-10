@@ -417,6 +417,24 @@ static Telegram tel_out8_lock[] =
 /*  46 */ , {TEL_RX         ,    9,  0,  0, (StepFunction *) _loop               , {0xBC, 0x11, 0x14, 0x08, 0x03, 0xE2, 0x00, 0x80, 0x01}}
           // Release the lock -> clear
 /*  47 */ , {TEL_RX         ,    9,  0,  0, (StepFunction *) _output3Clear       , {0xBC, 0x11, 0x14, 0x08, 0x0C, 0xE2, 0x00, 0x80, 0x01}}
+          // give lib one cycle for creating the feedback
+/*  48 */ , {TIMER_TICK     ,    0,  0,  0, (StepFunction *) _loop               , {}}
+/*  49 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               , {0xBC, 0x11, 0x01, 0x08, 0x17, 0xE2, 0x00, 0x80, 0x00}}
+          // no further feedback telegram
+/*  50 */ , {TIMER_TICK     ,    0,  0,  0, (StepFunction *) _loop               , {}}
+
+// Release the lock of channel 4/lock=0, which is locked since the start, so the case leaves no locked output
+// behind: the state of the application outlives the case in the same process.
+          // Release the lock -> clear, the output is already off
+/*  51 */ , {TEL_RX         ,    9,  0,  0, (StepFunction *) _loop               , {0xBC, 0x11, 0x14, 0x08, 0x0D, 0xE2, 0x00, 0x80, 0x01}}
+          // The output switches again
+/*  52 */ , {TEL_RX         ,    9,  0,  0, (StepFunction *) _output4Set         , {0xBC, 0x11, 0x14, 0x08, 0x04, 0xE2, 0x00, 0x80, 0x01}}
+          // give lib one cycle for creating the feedback
+/*  53 */ , {TIMER_TICK     ,    0,  0,  0, (StepFunction *) _loop               , {}}
+/*  54 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               , {0xBC, 0x11, 0x01, 0x08, 0x18, 0xE2, 0x00, 0x80, 0x01}}
+          // no further feedback telegram
+/*  55 */ , {TIMER_TICK     ,    0,  0,  0, (StepFunction *) _loop               , {}}
+/*  56 */ , {TIMER_TICK     ,   50,  0,  0, (StepFunction *) _enablePWM          , {}}
 , {END}
 };
 static Test_Case out8_lock_tc = 
