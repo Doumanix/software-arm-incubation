@@ -101,7 +101,7 @@ TEST_CASE("A service that ends at the repeat limit alternates the frame count bi
     REQUIRE(frameCountBit != endedFrameCountBit);
 }
 
-TEST_CASE("A L_Data.con waits for the ACK of the sent L_Data.ind", "[ft12_protocol]" FT12_EMI_SHOULDFAIL)
+TEST_CASE("A L_Data.con waits for the ACK of the sent L_Data.ind", "[ft12_protocol]")
 {
     const uint8_t conUserData = GENERATE(ReadUserData, LongestUserData);
     const FtFrameLength indFrame = VARIABLE_FRAME_HEADER_LENGTH + IndUserData;
@@ -132,7 +132,7 @@ TEST_CASE("A L_Data.con waits for the ACK of the sent L_Data.ind", "[ft12_protoc
     REQUIRE(frameCountBit == indFrameCountBit);
 }
 
-TEST_CASE("A L_Data.con waits until the L_Data.ind reaches the repeat limit", "[ft12_protocol]" FT12_EMI_SHOULDFAIL)
+TEST_CASE("A L_Data.con waits until the L_Data.ind reaches the repeat limit", "[ft12_protocol]")
 {
     const uint8_t conUserData = GENERATE(ReadUserData, LongestUserData);
     const FtFrameLength indFrame = VARIABLE_FRAME_HEADER_LENGTH + IndUserData;
@@ -170,8 +170,7 @@ TEST_CASE("The ACK time-out runs from the end of the sent frame", "[ft12_protoco
 }
 #endif
 
-TEST_CASE("A repetition of the processed L_Data.req gets its ACK while the L_Data.con is held",
-          "[ft12_protocol]" FT12_EMI_SHOULDFAIL)
+TEST_CASE("A repetition of the processed L_Data.req gets its ACK while the L_Data.con is held", "[ft12_protocol]")
 {
     // FCB of the L_Data.req L 255 in the HIL 719 (12.684 s), control field 53, KNX Spec. 3.0 3/6/2 6.4.4.2 p.25
     const bool reqFrameCountBit = false;

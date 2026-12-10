@@ -61,14 +61,17 @@ Timeout knxRxTimeout;       //!< KNX-Rx LED blinking timeout
 
 FtFrameType ftFrameType = FT_NONE;
 
-#if defined(FT12_CEMI)
-CemiFrame cemiFrame; //!< Converts between cEMI and KNX telegrams, counts discarded telegrams from the bus
-
-/** Index of the message code in a FT1.2 variable frame: start, length, length, start, control field, 3/6/2 6.4.3.3.1 */
-constexpr uint8_t CEMI_MESSAGE_CODE_INDEX = 5;
+/**
+ * Index of the EMI or cEMI message code in a FT1.2 variable frame: start, length, length, start, control field,
+ * 3/6/2 6.4.3.3.1
+ */
+constexpr uint8_t MESSAGE_CODE_INDEX = 5;
 
 /** User data length of the frame in ftFrameOut that waits for the end of the running service, 0 if none */
 uint8_t ftFrameHeldUserDataLength = 0;
+
+#if defined(FT12_CEMI)
+CemiFrame cemiFrame; //!< Converts between cEMI and KNX telegrams, counts discarded telegrams from the bus
 
 /** Size of the transmit buffer of the serial port, see @ref FT12_TRANSMIT_BUFFER_SIZE */
 constexpr auto ft12TransmitBufferSize = RingBuffer::Size::bytes_128;
@@ -135,9 +138,7 @@ void reset()
 #endif
     resetTx();
     resetRx();
-#if defined(FT12_CEMI)
     ftFrameHeldUserDataLength = 0;
-#endif
 }
 
 uint8_t * getFtFrameOut()
@@ -407,7 +408,8 @@ void sendVariableFrame(uint8_t* frame, const FtFunctionCode& funcCode, const Emi
     dirtyCheckAndReplaceInvalidDefaultSenderAddress(frame, funcCode, emi, userDataLength);
 #endif
 
-#if defined(FT12_CEMI)
+    // In the EMI mode the message code is not yet in the frame, a held frame needs it in sendHeldFrame()
+    frame[MESSAGE_CODE_INDEX] = emi;
     if (newFrameWaits(ftFrameOutBufferLength))
     {
         // The frame (always ftFrameOut) waits there for the end of the running service and gets its control field
@@ -415,7 +417,6 @@ void sendVariableFrame(uint8_t* frame, const FtFunctionCode& funcCode, const Emi
         ftFrameHeldUserDataLength = userDataLength;
         return;
     }
-#endif
 
     const FtControlField cf { true, true, sendFrameCountBit, true, funcCode };
     frame[0] = FT_VARIABLE_START;
@@ -423,14 +424,12 @@ void sendVariableFrame(uint8_t* frame, const FtFunctionCode& funcCode, const Emi
     frame[2] = userDataLength;
     frame[3] = FT_VARIABLE_START;
     frame[4] = controlFieldToByte(cf);
-    frame[5] = emi;
 
     frame[4 + userDataLength] = calcCheckSum(frame, userDataLength);
     frame[5 + userDataLength] = FT_END;
     sendFt12withAckWaiting(frame, userDataLength + VARIABLE_FRAME_HEADER_LENGTH);
 }
 
-#if defined(FT12_CEMI)
 /**
  * \brief Send the frame held back in ftFrameOut, when the service of the previous frame has ended.
  * \note KNX Spec. 3.0 3/6/2 6.4.5.2 p.26 Send/Confirm service, 6.4.5.3 p.27 the FCB alternates for the new service
@@ -443,10 +442,9 @@ void sendHeldFrame()
     }
     const uint8_t userDataLength = ftFrameHeldUserDataLength;
     ftFrameHeldUserDataLength = 0;
-    const auto emi = static_cast<EmiCode>(ftFrameOut[CEMI_MESSAGE_CODE_INDEX]);
+    const auto emi = static_cast<EmiCode>(ftFrameOut[MESSAGE_CODE_INDEX]);
     sendVariableFrame(ftFrameOut, FC_SEND_UDAT, emi, userDataLength);
 }
-#endif
 
 /**
  * Process a fixed length FT frame
@@ -520,7 +518,7 @@ void handleDataConnectedRequest(const uint8_t * frame, const uint8_t frameLength
 #if defined(FT12_CEMI)
 /**
  * Send a cEMI message as FT1.2 variable frame.
- * @param frame      FT1.2 frame, the cEMI message starts at @ref CEMI_MESSAGE_CODE_INDEX
+ * @param frame      FT1.2 frame, the cEMI message starts at @ref MESSAGE_CODE_INDEX
  * @param cemiLength Length of the cEMI message, 0 sends nothing
  */
 void sendCemiFrame(uint8_t* frame, const uint8_t cemiLength)
@@ -530,7 +528,7 @@ void sendCemiFrame(uint8_t* frame, const uint8_t cemiLength)
         return;
     }
     // +1 control field
-    sendVariableFrame(frame, FC_SEND_UDAT, static_cast<EmiCode>(frame[CEMI_MESSAGE_CODE_INDEX]), cemiLength + 1);
+    sendVariableFrame(frame, FC_SEND_UDAT, static_cast<EmiCode>(frame[MESSAGE_CODE_INDEX]), cemiLength + 1);
 }
 
 /**
@@ -543,7 +541,7 @@ void processCemiDataRequest(const uint8_t* cemi, const uint8_t cemiLength)
     if (!CemiFrame::isValidRequest(cemi, cemiLength))
     {
         dump(softUART.println("ERROR cEMI req");)
-        sendCemiFrame(buffer, CemiFrame::negativeConfirmation(&buffer[CEMI_MESSAGE_CODE_INDEX], cemi, cemiLength));
+        sendCemiFrame(buffer, CemiFrame::negativeConfirmation(&buffer[MESSAGE_CODE_INDEX], cemi, cemiLength));
         return;
     }
 
@@ -551,7 +549,7 @@ void processCemiDataRequest(const uint8_t* cemi, const uint8_t cemiLength)
     uint8_t* knxSendBuffer = bcuFt12.acquireSendBuffer();
     const uint16_t knxTelegramLength = CemiFrame::telegramFromRequest(knxSendBuffer, cemi, bcuFt12.ownAddress());
     // As in the EMI mode, the confirmation is sent before the telegram is on the bus
-    sendCemiFrame(buffer, CemiFrame::confirmationFromTelegram(&buffer[CEMI_MESSAGE_CODE_INDEX], knxSendBuffer, false));
+    sendCemiFrame(buffer, CemiFrame::confirmationFromTelegram(&buffer[MESSAGE_CODE_INDEX], knxSendBuffer, false));
     dump(softUART.println("Kou ", knxTelegramLength);)
     bcuFt12.bus->sendTelegram(knxSendBuffer, knxTelegramLength);
 }
@@ -569,7 +567,7 @@ void processCemiFrame(const uint8_t* cemi, const uint8_t cemiLength)
         return;
     }
     uint8_t* buffer = getFtFrameOut();
-    sendCemiFrame(buffer, CemiFrame::managementResponse(&buffer[CEMI_MESSAGE_CODE_INDEX], cemi, cemiLength));
+    sendCemiFrame(buffer, CemiFrame::managementResponse(&buffer[MESSAGE_CODE_INDEX], cemi, cemiLength));
 }
 #endif
 
@@ -621,7 +619,7 @@ bool processVariableFrame(const uint8_t* emiFrame, const FtFrameLength emiFrameL
     if (userDataLength >= VARIABLE_FRAME_USER_DATA_LENGTH_MIN)
     {
         // cEMI message without the control field
-        processCemiFrame(&emiFrame[CEMI_MESSAGE_CODE_INDEX], userDataLength - 1);
+        processCemiFrame(&emiFrame[MESSAGE_CODE_INDEX], userDataLength - 1);
     }
     return true;
 #else
@@ -720,7 +718,7 @@ void processTelegram()
     const auto knxTelegramLength = static_cast<uint16_t>(bcuFt12.bus->telegramLen - 1);
     dump(softUART.print("Kin ", knxTelegramLength);)
     // A telegram that does not fit into a FT1.2 frame is discarded and counted
-    const uint8_t cemiLength = cemiFrame.indicationFromTelegram(&buffer[CEMI_MESSAGE_CODE_INDEX],
+    const uint8_t cemiLength = cemiFrame.indicationFromTelegram(&buffer[MESSAGE_CODE_INDEX],
                                                                 bcuFt12.bus->telegram, knxTelegramLength);
     if (cemiLength == 0)
     {
@@ -781,9 +779,7 @@ void loop()
                     )
                     sendFrameCountBit = frameCountBitAfterAck(sendFrameCountBit, ftFrameOutBufferLength);
                     resetTx();
-#if defined(FT12_CEMI)
                     sendHeldFrame();
-#endif
                     digitalWrite(LED_SERIAL_RX, LED_OFF);
                     continue;
                 }
@@ -876,12 +872,16 @@ void loop()
                     break;
 
                 case FtError::FT_NO_ERROR:
-#if defined(FT12_CEMI)
                 {
                     // A repetition gets its ACK again and is dropped in processVariableFrame()
                     const FtControlField receivedCf = controlFieldFromByte(ftFrameIn[4]);
+#if defined(FT12_CEMI)
                     const bool repetition = ft12ReceiveState.repeated(receivedCf.frameCountBit,
                                                                       ftFrameIn[ftFrameInLen - 2]);
+#else
+                    const bool repetition = repeatedFrame(receivedCf.frameCountBit, ftFrameIn[ftFrameInLen - 2],
+                                                          rcvFrameCountBit, lastCheckSum);
+#endif
                     if (!receivedFrameAccepted(ftFrameHeldUserDataLength, repetition))
                     {
                         // No room for a further response; without the ACK the other side repeats the frame
@@ -889,7 +889,6 @@ void loop()
                         break;
                     }
                 }
-#endif
                     sendFt12Ack();
                     dump(
                         if (ackPending())
@@ -916,10 +915,8 @@ void loop()
     if (ft12AckTimeout.expired())
     {
         sendFt12RepeatedFrame();
-#if defined(FT12_CEMI)
         // The service may have ended at the repeat limit
         sendHeldFrame();
-#endif
     }
 
     if (bcuFt12.bus->telegramReceived() && !ackPending())

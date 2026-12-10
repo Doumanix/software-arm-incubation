@@ -178,19 +178,10 @@ bool frameCountBitAfterRepeatLimit(const bool frameCountBit)
     return !frameCountBit;
 }
 
-#if defined(FT12_CEMI)
 bool newFrameWaits(const FtFrameLength waitingFrameLength)
 {
     return waitingFrameLength != 0;
 }
-#else
-bool newFrameWaits(const FtFrameLength waitingFrameLength)
-{
-    // EMI mode, current behaviour of app_main.cpp sendVariableFrame(): a new frame is sent at once and replaces the
-    // waiting frame
-    return false;
-}
-#endif
 
 bool repeatedFrame(const bool frameCountBit, const uint8_t checkSum, const bool lastFrameCountBit,
                    const int16_t lastCheckSum)
@@ -202,18 +193,10 @@ bool repeatedFrame(const bool frameCountBit, const uint8_t checkSum, const bool 
     return checkSum == lastCheckSum;
 }
 
-#if defined(FT12_CEMI)
 bool receivedFrameAccepted(const uint8_t heldUserDataLength, const bool repetition)
 {
     return (heldUserDataLength == 0) || repetition;
 }
-#else
-bool receivedFrameAccepted(const uint8_t heldUserDataLength, const bool repetition)
-{
-    // EMI mode, current behaviour of app_main.cpp loop(): every received frame gets its ACK
-    return true;
-}
-#endif
 
 #if defined(FT12_CEMI)
 bool Ft12ReceiveState::repeated(const bool frameCountBit, const uint8_t checkSum) const
