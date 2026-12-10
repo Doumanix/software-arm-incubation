@@ -64,7 +64,7 @@ TEST_CASE("The status response never sets the data flow control bit", "[ft12_pro
     REQUIRE(controlField == StatusResponseControlField);
 }
 
-TEST_CASE("A REQ_STATUS gets only the status response, a SEND_RESET gets the ACK", "[ft12_protocol][!shouldfail]")
+TEST_CASE("A REQ_STATUS gets only the status response, a SEND_RESET gets the ACK", "[ft12_protocol]")
 {
     // REQUEST/RESPOND: the answer to a REQ_STATUS is the RESPOND frame, KNX Spec. 3.0 3/6/2 6.4.5.4 p.27; the ACK
     // before it was seen in the HIL 748 (E7)
