@@ -43,9 +43,10 @@ Logic::Logic(unsigned int logicBase, unsigned int no, unsigned int chans,
         bcu.comObjects->requestObjectRead(extLogicalObjectAComObjNo);
         bcu.comObjects->requestObjectRead(extLogicalObjectBComObjNo);
     }
+    doLogic(false);
 }
 
-void Logic::doLogic(void)
+void Logic::doLogic(bool sendResult)
 {
     unsigned int result = 0;
     unsigned int chanModePtr = 0;
@@ -93,6 +94,11 @@ void Logic::doLogic(void)
     {
         result ^= 1;
     }
+    if (!sendResult)
+    {   // the start values only set the last result, nothing is sent
+        lastResult = result;
+        return;
+    }
     switch (sendCondition)
     {
     case SEND_COND_INPUT:
@@ -106,8 +112,8 @@ void Logic::doLogic(void)
         ;
         break;
     case SEND_COND_SCENE:
-        if (result)
-        {
+        if (result && !lastResult)
+        {   // the scene is recalled only when the result changes to 1
             bcu.comObjects->objectWrite(outLogicalObjectComObjNo, numScene);
         }
         ;
@@ -116,6 +122,7 @@ void Logic::doLogic(void)
         bcu.comObjects->objectSetValue(outLogicalObjectComObjNo, result);
         break;
     }
+    lastResult = result;
 }
 
 void Logic::inputChanged(int num, int value)
@@ -124,7 +131,7 @@ void Logic::inputChanged(int num, int value)
     if (chanMode != CHAN_MODE_DISABLED)
     {
         inputs[num] = value ? 1 : 0;
-        doLogic();
+        doLogic(true);
     }
 }
 
@@ -136,7 +143,7 @@ void Logic::objectUpdated(int objno)
         if (chanMode != CHAN_MODE_DISABLED)
         {
             inputs[channels] = bcu.comObjects->objectRead(extLogicalObjectAComObjNo);
-            doLogic();
+            doLogic(true);
         }
     }
     if (objno == extLogicalObjectBComObjNo)
@@ -145,7 +152,7 @@ void Logic::objectUpdated(int objno)
         if (chanMode != CHAN_MODE_DISABLED)
         {
             inputs[channels+1] = bcu.comObjects->objectRead(extLogicalObjectBComObjNo);
-            doLogic();
+            doLogic(true);
         }
     }
 }
