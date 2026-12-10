@@ -59,8 +59,7 @@ TEST_CASE("The status response never sets the data flow control bit", "[ft12_pro
     REQUIRE(controlField == StatusResponseControlField);
 }
 
-TEST_CASE("The ACK of a repeated frame does not alternate the frame count bit again",
-          "[ft12_protocol]" FT12_EMI_SHOULDFAIL)
+TEST_CASE("The ACK of a repeated frame does not alternate the frame count bit again", "[ft12_protocol]")
 {
 #if defined(FT12_CEMI)
     const uint8_t longUserData = GENERATE(LongUserData248, LongUserData252, LongUserData253, LongestUserData);
@@ -83,8 +82,7 @@ TEST_CASE("The ACK of a repeated frame does not alternate the frame count bit ag
     REQUIRE(frameCountBitAfterAck(frameCountBit, shortFrame) == longFrameCountBit);
 }
 
-TEST_CASE("A service that ends at the repeat limit alternates the frame count bit",
-          "[ft12_protocol]" FT12_EMI_SHOULDFAIL)
+TEST_CASE("A service that ends at the repeat limit alternates the frame count bit", "[ft12_protocol]")
 {
     // FCB of the first frame after a reset, KNX Spec. 3.0 3/6/2 6.4.6 p.27; sendFrameCountBit in app_main.cpp:51
     const bool endedFrameCountBit = true;
