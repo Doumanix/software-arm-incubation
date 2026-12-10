@@ -209,18 +209,10 @@ void Ft12ReceiveState::processed(const bool frameCountBit, const uint8_t checkSu
     processedCheckSum = checkSum;
 }
 
-#if defined(FT12_CEMI)
 void Ft12ReceiveState::frameEnded()
 {
     // The processed frame is kept, so that its repetition is recognised; only reset() forgets it
 }
-#else
-void Ft12ReceiveState::frameEnded()
-{
-    // EMI mode, current behaviour of app_main.cpp resetRx(): the checksum of the processed frame is forgotten
-    processedCheckSum = InvalidCheckSum;
-}
-#endif
 
 void Ft12ReceiveState::reset()
 {

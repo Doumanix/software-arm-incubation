@@ -8,13 +8,6 @@
 
 #include <catch.hpp>
 
-#if defined(FT12_CEMI)
-#define FT12_EMI_SHOULDFAIL
-#else
-// The EMI mode of app_main.cpp does not use the tested function yet, ft12_protocol.cpp keeps its current behaviour
-#define FT12_EMI_SHOULDFAIL "[!shouldfail]"
-#endif
-
 namespace
 {
 
@@ -198,7 +191,7 @@ TEST_CASE("A repetition of the processed L_Data.req gets its ACK while the L_Dat
 }
 
 TEST_CASE("A repetition of a processed frame is recognised after the end of its reception",
-          "[ft12_protocol]" FT12_EMI_SHOULDFAIL)
+          "[ft12_protocol]")
 {
     // L_Data.req L 255 of the HIL 719 (12.684 s), control field 53 (FCB 0), KNX Spec. 3.0 3/6/2 6.4.4.2 p.25
     const bool reqFrameCountBit = false;
