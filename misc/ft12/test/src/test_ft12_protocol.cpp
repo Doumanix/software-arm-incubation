@@ -40,7 +40,13 @@ constexpr uint32_t ExchangeTimeoutMs = 54;           //!< ft12ExchangeTimeoutMs 
 // ACK time-outs: frame of L + 6 octets with 11 bits each (start, 8 data, even parity, stop, 3/6/2 6.4.2 p.22) at
 // 19200 baud, rounded up to full milliseconds, plus ExchangeTimeoutMs
 constexpr uint32_t ReadAckTimeoutMs = 66;            //!< L 14: 20 x 11 bits = 220 bits = 11.5 ms -> 12 ms + 54 ms
+#if defined(FT12_CEMI)
+constexpr uint8_t LongAckTimeoutUserData = LongUserData253;
 constexpr uint32_t LongAckTimeoutMs = 203;           //!< L 253: 259 x 11 bits = 2849 bits = 148.4 ms -> 149 ms + 54 ms
+#else
+constexpr uint8_t LongAckTimeoutUserData = LongestUserData;
+constexpr uint32_t LongAckTimeoutMs = 72;            //!< L 24: 30 x 11 bits = 330 bits = 17.2 ms -> 18 ms + 54 ms
+#endif
 
 constexpr uint8_t DataFlowControlMask = 1 << 4;      //!< DFC in the control field of the secondary station, 6.4.4.3 p.26
 constexpr uint8_t StatusResponseControlField = 0x8b; //!< DIR 1, PRM 0, RES 0, DFC 0, RESPOND_STATUS 0Bh, 6.4.4.3 p.26
@@ -150,18 +156,16 @@ TEST_CASE("A L_Data.con waits until the L_Data.ind reaches the repeat limit", "[
     REQUIRE(frameCountBit == indFrameCountBit);
 }
 
-#if defined(FT12_CEMI)
 TEST_CASE("The ACK time-out runs from the end of the sent frame", "[ft12_protocol]")
 {
     const FtFrameLength readFrame = VARIABLE_FRAME_HEADER_LENGTH + ReadUserData;
-    const FtFrameLength longFrame = VARIABLE_FRAME_HEADER_LENGTH + LongUserData253;
+    const FtFrameLength longFrame = VARIABLE_FRAME_HEADER_LENGTH + LongAckTimeoutUserData;
 
     // The time-out starts when serial.write() returns, app_main.cpp sendFt12withAckWaiting(); the whole frame may still
     // wait in the transmit buffer. The exchange time-out runs from the end of the frame, 3/6/2 6.4.8 p.29
     REQUIRE(ackTimeoutMs(readFrame, BaudRate, ExchangeTimeoutMs) == ReadAckTimeoutMs);
     REQUIRE(ackTimeoutMs(longFrame, BaudRate, ExchangeTimeoutMs) == LongAckTimeoutMs);
 }
-#endif
 
 TEST_CASE("A repetition of the processed L_Data.req gets its ACK while the L_Data.con is held", "[ft12_protocol]")
 {
@@ -222,7 +226,6 @@ TEST_CASE("A repetition of a processed frame is recognised after the end of its 
     REQUIRE_FALSE(state.repeated(reqFrameCountBit, ReqCheckSum));
 }
 
-#if defined(FT12_CEMI)
 TEST_CASE("A long frame is written to the serial port in parts that fit into the transmit buffer",
           "[ft12_protocol]")
 {
@@ -244,4 +247,3 @@ TEST_CASE("A long frame is written to the serial port in parts that fit into the
     }
     REQUIRE(writtenLength == frameLength);
 }
-#endif

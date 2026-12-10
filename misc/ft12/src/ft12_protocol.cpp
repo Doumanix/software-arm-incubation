@@ -220,7 +220,6 @@ void Ft12ReceiveState::reset()
     processedCheckSum = InvalidCheckSum;
 }
 
-#if defined(FT12_CEMI)
 uint32_t ackTimeoutMs(const FtFrameLength frameLength, const uint32_t baudRate, const uint32_t exchangeTimeoutMs)
 {
     const uint32_t frameBits = frameLength * FT12_CHARACTER_BITS;
@@ -236,6 +235,5 @@ FtFrameLength transmitChunkLength(const FtFrameLength remainingLength)
     }
     return remainingLength;
 }
-#endif
 
 /** @}*/

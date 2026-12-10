@@ -425,7 +425,6 @@ private:
     int16_t processedCheckSum = InvalidCheckSum; //!< Checksum of the last processed frame, InvalidCheckSum if none
 };
 
-#if defined(FT12_CEMI)
 /**
  * \brief Bits of one character on the line: start bit, 8 data bits, even parity bit, stop bit.
  * \note KNX Spec. 3.0 3/6/2 6.4.2 p.22 Physical Interface
@@ -466,7 +465,6 @@ constexpr uint16_t FT12_TRANSMIT_BUFFER_CAPACITY = FT12_TRANSMIT_BUFFER_SIZE - 1
  *         fits into the empty transmit buffer and the first part starts the transmitter
  */
 FtFrameLength transmitChunkLength(FtFrameLength remainingLength);
-#endif
 
 #endif /* FT12_PROTOCOL_H_ */
 /** @}*/
