@@ -198,7 +198,6 @@ bool receivedFrameAccepted(const uint8_t heldUserDataLength, const bool repetiti
     return (heldUserDataLength == 0) || repetition;
 }
 
-#if defined(FT12_CEMI)
 bool Ft12ReceiveState::repeated(const bool frameCountBit, const uint8_t checkSum) const
 {
     return repeatedFrame(frameCountBit, checkSum, processedFrameCountBit, processedCheckSum);
@@ -210,10 +209,18 @@ void Ft12ReceiveState::processed(const bool frameCountBit, const uint8_t checkSu
     processedCheckSum = checkSum;
 }
 
+#if defined(FT12_CEMI)
 void Ft12ReceiveState::frameEnded()
 {
     // The processed frame is kept, so that its repetition is recognised; only reset() forgets it
 }
+#else
+void Ft12ReceiveState::frameEnded()
+{
+    // EMI mode, current behaviour of app_main.cpp resetRx(): the checksum of the processed frame is forgotten
+    processedCheckSum = InvalidCheckSum;
+}
+#endif
 
 void Ft12ReceiveState::reset()
 {
@@ -221,6 +228,7 @@ void Ft12ReceiveState::reset()
     processedCheckSum = InvalidCheckSum;
 }
 
+#if defined(FT12_CEMI)
 uint32_t ackTimeoutMs(const FtFrameLength frameLength, const uint32_t baudRate, const uint32_t exchangeTimeoutMs)
 {
     const uint32_t frameBits = frameLength * FT12_CHARACTER_BITS;

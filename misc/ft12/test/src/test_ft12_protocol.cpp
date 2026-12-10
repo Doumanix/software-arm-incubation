@@ -197,9 +197,8 @@ TEST_CASE("A repetition of the processed L_Data.req gets its ACK while the L_Dat
     REQUIRE(receivedFrameAccepted(heldConUserData, Repetition));
 }
 
-#if defined(FT12_CEMI)
 TEST_CASE("A repetition of a processed frame is recognised after the end of its reception",
-          "[ft12_protocol]")
+          "[ft12_protocol]" FT12_EMI_SHOULDFAIL)
 {
     // L_Data.req L 255 of the HIL 719 (12.684 s), control field 53 (FCB 0), KNX Spec. 3.0 3/6/2 6.4.4.2 p.25
     const bool reqFrameCountBit = false;
@@ -229,7 +228,6 @@ TEST_CASE("A repetition of a processed frame is recognised after the end of its 
     state.reset();
     REQUIRE_FALSE(state.repeated(reqFrameCountBit, ReqCheckSum));
 }
-#endif
 
 #if defined(FT12_CEMI)
 TEST_CASE("A long frame is written to the serial port in parts that fit into the transmit buffer",

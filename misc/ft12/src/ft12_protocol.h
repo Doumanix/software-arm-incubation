@@ -385,7 +385,6 @@ bool repeatedFrame(bool frameCountBit, uint8_t checkSum, bool lastFrameCountBit,
  */
 bool receivedFrameAccepted(uint8_t heldUserDataLength, bool repetition);
 
-#if defined(FT12_CEMI)
 /**
  * @brief Receive state of the secondary station: FCB and checksum of the last processed frame.
  * @details A repetition of the last processed frame (@ref repeatedFrame) gets its ACK again and is not processed a
@@ -426,6 +425,7 @@ private:
     int16_t processedCheckSum = InvalidCheckSum; //!< Checksum of the last processed frame, InvalidCheckSum if none
 };
 
+#if defined(FT12_CEMI)
 /**
  * \brief Bits of one character on the line: start bit, 8 data bits, even parity bit, stop bit.
  * \note KNX Spec. 3.0 3/6/2 6.4.2 p.22 Physical Interface
