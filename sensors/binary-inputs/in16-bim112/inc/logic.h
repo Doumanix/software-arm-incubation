@@ -46,7 +46,7 @@ public:
     void objectUpdated(int objno);
 
 private:
-    void doLogic(void);
+    void doLogic(bool sendResult);
 
     unsigned int configBase;
     unsigned int number;
@@ -58,6 +58,7 @@ private:
     unsigned int numScene;
     unsigned int inputCfgPtr;
     unsigned int inputs[MAX_CHANNELS + 2];
+    unsigned int lastResult; // result of the last evaluation
 
     int extLogicalObjectAComObjNo;
     int extLogicalObjectBComObjNo;
