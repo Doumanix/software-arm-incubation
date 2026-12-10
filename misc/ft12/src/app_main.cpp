@@ -49,26 +49,24 @@ uint32_t lastSerialRecvTime = 0;
 uint32_t lastSerialSendTime = 0;
 
 bool sendFrameCountBit = true;
-#if defined(FT12_CEMI)
 Ft12ReceiveState ft12ReceiveState; //!< FCB and checksum of the last processed frame, forgotten only in reset()
-#else
-bool rcvFrameCountBit = true;
-
-int16_t lastCheckSum = InvalidCheckSum;
-#endif
 Timeout ft12AckTimeout;     //!< waiting for ft12 ACK timeout
 Timeout knxRxTimeout;       //!< KNX-Rx LED blinking timeout
 
 FtFrameType ftFrameType = FT_NONE;
 
-#if defined(FT12_CEMI)
-CemiFrame cemiFrame; //!< Converts between cEMI and KNX telegrams, counts discarded telegrams from the bus
-
-/** Index of the message code in a FT1.2 variable frame: start, length, length, start, control field, 3/6/2 6.4.3.3.1 */
-constexpr uint8_t CEMI_MESSAGE_CODE_INDEX = 5;
+/**
+ * Index of the EMI or cEMI message code in a FT1.2 variable frame: start, length, length, start, control field,
+ * 3/6/2 6.4.3.3.1
+ */
+constexpr uint8_t MESSAGE_CODE_INDEX = 5;
 
 /** User data length of the frame in ftFrameOut that waits for the end of the running service, 0 if none */
 uint8_t ftFrameHeldUserDataLength = 0;
+
+#if defined(FT12_CEMI)
+CemiFrame cemiFrame; //!< Converts between cEMI and KNX telegrams, counts discarded telegrams from the bus
+#endif
 
 /** Size of the transmit buffer of the serial port, see @ref FT12_TRANSMIT_BUFFER_SIZE */
 constexpr auto ft12TransmitBufferSize = RingBuffer::Size::bytes_128;
@@ -92,19 +90,12 @@ void writeFrame(const uint8_t* frame, const FtFrameLength frameLength)
         writtenLength += chunkLength;
     }
 }
-#endif
 
 bool ackPending()
 {
-#if defined(FT12_CEMI)
     // The sent frame waits for its ACK until its service ends with the ACK or at the repeat limit. Asking the time-out
     // here would stop it when it just expired (Timeout::expired()), and the frame would never be repeated.
     return ftFrameOutBufferLength != 0;
-#else
-    const auto stopped = ft12AckTimeout.stopped();
-    const auto expired = ft12AckTimeout.expired();
-    return !stopped && !expired;
-#endif
 }
 
 void resetTx()
@@ -120,11 +111,7 @@ void resetRx()
     ftFrameInLen = 0;
     ftFrameType = FT_NONE;
     lastSerialRecvTime = 0;
-#if defined(FT12_CEMI)
     ft12ReceiveState.frameEnded();
-#else
-    lastCheckSum = InvalidCheckSum;
-#endif
 }
 
 /**
@@ -134,16 +121,10 @@ void reset()
 {
     serial.clearBuffers();
     sendFrameCountBit = true;
-#if defined(FT12_CEMI)
     ft12ReceiveState.reset();
-#else
-    rcvFrameCountBit = true;
-#endif
     resetTx();
     resetRx();
-#if defined(FT12_CEMI)
     ftFrameHeldUserDataLength = 0;
-#endif
 }
 
 uint8_t * getFtFrameOut()
@@ -187,51 +168,16 @@ void sendFt12withAckWaiting(uint8_t* frame, const int32_t frameSize)
         return;
     }
 
-    // In the cEMI mode a new frame never meets a frame that waits for its ACK, sendVariableFrame() holds it back until
-    // the service ends and sets the FCB of the new service then. So the FCB is not alternated in the frame only.
-#if !defined(FT12_CEMI)
-    // ReSharper disable once CppDFAArrayIndexOutOfBounds
-    FtControlField cf  = controlFieldFromByte(frame[CONTROL_FIELD_POSITION]);
-    if (cf.frameCountBitValid && ackPending())
-    {
-        ///\todo This happens, when calimero sends a non-blocking frame, followed by another frame
-        // E.g. non-blocking TL4 T_ACK followed by blocking T_DataConnected within
-        // #68#09#09#68 #73#11#00#00#00#FF#C0#60#C2#65#16 (calimero log: sending FT1.2 frame, non-blocking, attempt 1)
-        // #68#17#17#68 #53#11#0C#00#00#FF#C0#6E#46#F8#BF#3D#90#02#13#49#84#5E#AF#67#AB#F5#5D#BA#16 (calimero log: sending FT1.2 frame, blocking, attempt 1)
-        // Maybe this is a bug in calimero related to https://github.com/calimero-project/calimero-core/issues/91
-
-        //debugFatal();
-        uint8_t operand;
-        if (cf.frameCountBit) // we flip 5.bit, so calculate new checksum
-        {
-            operand = -(1 << 5);
-        }
-        else
-        {
-            operand = +(1 << 5);
-        }
-        frame[frameSize - 2] = (frame[frameSize - 2] + operand) % 256; // set checksum for flipped frameCountBit
-        cf.frameCountBit = !cf.frameCountBit; // flip frameCountBit
-        // ReSharper disable once CppDFAArrayIndexOutOfBounds
-        frame[CONTROL_FIELD_POSITION] = controlFieldToByte(cf);
-    }
-#endif
+    // A new frame never meets a frame that waits for its ACK, sendVariableFrame() holds it back until the service ends
+    // and sets the FCB of the new service then. So the FCB is not alternated in the frame only.
     resetTx();
 
     ftFrameOutBufferLength = frameSize;
     memcpy(ftFrameOutBuffer, frame, ftFrameOutBufferLength);
-#if defined(FT12_CEMI)
     writeFrame(frame, ftFrameOutBufferLength);
-#else
-    serial.write(frame, ftFrameOutBufferLength);
-#endif
     lastSerialSendTime = millis();
-#if defined(FT12_CEMI)
     // The exchange time-out runs from the end of the frame, KNX Spec. 3.0 3/6/2 6.4.8 p.29
     ft12AckTimeout.start(ackTimeoutMs(ftFrameOutBufferLength, FT12_BAUD_RATE, ft12ExchangeTimeoutMs));
-#else
-    ft12AckTimeout.start(ft12ExchangeTimeoutMs);
-#endif
     digitalWrite(LED_SERIAL_RX, LED_ON);
     dump(softUART.print("<-Tx ", ftFrameOutBufferLength);)
 }
@@ -246,20 +192,13 @@ void sendFt12RepeatedFrame()
 
     if (repeatCounter <= 0)
     {
-#if defined(FT12_CEMI)
         sendFrameCountBit = frameCountBitAfterRepeatLimit(sendFrameCountBit);
-#endif
         resetTx();
         return;
     }
 
-#if defined(FT12_CEMI)
     writeFrame(ftFrameOutBuffer, ftFrameOutBufferLength);
     ft12AckTimeout.start(ackTimeoutMs(ftFrameOutBufferLength, FT12_BAUD_RATE, ft12ExchangeTimeoutMs));
-#else
-    serial.write(ftFrameOutBuffer, ftFrameOutBufferLength);
-    ft12AckTimeout.start(ft12ExchangeTimeoutMs);
-#endif
     repeatCounter--;
     digitalWrite(LED_SERIAL_RX, LED_ON);
     dump(softUART.println("ERROR Tx ", ftFrameOutBufferLength);)
@@ -268,23 +207,17 @@ void sendFt12RepeatedFrame()
 /**
  * \brief Send the status response as a fixed frame.
  * 
- * The status response is sent in response to an @ref FC_REQ_STATUS function code and contains the data flow control bit
- * which indicates if the BCU can receive more frames or not.
- * \param bufferFull  The data flow control bit to send in the status response, true if the ft12 part is busy, false otherwise
+ * The status response is sent in response to an @ref FC_REQ_STATUS function code. Its data flow control bit is never
+ * set, see @ref statusResponseControlField.
  * \note KNX Spec. 3.0 3/6/2 6.4.4.3 p.26 Control Field from secondary station
  * \warning This function is UNTESTED, because I have no idea who would trigger it.
  */
-void sendFt12StatusResponse(const bool bufferFull)
+void sendFt12StatusResponse()
 {
-    dump(softUART.println("FC_RESPOND_STATUS ", bufferFull);)
-    constexpr uint8_t DIR = 1 << 7; // BAU (bus access unit) to external station
-    constexpr uint8_t PRM = 0 << 6; // Message from responding station
-    constexpr uint8_t RES = 0 << 5; // reserved
-    const uint8_t DFC = bufferFull << 4; // Data flow control
-
+    dump(softUART.println("FC_RESPOND_STATUS");)
     uint8_t frame[FIXED_FRAME_LENGTH];
     frame[0] = FT_FIXED_START;
-    frame[1] = DIR | PRM | RES | DFC | FC_RESPOND_STATUS;
+    frame[1] = statusResponseControlField();
     frame[2] = frame[1]; // checksum modulo 256 of one byte control field is the same as the control field
     frame[3] = FT_END;
     serial.write(frame, FIXED_FRAME_LENGTH);
@@ -322,13 +255,10 @@ BcuBase* setup()
     bcuFt12.setOwnAddress(FT_OWN_KNX_ADDRESS);
     serial.setTxPin(PIN_FT_SERIAL_TX);
     pinMode(PIN_FT_SERIAL_RX, SERIAL_RXD | PULL_UP | HYSTERESIS);
-#if defined(FT12_CEMI)
-    // writeFrame() splits a frame into parts that fit into this transmit buffer
+    // ACKs are just one byte, and we need to be fast. writeFrame() splits a frame into parts that fit into the transmit
+    // buffer
     serial.begin(FT12_BAUD_RATE, SERIAL_8E1, RxTriggerLevel::CHAR_1, RingBuffer::Size::bytes_128,
                  ft12TransmitBufferSize);
-#else
-    serial.begin(FT12_BAUD_RATE, SERIAL_8E1, RxTriggerLevel::CHAR_1); /// ACKs are just one byte, and we need to be fast
-#endif
     reset();
     return &bcuFt12;
 }
@@ -421,7 +351,8 @@ void sendVariableFrame(uint8_t* frame, const FtFunctionCode& funcCode, const Emi
     dirtyCheckAndReplaceInvalidDefaultSenderAddress(frame, funcCode, emi, userDataLength);
 #endif
 
-#if defined(FT12_CEMI)
+    // In the EMI mode the message code is not yet in the frame, a held frame needs it in sendHeldFrame()
+    frame[MESSAGE_CODE_INDEX] = emi;
     if (newFrameWaits(ftFrameOutBufferLength))
     {
         // The frame (always ftFrameOut) waits there for the end of the running service and gets its control field
@@ -429,7 +360,6 @@ void sendVariableFrame(uint8_t* frame, const FtFunctionCode& funcCode, const Emi
         ftFrameHeldUserDataLength = userDataLength;
         return;
     }
-#endif
 
     const FtControlField cf { true, true, sendFrameCountBit, true, funcCode };
     frame[0] = FT_VARIABLE_START;
@@ -437,14 +367,12 @@ void sendVariableFrame(uint8_t* frame, const FtFunctionCode& funcCode, const Emi
     frame[2] = userDataLength;
     frame[3] = FT_VARIABLE_START;
     frame[4] = controlFieldToByte(cf);
-    frame[5] = emi;
 
     frame[4 + userDataLength] = calcCheckSum(frame, userDataLength);
     frame[5 + userDataLength] = FT_END;
     sendFt12withAckWaiting(frame, userDataLength + VARIABLE_FRAME_HEADER_LENGTH);
 }
 
-#if defined(FT12_CEMI)
 /**
  * \brief Send the frame held back in ftFrameOut, when the service of the previous frame has ended.
  * \note KNX Spec. 3.0 3/6/2 6.4.5.2 p.26 Send/Confirm service, 6.4.5.3 p.27 the FCB alternates for the new service
@@ -457,10 +385,9 @@ void sendHeldFrame()
     }
     const uint8_t userDataLength = ftFrameHeldUserDataLength;
     ftFrameHeldUserDataLength = 0;
-    const auto emi = static_cast<EmiCode>(ftFrameOut[CEMI_MESSAGE_CODE_INDEX]);
+    const auto emi = static_cast<EmiCode>(ftFrameOut[MESSAGE_CODE_INDEX]);
     sendVariableFrame(ftFrameOut, FC_SEND_UDAT, emi, userDataLength);
 }
-#endif
 
 /**
  * Process a fixed length FT frame
@@ -488,7 +415,7 @@ bool processFixedFrame(const uint8_t* frame)
 
         case FC_REQ_STATUS:
             dump(softUART.println("FC_REQ_STATUS");)
-            sendFt12StatusResponse(ackPending());
+            sendFt12StatusResponse();
             return true;
 
         default:
@@ -534,7 +461,7 @@ void handleDataConnectedRequest(const uint8_t * frame, const uint8_t frameLength
 #if defined(FT12_CEMI)
 /**
  * Send a cEMI message as FT1.2 variable frame.
- * @param frame      FT1.2 frame, the cEMI message starts at @ref CEMI_MESSAGE_CODE_INDEX
+ * @param frame      FT1.2 frame, the cEMI message starts at @ref MESSAGE_CODE_INDEX
  * @param cemiLength Length of the cEMI message, 0 sends nothing
  */
 void sendCemiFrame(uint8_t* frame, const uint8_t cemiLength)
@@ -544,7 +471,7 @@ void sendCemiFrame(uint8_t* frame, const uint8_t cemiLength)
         return;
     }
     // +1 control field
-    sendVariableFrame(frame, FC_SEND_UDAT, static_cast<EmiCode>(frame[CEMI_MESSAGE_CODE_INDEX]), cemiLength + 1);
+    sendVariableFrame(frame, FC_SEND_UDAT, static_cast<EmiCode>(frame[MESSAGE_CODE_INDEX]), cemiLength + 1);
 }
 
 /**
@@ -557,7 +484,7 @@ void processCemiDataRequest(const uint8_t* cemi, const uint8_t cemiLength)
     if (!CemiFrame::isValidRequest(cemi, cemiLength))
     {
         dump(softUART.println("ERROR cEMI req");)
-        sendCemiFrame(buffer, CemiFrame::negativeConfirmation(&buffer[CEMI_MESSAGE_CODE_INDEX], cemi, cemiLength));
+        sendCemiFrame(buffer, CemiFrame::negativeConfirmation(&buffer[MESSAGE_CODE_INDEX], cemi, cemiLength));
         return;
     }
 
@@ -565,7 +492,7 @@ void processCemiDataRequest(const uint8_t* cemi, const uint8_t cemiLength)
     uint8_t* knxSendBuffer = bcuFt12.acquireSendBuffer();
     const uint16_t knxTelegramLength = CemiFrame::telegramFromRequest(knxSendBuffer, cemi, bcuFt12.ownAddress());
     // As in the EMI mode, the confirmation is sent before the telegram is on the bus
-    sendCemiFrame(buffer, CemiFrame::confirmationFromTelegram(&buffer[CEMI_MESSAGE_CODE_INDEX], knxSendBuffer, false));
+    sendCemiFrame(buffer, CemiFrame::confirmationFromTelegram(&buffer[MESSAGE_CODE_INDEX], knxSendBuffer, false));
     dump(softUART.println("Kou ", knxTelegramLength);)
     bcuFt12.bus->sendTelegram(knxSendBuffer, knxTelegramLength);
 }
@@ -583,7 +510,7 @@ void processCemiFrame(const uint8_t* cemi, const uint8_t cemiLength)
         return;
     }
     uint8_t* buffer = getFtFrameOut();
-    sendCemiFrame(buffer, CemiFrame::managementResponse(&buffer[CEMI_MESSAGE_CODE_INDEX], cemi, cemiLength));
+    sendCemiFrame(buffer, CemiFrame::managementResponse(&buffer[MESSAGE_CODE_INDEX], cemi, cemiLength));
 }
 #endif
 
@@ -608,34 +535,19 @@ bool processVariableFrame(const uint8_t* emiFrame, const FtFrameLength emiFrameL
         return false;
     }
 
-#if defined(FT12_CEMI)
     if (ft12ReceiveState.repeated(cf.frameCountBit, checkSum))
     {
         // Repetition of the last processed frame, 3/6/2 6.4.5.3: it got its ACK again and is not processed twice
         return true;
     }
     ft12ReceiveState.processed(cf.frameCountBit, checkSum);
-#else
-    // Compare cf.frameCountBit and checksum with last received once
-    if (cf.frameCountBit == rcvFrameCountBit)
-    {
-        if ((checkSum == lastCheckSum) && (lastCheckSum != InvalidCheckSum))
-        {
-            // Same cf.frameCountBit and checksum => ignore already received repeated frame
-            ///\todo maybe we need to send our last L_Data_Con?
-            return true;
-        }
-    }
-    rcvFrameCountBit = cf.frameCountBit;
-    lastCheckSum = checkSum;
-#endif
 
 #if defined(FT12_CEMI)
     const uint8_t userDataLength = emiFrame[1];
     if (userDataLength >= VARIABLE_FRAME_USER_DATA_LENGTH_MIN)
     {
         // cEMI message without the control field
-        processCemiFrame(&emiFrame[CEMI_MESSAGE_CODE_INDEX], userDataLength - 1);
+        processCemiFrame(&emiFrame[MESSAGE_CODE_INDEX], userDataLength - 1);
     }
     return true;
 #else
@@ -734,7 +646,7 @@ void processTelegram()
     const auto knxTelegramLength = static_cast<uint16_t>(bcuFt12.bus->telegramLen - 1);
     dump(softUART.print("Kin ", knxTelegramLength);)
     // A telegram that does not fit into a FT1.2 frame is discarded and counted
-    const uint8_t cemiLength = cemiFrame.indicationFromTelegram(&buffer[CEMI_MESSAGE_CODE_INDEX],
+    const uint8_t cemiLength = cemiFrame.indicationFromTelegram(&buffer[MESSAGE_CODE_INDEX],
                                                                 bcuFt12.bus->telegram, knxTelegramLength);
     if (cemiLength == 0)
     {
@@ -793,14 +705,9 @@ void loop()
                             softUART.println("ERROR FT_NONE:ACK");
                         }
                     )
-#if defined(FT12_CEMI)
                     sendFrameCountBit = frameCountBitAfterAck(sendFrameCountBit, ftFrameOutBufferLength);
                     resetTx();
                     sendHeldFrame();
-#else
-                    resetTx();
-                    sendFrameCountBit = !sendFrameCountBit;
-#endif
                     digitalWrite(LED_SERIAL_RX, LED_OFF);
                     continue;
                 }
@@ -857,7 +764,7 @@ void loop()
                     dump(
                         if (ackPending())
                         {
-                            /// This may happen, see sendFt12withAckWaiting(..) for details
+                            /// This may happen, both directions run at the same time (3/6/2 6.4.5.1)
                             softUART.println("ERROR FT_FIXED_START: ACK pending");
                         }
                     );
@@ -893,7 +800,6 @@ void loop()
                     break;
 
                 case FtError::FT_NO_ERROR:
-#if defined(FT12_CEMI)
                 {
                     // A repetition gets its ACK again and is dropped in processVariableFrame()
                     const FtControlField receivedCf = controlFieldFromByte(ftFrameIn[4]);
@@ -906,12 +812,11 @@ void loop()
                         break;
                     }
                 }
-#endif
                     sendFt12Ack();
                     dump(
                         if (ackPending())
                         {
-                            /// This may happen, see sendFt12withAckWaiting(..) for details
+                            /// This may happen, both directions run at the same time (3/6/2 6.4.5.1)
                             softUART.println("ERROR FT_VARIABLE_START: ACK pending");
                         }
                     );
@@ -933,10 +838,8 @@ void loop()
     if (ft12AckTimeout.expired())
     {
         sendFt12RepeatedFrame();
-#if defined(FT12_CEMI)
         // The service may have ended at the repeat limit
         sendHeldFrame();
-#endif
     }
 
     if (bcuFt12.bus->telegramReceived() && !ackPending())
