@@ -43,6 +43,7 @@ public:
     Logic(unsigned int logicBase, unsigned int no, unsigned int chans,
             unsigned int busreturn);
     void inputChanged(int num, int value);
+    void inputStartValue(int num, int value);
     void objectUpdated(int objno);
 
 private:
