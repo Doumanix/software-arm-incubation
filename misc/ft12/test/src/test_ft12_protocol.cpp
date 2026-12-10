@@ -29,7 +29,11 @@ constexpr uint8_t LongUserData253 = 253;
 constexpr uint8_t LongestUserData = VARIABLE_FRAME_USER_DATA_LENGTH_MAX;
 constexpr uint8_t ShortUserData = 15;                //!< The following frame gw14 in the HIL 676
 constexpr uint8_t ReadUserData = 14;                 //!< L_Data.req/con of the Memory_Read read63 in the HIL 676
+#if defined(FT12_CEMI)
 constexpr uint8_t IndUserData = 77;                  //!< L_Data.ind sent before the L_Data.con in the HIL 708, 13.078 s
+#else
+constexpr uint8_t IndUserData = LongestUserData;     //!< Longest L_Data.ind in the EMI mode
+#endif
 constexpr FtFrameLength NoFrameWaiting = 0;          //!< ftFrameOutBufferLength after resetTx(), app_main.cpp:77
 constexpr uint8_t NoFrameHeld = 0;                   //!< No frame waits for the end of the running service
 constexpr bool NewFrame = false;                     //!< The received frame is not a repetition
@@ -97,8 +101,7 @@ TEST_CASE("A service that ends at the repeat limit alternates the frame count bi
     REQUIRE(frameCountBit != endedFrameCountBit);
 }
 
-#if defined(FT12_CEMI)
-TEST_CASE("A L_Data.con waits for the ACK of the sent L_Data.ind", "[ft12_protocol]")
+TEST_CASE("A L_Data.con waits for the ACK of the sent L_Data.ind", "[ft12_protocol]" FT12_EMI_SHOULDFAIL)
 {
     const uint8_t conUserData = GENERATE(ReadUserData, LongestUserData);
     const FtFrameLength indFrame = VARIABLE_FRAME_HEADER_LENGTH + IndUserData;
@@ -128,10 +131,8 @@ TEST_CASE("A L_Data.con waits for the ACK of the sent L_Data.ind", "[ft12_protoc
     frameCountBit = frameCountBitAfterAck(frameCountBit, NoFrameWaiting);
     REQUIRE(frameCountBit == indFrameCountBit);
 }
-#endif
 
-#if defined(FT12_CEMI)
-TEST_CASE("A L_Data.con waits until the L_Data.ind reaches the repeat limit", "[ft12_protocol]")
+TEST_CASE("A L_Data.con waits until the L_Data.ind reaches the repeat limit", "[ft12_protocol]" FT12_EMI_SHOULDFAIL)
 {
     const uint8_t conUserData = GENERATE(ReadUserData, LongestUserData);
     const FtFrameLength indFrame = VARIABLE_FRAME_HEADER_LENGTH + IndUserData;
@@ -155,7 +156,6 @@ TEST_CASE("A L_Data.con waits until the L_Data.ind reaches the repeat limit", "[
     frameCountBit = frameCountBitAfterAck(frameCountBit, NoFrameWaiting);
     REQUIRE(frameCountBit == indFrameCountBit);
 }
-#endif
 
 #if defined(FT12_CEMI)
 TEST_CASE("The ACK time-out runs from the end of the sent frame", "[ft12_protocol]")
@@ -170,8 +170,8 @@ TEST_CASE("The ACK time-out runs from the end of the sent frame", "[ft12_protoco
 }
 #endif
 
-#if defined(FT12_CEMI)
-TEST_CASE("A repetition of the processed L_Data.req gets its ACK while the L_Data.con is held", "[ft12_protocol]")
+TEST_CASE("A repetition of the processed L_Data.req gets its ACK while the L_Data.con is held",
+          "[ft12_protocol]" FT12_EMI_SHOULDFAIL)
 {
     // FCB of the L_Data.req L 255 in the HIL 719 (12.684 s), control field 53, KNX Spec. 3.0 3/6/2 6.4.4.2 p.25
     const bool reqFrameCountBit = false;
@@ -197,7 +197,6 @@ TEST_CASE("A repetition of the processed L_Data.req gets its ACK while the L_Dat
     REQUIRE_FALSE(receivedFrameAccepted(heldConUserData, NewFrame));
     REQUIRE(receivedFrameAccepted(heldConUserData, Repetition));
 }
-#endif
 
 #if defined(FT12_CEMI)
 TEST_CASE("A repetition of a processed frame is recognised after the end of its reception",

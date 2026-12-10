@@ -348,7 +348,6 @@ bool frameCountBitAfterAck(bool frameCountBit, FtFrameLength waitingFrameLength)
  */
 bool frameCountBitAfterRepeatLimit(bool frameCountBit);
 
-#if defined(FT12_CEMI)
 /**
  * \brief Whether a new frame with a valid FCB has to wait before it is sent.
  * \details At most one sent frame waits for its ACK. A new frame waits until the service of the sent frame ends with
@@ -386,6 +385,7 @@ bool repeatedFrame(bool frameCountBit, uint8_t checkSum, bool lastFrameCountBit,
  */
 bool receivedFrameAccepted(uint8_t heldUserDataLength, bool repetition);
 
+#if defined(FT12_CEMI)
 /**
  * @brief Receive state of the secondary station: FCB and checksum of the last processed frame.
  * @details A repetition of the last processed frame (@ref repeatedFrame) gets its ACK again and is not processed a
