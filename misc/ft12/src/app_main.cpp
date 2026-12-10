@@ -760,7 +760,10 @@ void loop()
                     break;
 
                 case FtError::FT_NO_ERROR:
-                    sendFt12Ack();
+                    if (fixedFrameAcknowledged(controlFieldFromByte(ftFrameIn[1])))
+                    {
+                        sendFt12Ack();
+                    }
                     dump(
                         if (ackPending())
                         {
