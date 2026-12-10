@@ -95,7 +95,12 @@ void Logic::doLogic(bool sendResult)
         result ^= 1;
     }
     if (!sendResult)
-    {   // the start values only set the last result, nothing is sent
+    {   // the start values set the last result and the value of the output object, nothing is sent
+        if ((sendCondition == SEND_COND_INPUT) || (sendCondition == SEND_COND_OUTPUT) ||
+                (sendCondition == SEND_COND_NONE))
+        {   // a scene number is no result, the scene keeps its object value
+            bcu.comObjects->objectSetValue(outLogicalObjectComObjNo, result);
+        }
         lastResult = result;
         return;
     }
