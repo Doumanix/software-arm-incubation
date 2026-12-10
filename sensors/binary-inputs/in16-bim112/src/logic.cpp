@@ -135,6 +135,23 @@ void Logic::inputChanged(int num, int value)
     }
 }
 
+void Logic::inputStartValue(int num, int value)
+{
+    unsigned int chanMode = bcu.userEeprom->getUInt8(inputCfgPtr + num);
+    if (chanMode != CHAN_MODE_DISABLED)
+    {   // the level of an input at the start-up is evaluated, nothing is sent
+        if (value)
+        {
+            inputs[num] = 1;
+        }
+        else
+        {
+            inputs[num] = 0;
+        }
+        doLogic(false);
+    }
+}
+
 void Logic::objectUpdated(int objno)
 {
     if (objno == extLogicalObjectAComObjNo)

@@ -177,7 +177,7 @@ void initApplication(void)
         {
             if (logicConfig[n])
             {
-                logicConfig[n]->inputChanged(i, value);
+                logicConfig[n]->inputStartValue(i, value);
             }
         }
 
