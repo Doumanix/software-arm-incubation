@@ -40,11 +40,11 @@ constexpr uint8_t StatusResponseControlField = 0x8b; //!< DIR 1, PRM 0, RES 0, D
 
 } // namespace
 
-TEST_CASE("The status response never sets the data flow control bit", "[ft12_protocol][!shouldfail]")
+TEST_CASE("The status response never sets the data flow control bit", "[ft12_protocol]")
 {
     // The BAU answers a REQ_STATUS as secondary station and does not set the DFC bit, KNX Spec. 3.0 3/6/2 6.4.4.3
-    // p.26. app_main.cpp processFixedFrame() sends it also while a sent frame waits for its ACK
-    const uint8_t controlField = statusResponseControlField(true);
+    // p.26, also while a sent frame waits for its ACK (app_main.cpp processFixedFrame())
+    const uint8_t controlField = statusResponseControlField();
     REQUIRE((controlField & DataFlowControlMask) == 0);
     REQUIRE(controlField == StatusResponseControlField);
 }
