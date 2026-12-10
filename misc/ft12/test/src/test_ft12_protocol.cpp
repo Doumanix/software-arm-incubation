@@ -50,6 +50,8 @@ constexpr uint32_t LongAckTimeoutMs = 72;            //!< L 24: 30 x 11 bits = 3
 
 constexpr uint8_t DataFlowControlMask = 1 << 4;      //!< DFC in the control field of the secondary station, 6.4.4.3 p.26
 constexpr uint8_t StatusResponseControlField = 0x8b; //!< DIR 1, PRM 0, RES 0, DFC 0, RESPOND_STATUS 0Bh, 6.4.4.3 p.26
+constexpr uint8_t SendResetControlField = 0x40;      //!< DIR 0, PRM 1, FCB 0, FCV 0, SEND_RESET 00h, 6.4.4.2 p.25
+constexpr uint8_t ReqStatusControlField = 0x49;      //!< DIR 0, PRM 1, FCB 0, FCV 0, REQ_STATUS 09h, 6.4.4.2 p.25
 
 } // namespace
 
@@ -60,6 +62,16 @@ TEST_CASE("The status response never sets the data flow control bit", "[ft12_pro
     const uint8_t controlField = statusResponseControlField();
     REQUIRE((controlField & DataFlowControlMask) == 0);
     REQUIRE(controlField == StatusResponseControlField);
+}
+
+TEST_CASE("A REQ_STATUS gets only the status response, a SEND_RESET gets the ACK", "[ft12_protocol][!shouldfail]")
+{
+    // REQUEST/RESPOND: the answer to a REQ_STATUS is the RESPOND frame, KNX Spec. 3.0 3/6/2 6.4.5.4 p.27; the ACK
+    // before it was seen in the HIL 748 (E7)
+    REQUIRE_FALSE(fixedFrameAcknowledged(controlFieldFromByte(ReqStatusControlField)));
+
+    // SEND/CONFIRM: the positive CONFIRM of a SEND_RESET is the single character ACK, 6.4.5.2 p.26
+    REQUIRE(fixedFrameAcknowledged(controlFieldFromByte(SendResetControlField)));
 }
 
 TEST_CASE("The ACK of a repeated frame does not alternate the frame count bit again", "[ft12_protocol]")

@@ -163,6 +163,11 @@ uint8_t statusResponseControlField()
     return DIR | PRM | RES | DFC | FC_RESPOND_STATUS;
 }
 
+bool fixedFrameAcknowledged(const FtControlField& /*cf*/)
+{
+    return true;
+}
+
 bool frameCountBitAfterAck(const bool frameCountBit, const FtFrameLength waitingFrameLength)
 {
     if (waitingFrameLength == 0)
