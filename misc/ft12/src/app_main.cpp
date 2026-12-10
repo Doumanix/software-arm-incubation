@@ -168,35 +168,8 @@ void sendFt12withAckWaiting(uint8_t* frame, const int32_t frameSize)
         return;
     }
 
-    // In the cEMI mode a new frame never meets a frame that waits for its ACK, sendVariableFrame() holds it back until
-    // the service ends and sets the FCB of the new service then. So the FCB is not alternated in the frame only.
-#if !defined(FT12_CEMI)
-    // ReSharper disable once CppDFAArrayIndexOutOfBounds
-    FtControlField cf  = controlFieldFromByte(frame[CONTROL_FIELD_POSITION]);
-    if (cf.frameCountBitValid && ackPending())
-    {
-        ///\todo This happens, when calimero sends a non-blocking frame, followed by another frame
-        // E.g. non-blocking TL4 T_ACK followed by blocking T_DataConnected within
-        // #68#09#09#68 #73#11#00#00#00#FF#C0#60#C2#65#16 (calimero log: sending FT1.2 frame, non-blocking, attempt 1)
-        // #68#17#17#68 #53#11#0C#00#00#FF#C0#6E#46#F8#BF#3D#90#02#13#49#84#5E#AF#67#AB#F5#5D#BA#16 (calimero log: sending FT1.2 frame, blocking, attempt 1)
-        // Maybe this is a bug in calimero related to https://github.com/calimero-project/calimero-core/issues/91
-
-        //debugFatal();
-        uint8_t operand;
-        if (cf.frameCountBit) // we flip 5.bit, so calculate new checksum
-        {
-            operand = -(1 << 5);
-        }
-        else
-        {
-            operand = +(1 << 5);
-        }
-        frame[frameSize - 2] = (frame[frameSize - 2] + operand) % 256; // set checksum for flipped frameCountBit
-        cf.frameCountBit = !cf.frameCountBit; // flip frameCountBit
-        // ReSharper disable once CppDFAArrayIndexOutOfBounds
-        frame[CONTROL_FIELD_POSITION] = controlFieldToByte(cf);
-    }
-#endif
+    // A new frame never meets a frame that waits for its ACK, sendVariableFrame() holds it back until the service ends
+    // and sets the FCB of the new service then. So the FCB is not alternated in the frame only.
     resetTx();
 
     ftFrameOutBufferLength = frameSize;
@@ -807,7 +780,7 @@ void loop()
                     dump(
                         if (ackPending())
                         {
-                            /// This may happen, see sendFt12withAckWaiting(..) for details
+                            /// This may happen, both directions run at the same time (3/6/2 6.4.5.1)
                             softUART.println("ERROR FT_FIXED_START: ACK pending");
                         }
                     );
@@ -859,7 +832,7 @@ void loop()
                     dump(
                         if (ackPending())
                         {
-                            /// This may happen, see sendFt12withAckWaiting(..) for details
+                            /// This may happen, both directions run at the same time (3/6/2 6.4.5.1)
                             softUART.println("ERROR FT_VARIABLE_START: ACK pending");
                         }
                     );
