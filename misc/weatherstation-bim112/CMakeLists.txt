@@ -39,8 +39,7 @@ include(weatherstation-bim112.cmake)
 include(${SBLIB_PATH}/../lpc11xx/lpc11xx_firmware.cmake)
 
 # Firmware as the Debug and Release configurations of the MCUXpresso project (no further variants),
-# target weatherstation-bim112 and weatherstation-bim112_all, artifacts weatherstation-bim112_v<version>.axf (+ .map, .hex, .bin).
-# With sblib -O0 the Debug image does not fit in flash, so it links sblib_arm_og (-Og)
+# target weatherstation-bim112 and weatherstation-bim112_all, artifacts weatherstation-bim112_v<version>.axf (+ .map, .hex, .bin)
 sb_lpc11xx_add_app_variant(""
     FLASH_END ${WEATHERSTATION_FLASH_END}
     VERSION ${WEATHERSTATION_SW_VERSION}
