@@ -8,15 +8,24 @@
 
 #include "out8.h"
 #include "app_out8.h"
-
-extern void resetOut8Application();
+#include "outputs.h"
+#include "catch.hpp"
 
 Out8TestFixture::Out8TestFixture()
 {
     // HostTestFixture has reset the emulated hardware and the system time.
     _refState = {};
     _stepState = {};
-    resetOut8Application();
+
+    // As the device on a bus voltage failure: stop the application of the case before, its delays included. The
+    // case starts it again through setup() and initApplication(), as on bus voltage return.
+    stopApplication();
+    // A lock outlives that (Outputs::begin() keeps it), so a case must release every lock it sets.
+    for (unsigned channel = 0; channel < NO_OF_CHANNELS; channel++)
+    {
+        INFO("output " << channel + 1 << " is still locked by the case before");
+        REQUIRE_FALSE(relays.blocked(channel));
+    }
 
     resetGlobalBcu(&bcu);
     // executeTestOnBcu resets flash, initializes transport/bus and runs setup()
