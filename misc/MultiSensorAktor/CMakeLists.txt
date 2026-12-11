@@ -28,7 +28,7 @@ endif()
 add_subdirectory(${SBLIB_PATH} sblib_arm)
 add_subdirectory(${SBLPC_DIR} CMSIS_CORE_LPC11xx_arm)
 
-# Flash end and stack reserve as in linkscripts/MultiSensorAktor_mcux_*.ld of the MCUXpresso project:
+# Flash end and stack reserve as the --defsym in the .cproject of the MCUXpresso project:
 # code up to 0xE000 (0xE100..0xEFFF configuration of the I2C items, last sector UserEeprom, README.md),
 # __StackSize = 0x500 (deepest stack use: group telegram + bus ISR)
 set(MSA_FLASH_END "0xE000" CACHE STRING "End of the flash area usable for code with the configuration in the flash")
