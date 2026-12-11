@@ -49,3 +49,24 @@ The configure log shows `sblib repository: <path> (cache|environment|submodule)`
 toolchain file the toolchain file comes from the same library, `<lib>/cmake/toolchains/arm-none-eabi.cmake`; a toolchain
 file given with `-DCMAKE_TOOLCHAIN_FILE`, `--toolchain`, a preset or an IDE is kept, with a warning if it is not
 from the selected library. RP2350 builds take the toolchain from `cmake/rp2350/pico_sdk_setup.cmake` of the library.
+
+## Building with the MCUXpresso IDE
+
+- Clone the library next to this repository, with the default folder name `software-arm-lib`:  
+  `git clone <url-of-the-library> software-arm-lib` in the folder that contains this repository.
+  The IDE projects do not use the submodule.
+- Import the projects `sblib` (`software-arm-lib/sblib`) and `CMSIS_CORE_LPC11xx`
+  (`software-arm-lib/vendor/CMSIS_CORE_LPC11xx`) from this clone into the workspace, then the apps.
+- Each app links the start-up code `src/lpc11xx` through the path variable `SBLIB_LOC`, defined in its `.project`
+  as `${PARENT-<n>-PROJECT_LOC}/software-arm-lib` (the clone next to the apps). The linker scripts and the post-build
+  image check come from `lpc11xx/` next to the workspace project `sblib`.
+- For a library clone somewhere else, put a link named `software-arm-lib` next to this repository (Windows:
+  `mklink /J <parent folder>\software-arm-lib <library>`). A workspace path variable `SBLIB_LOC` does not override
+  the one in the `.project`, and the IDE does not read the environment variable `SB_PATH_TO_SBLIB_REPO` of the
+  CMake build.
+- If the start-up code is missing, the link stops with an error about `Reset_Handler`.
+
+**Two library states:** the IDE takes `libsblib.a` from the workspace project `sblib`, but the start-up code from
+`SBLIB_LOC`. If `sblib` was imported from another checkout than the one next to the apps, the IDE builds both states
+together without a message. Import `sblib` and `CMSIS_CORE_LPC11xx` from the library clone next to the apps
+(see also `lpc11xx/README.md` of the library).
