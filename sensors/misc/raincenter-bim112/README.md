@@ -26,7 +26,8 @@ for addition infos see also:
 |26      |Status untere Position     | ManualTapwaterRefill Status (on/off)               |1.001    |
 
 ## Build with CMake (Bauen mit CMake)
-Requires the sblib repository as `../../../software-arm-lib` (git submodule) and the Arm GNU toolchain
+Requires the sblib repository as the neighbour folder `../software-arm-lib` of the apps repository or in
+`SB_PATH_TO_SBLIB_REPO` (see the main README) and the Arm GNU toolchain
 (`ARM_TOOLCHAIN_PATH`, `MCUXPRESSO_TOOLCHAIN_PATH` or `PATH`, see `cmake/toolchains/arm-none-eabi.cmake` of the sblib).
 
 ```

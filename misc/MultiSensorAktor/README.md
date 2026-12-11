@@ -62,7 +62,8 @@ Knxprod:
 the contents of the folder KnxProd (not the folder itself) have to zipped to MultiSensorAktor.knxprod. This file can be signed with the KnxProdEditor (https://github.com/knxprodeditor/KNXprodEditor), just open and save. Do not edit in the editor, it doesn't support all necessary features! The signed knxprod can be imported into ETS5 & 6 (maybe also 4)
 
 ## Build with CMake (Bauen mit CMake)
-Requires the sblib repository as `../../software-arm-lib` (git submodule) and the Arm GNU toolchain
+Requires the sblib repository as the neighbour folder `../software-arm-lib` of the apps repository or in
+`SB_PATH_TO_SBLIB_REPO` (see the main README) and the Arm GNU toolchain
 (`ARM_TOOLCHAIN_PATH`, `MCUXPRESSO_TOOLCHAIN_PATH` or `PATH`, see `cmake/toolchains/arm-none-eabi.cmake` of the sblib).
 
 ```

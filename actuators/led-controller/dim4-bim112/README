@@ -25,7 +25,8 @@ weitere Konfiguration siehe inc/config.h
 
 ## Build with CMake (Bauen mit CMake)
 
-Requires the sblib repository as `../../../software-arm-lib` (git submodule) and the GNU Arm toolchain
+Requires the sblib repository as the neighbour folder `../software-arm-lib` of the apps repository or in
+`SB_PATH_TO_SBLIB_REPO` (see the main README) and the GNU Arm toolchain
 (environment variable `ARM_TOOLCHAIN_PATH`, e.g. Arm GNU 14.2.rel1, or `MCUXPRESSO_TOOLCHAIN_PATH`).
 
 ```

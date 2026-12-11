@@ -84,7 +84,8 @@ https://downloads.jung.de/public/de/software/produktdatenbanken/ets2_ets3/de_213
 ## See [config.h](inc/config.h) for additional information.
 
 ## Build with CMake (Bauen mit CMake)
-Requires the sblib repository as `../../../software-arm-lib` (git submodule) and the MCUXpresso toolchain
+Requires the sblib repository as the neighbour folder `../software-arm-lib` of the apps repository or in
+`SB_PATH_TO_SBLIB_REPO` (see the main README) and the MCUXpresso toolchain
 (environment variable `MCUXPRESSO_TOOLCHAIN_PATH`, e.g. `C:/nxp/MCUXpressoIDE_24.9.25/ide/tools`).
 
 ```

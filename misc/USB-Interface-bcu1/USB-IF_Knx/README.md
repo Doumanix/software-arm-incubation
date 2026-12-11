@@ -10,7 +10,8 @@ see also this [README](https://github.com/selfbus/software-arm-incubation/blob/m
 [TS_ARM](https://github.com/selfbus/hardware-merged/tree/main/modules_lpc1115_fm/ts_arm)
 
 ## Build with CMake (Bauen mit CMake)
-Requires the sblib repository as `../../../software-arm-lib` (git submodule) and the Arm GNU toolchain
+Requires the sblib repository as the neighbour folder `../software-arm-lib` of the apps repository or in
+`SB_PATH_TO_SBLIB_REPO` (see the main README) and the Arm GNU toolchain
 (`ARM_TOOLCHAIN_PATH`, `MCUXPRESSO_TOOLCHAIN_PATH` or `PATH`, see `cmake/toolchains/arm-none-eabi.cmake` of the sblib).
 
 ```
