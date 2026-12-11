@@ -76,13 +76,19 @@ echo "Selfbus post build steps:"
 
 # find sbLib version in repository
 scriptDir=$(dirname "$0")
-sbLibSubModuleRepoFolder="software-arm-lib"
+sbLibRepoFolder="software-arm-lib"
 scriptPathDepth="../.."
 sbLibVersionSubDir="sblib/inc/sblib/"
 
-# check if we are in the software-arm-incubation repo and search there
-sbLibVersionHeaderDir="${scriptDir}/${scriptPathDepth}/${sbLibSubModuleRepoFolder}/${sbLibVersionSubDir}"
+# check if we are in the software-arm-incubation repo: the library clone next to it (as SBLIB_LOC of the projects)
+sbLibVersionHeaderDir="${scriptDir}/${scriptPathDepth}/../${sbLibRepoFolder}/${sbLibVersionSubDir}"
 sbLibVersionWithDot=$(get_sbLibVersionWithDot "$sbLibVersionHeaderDir")
+
+if [ -z "${sbLibVersionWithDot}" ]; then
+  # former location: the library as submodule inside the software-arm-incubation repo
+  sbLibVersionHeaderDir="${scriptDir}/${scriptPathDepth}/${sbLibRepoFolder}/${sbLibVersionSubDir}"
+  sbLibVersionWithDot=$(get_sbLibVersionWithDot "$sbLibVersionHeaderDir")
+fi
 
 if [ -z "${sbLibVersionWithDot}" ]; then
   # check if we are in the sblib repo and search there
