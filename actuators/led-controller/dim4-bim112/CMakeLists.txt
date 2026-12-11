@@ -41,8 +41,8 @@ include(${SBLIB_PATH}/../lpc11xx/lpc11xx_firmware.cmake)
 
 # Firmware as the Debug and Release configurations of the MCUXpresso project (no further variants),
 # target dim4-bim112 and dim4-bim112_all, artifacts dim4-bim112_v<version>.axf (+ .map, .hex, .bin).
-# With sblib -O0 the Debug image does not fit in flash, so it links sblib_arm_og (-Og): the workflow build-arm-all
-# builds Release only, Debug stays a target (preset debug-arm)
+# Debug links sblib_arm_og (-Og) and fits in flash: 47260 of 61440 B (FLASH_END 0xF000), 14180 B spare (GCC
+# 14.2.1, measured on 11.12.2026). The workflow build-arm-all builds Release only, Debug stays the preset debug-arm
 # TS_ARM and LED4 (build variable num_inputs) as in the MCUXpresso build configurations
 sb_lpc11xx_add_app_variant(""
     FLASH_END ${DIM4_FLASH_END}
