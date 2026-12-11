@@ -40,8 +40,9 @@ add_subdirectory(${SBLPC_DIR} CMSIS_CORE_LPC11xx_arm)
 # Build options
 option(OUT8_BUILD_FLASHSTART "Additionally build all variants for use with the Selfbus bootloader" ON)
 set(OUT8_FLASHSTART_ADDRESS "0x3000" CACHE STRING "Application start address when used with the Selfbus bootloader")
-# The last flash sector (4 KB) holds the sblib UserEeprom, as configured in the MCUXpresso project (MFlash64 = 0xF000)
-set(OUT8_FLASH_END "0xF000" CACHE STRING "End of the flash area usable for code (start of the UserEeprom sector)")
+# Code ends below the bus fail storage (NonVolatileSetting 0xEE00-0xEFFF, src/app_main.cpp), like the MCUXpresso
+# linker scripts in linkscripts/; the last flash sector (4 KB from 0xF000) holds the sblib UserEeprom.
+set(OUT8_FLASH_END "0xEE00" CACHE STRING "End of the flash area usable for code (start of the bus fail storage)")
 set(OUT8_SW_VERSION "${PROJECT_VERSION}" CACHE STRING "Software version used in the artifact names (keep in sync with APP_VERSION in app_main.cpp)")
 
 include(out8-bcu1.cmake)

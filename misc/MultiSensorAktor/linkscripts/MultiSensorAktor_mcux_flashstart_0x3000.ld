@@ -29,9 +29,9 @@ MEMORY
       __top_RAM = 0x100000D4 + 0x1F2C;
 
 /* Stack reserve, _sbrk() keeps the heap below __StackTop - __StackSize.
- * 1.25 KB instead of 2 KB (CMake) for the heap: sblib MASK0701 needs 4488 B, the items up to 3220 B with 35 ports.
- * Worst case from the machine code 1080 B (group telegram + bus ISR), format() at the first download into a fresh
- * device 1056 B, both above 1 KB.
+ * 1.25 KB instead of 2 KB (CMake) for the heap: the heap holds the sblib properties (MASK0701) and the items of
+ * up to 35 ports. The reserve covers the deepest stack use: group telegram with the bus interrupt, and format()
+ * at the first download into a fresh device; both need more than 1 KB.
  */
 __StackSize = 0x500;
 

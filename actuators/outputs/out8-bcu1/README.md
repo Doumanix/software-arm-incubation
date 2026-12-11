@@ -98,7 +98,7 @@ cmake --workflow --preset build-arm-all
 
 Each MCUXpresso build configuration is a target, e.g. `out8-bcu1_o8_4t_bf_ha` or
 `out8-bcu1_Flashstart_0x3000_o8_4t_bf_ha`. Output: `.axf`, `.hex`, `.bin`, `.map` in `cmake-build/<preset>/<config>/`.
-Flash for code ends at `0xF000` (last 4 KB sector = UserEeprom), see `OUT8_FLASH_END`.
+Flash for code ends at `0xEE00` (bus fail storage at 0xEE00, UserEeprom from 0xF000), see `OUT8_FLASH_END`.
 The targets are created by `sb_lpc11xx_add_app_variant()` in `software-arm-lib/lpc11xx/lpc11xx_firmware.cmake`
 (start-up code, linker script, CRP check at 0x2FC for images from 0x0).
 
