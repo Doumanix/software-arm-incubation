@@ -98,7 +98,7 @@ Output `.axf`, `.hex`, `.bin`, `.map` in `cmake-build/<preset>/<config>/`, creat
 `software-arm-lib/lpc11xx/lpc11xx_firmware.cmake`: own start-up code (`startup_lpc11xx.cpp`, `libc_stubs.cpp`) and
 linker script generated from `lpc11xx_app.ld.in`, neither the start-up code nor the run-time library of NXP; CRP
 check at 0x2FC for images from 0x0. The MCUXpresso project uses the same start-up code and sections
-(`linkscripts/MultiSensorAktor_mcux_*.ld`), with the user EEPROM in the flash.
+(`lpc11xx_mcux_*.ld` of the library with `--defsym` for flash end and stack reserve), with the user EEPROM in the flash.
 
 ## PWM outputs
 

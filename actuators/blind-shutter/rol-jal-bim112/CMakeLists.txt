@@ -37,7 +37,7 @@ add_subdirectory(${SBLPC_DIR} CMSIS_CORE_LPC11xx_arm)
 target_compile_options(sblib_arm PRIVATE $<$<CONFIG:Debug>:-Os>)
 
 # Code ends below the bus fail storage (NonVolatileSetting 0xEE00-0xEFFF, src/app_main.cpp), like the MCUXpresso
-# linker scripts in linkscripts/; the last flash sector (4 KB from 0xF000) holds the sblib UserEeprom.
+# project (--defsym=SB_FLASH_END in its .cproject); the last flash sector (4 KB from 0xF000) holds the sblib UserEeprom.
 set(APP_FLASH_END "0xEE00" CACHE STRING "End of the flash area usable for code (start of the bus fail storage)")
 
 # Own start-up code and linker script, MCUXpresso links the same start-up code as src/lpc11xx

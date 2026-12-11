@@ -33,7 +33,7 @@ include(${CMAKE_CURRENT_LIST_DIR}/../../../cmake/sblib_debug_og.cmake)
 # Build options
 option(IN16_BUILD_FLASHSTART "Additionally build the Flashstart variants for use with the Selfbus bootloader" ON)
 set(IN16_FLASHSTART_ADDRESS "0x3000" CACHE STRING "Application start address when used with the Selfbus bootloader")
-# Flash end and stack reserve as in linkscripts/in16-bim112_mcux_*.ld of the MCUXpresso project
+# Flash end and stack reserve as in the MCUXpresso project (lpc11xx_mcux_*.ld of the library, --defsym in the .cproject)
 # (MFlash64 up to 0xF000, the last flash sector holds the sblib UserEeprom; __StackSize = 0x400)
 set(IN16_FLASH_END "0xF000" CACHE STRING "End of the flash area usable for code (start of the UserEeprom sector)")
 set(IN16_STACK_SIZE "0x400" CACHE STRING "Stack reserve, the heap stays below it")
