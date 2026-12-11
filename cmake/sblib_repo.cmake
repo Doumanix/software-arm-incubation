@@ -6,9 +6,11 @@
 #   1. the cache variable SB_PATH_TO_SBLIB_REPO (-DSB_PATH_TO_SBLIB_REPO=<path>, preset, IDE);
 #      a relative path is relative to the directory of the project (CMAKE_CURRENT_SOURCE_DIR)
 #   2. the environment variable SB_PATH_TO_SBLIB_REPO; it must be an absolute path
-#   3. the submodule software-arm-lib of this repository, with a warning
-# A value taken from the environment or the submodule is stored in the cache variable, but chosen again at every
-# configure; a value set by the user is kept.
+#   3. the neighbour folder software-arm-lib next to this repository (<apps>/../software-arm-lib), with a warning
+# A value taken from the environment or the neighbour folder is stored in the cache variable, but chosen again at every
+# configure; a value set by the user is kept. This repository has no submodule software-arm-lib any more: a cache value
+# that still points to the former submodule folder <apps>/software-arm-lib stops the configure if that folder has no
+# sblib, and warns otherwise; configure with --fresh to drop it.
 #
 # Sets SBLIB_REPO (absolute path), SBLIB_PATH and SBLPC_DIR. Before the first project() of an LPC1115 build
 # (SBLIB_MCU not set or LPC1115) without a toolchain file it sets CMAKE_TOOLCHAIN_FILE to
@@ -19,6 +21,8 @@
 include_guard(GLOBAL)
 
 get_filename_component(_sb_apps_repo "${CMAKE_CURRENT_LIST_DIR}/.." ABSOLUTE)
+get_filename_component(_sb_neighbour_repo "${_sb_apps_repo}/../software-arm-lib" ABSOLUTE)
+set(_sb_former_submodule "${_sb_apps_repo}/software-arm-lib")
 
 if(DEFINED SB_PATH_TO_SBLIB_REPO AND NOT "${SB_PATH_TO_SBLIB_REPO}" STREQUAL ""
    AND NOT "${SB_PATH_TO_SBLIB_REPO}" STREQUAL "${_SB_SBLIB_REPO_AUTO}")
@@ -35,24 +39,32 @@ elseif(DEFINED ENV{SB_PATH_TO_SBLIB_REPO} AND NOT "$ENV{SB_PATH_TO_SBLIB_REPO}" 
                             "not '$ENV{SB_PATH_TO_SBLIB_REPO}'")
     endif()
 else()
-    set(_sb_sblib_source "submodule")
-    set(_sb_sblib_repo "${_sb_apps_repo}/software-arm-lib")
+    set(_sb_sblib_source "neighbour")
+    set(_sb_sblib_repo "${_sb_neighbour_repo}")
 endif()
 get_filename_component(SBLIB_REPO "${_sb_sblib_repo}" ABSOLUTE)
 
+if(_sb_sblib_source STREQUAL "cache" AND SBLIB_REPO STREQUAL _sb_former_submodule)
+    # Older build directories keep the former default ../../../software-arm-lib (the removed submodule) in the cache
+    if(NOT EXISTS "${SBLIB_REPO}/sblib")
+        message(FATAL_ERROR "The cache variable SB_PATH_TO_SBLIB_REPO points to the former submodule folder "
+                            "${SBLIB_REPO}, which has no sblib. This repository has no submodule any more; configure "
+                            "with --fresh to take the environment variable SB_PATH_TO_SBLIB_REPO or the neighbour "
+                            "folder ${_sb_neighbour_repo}.")
+    endif()
+    message(WARNING "Using the sblib in the former submodule folder ${SBLIB_REPO}, as set in the cache variable "
+                    "SB_PATH_TO_SBLIB_REPO. This repository has no submodule any more and the environment variable "
+                    "SB_PATH_TO_SBLIB_REPO is not used while the cache variable is set; configure with --fresh to "
+                    "take it or the neighbour folder ${_sb_neighbour_repo}.")
+endif()
 if(NOT EXISTS "${SBLIB_REPO}/sblib")
     message(FATAL_ERROR "sblib project not found in ${SBLIB_REPO} (${_sb_sblib_source}). Set the CMake variable or the "
                         "environment variable SB_PATH_TO_SBLIB_REPO to the sblib repository.")
 endif()
-if(_sb_sblib_source STREQUAL "submodule")
-    message(WARNING "Using the sblib of the submodule ${SBLIB_REPO}. Set the CMake variable SB_PATH_TO_SBLIB_REPO "
-                    "(-DSB_PATH_TO_SBLIB_REPO=<path>) or the environment variable SB_PATH_TO_SBLIB_REPO to the "
-                    "sblib repository to use.")
-elseif(_sb_sblib_source STREQUAL "cache" AND SBLIB_REPO STREQUAL "${_sb_apps_repo}/software-arm-lib")
-    # Older build directories keep the former default ../../../software-arm-lib in the cache
-    message(WARNING "Using the sblib of the submodule ${SBLIB_REPO}, as set in the cache variable "
-                    "SB_PATH_TO_SBLIB_REPO. The environment variable SB_PATH_TO_SBLIB_REPO is not used while the cache "
-                    "variable is set; configure with --fresh to take it.")
+if(_sb_sblib_source STREQUAL "neighbour")
+    message(WARNING "Using the sblib of the neighbour folder ${SBLIB_REPO}. Set the CMake variable "
+                    "SB_PATH_TO_SBLIB_REPO (-DSB_PATH_TO_SBLIB_REPO=<path>) or the environment variable "
+                    "SB_PATH_TO_SBLIB_REPO to the sblib repository to use.")
 endif()
 message(STATUS "sblib repository: ${SBLIB_REPO} (${_sb_sblib_source})")
 
