@@ -33,6 +33,7 @@ Page numbers refer to the manual of the Jung 2138.10 REG (application "Schalten 
 | `OUT8 - Switch-off during the switch-on delay` | an OFF telegram ends the switch-on delay of the timed function (p. 299) |
 | `OUT8 - Switch-on delay runs once` | an expired switch-on delay does not start again (p. 298) |
 | `OUT8 - Forced positioning after the timed function` | the switching object holds the state after the timed function (p. 300) |
+| `OUT8 - A running delay ends with the case` | a delay still running at the end of a case does not fire in the next one (fixture, `stopApplication()`) |
 | `OUT8 - Opener after bus voltage return` | "Kontakt schließen/öffnen" sets the contact of a normally closed output (p. 298) |
 
 Each case starts from the power-on state (`Out8TestFixture`). The newer cases build their EEPROM image from
