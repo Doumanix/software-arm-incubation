@@ -36,7 +36,7 @@ struct Out8TestFixture : HostTestFixture { Out8TestFixture(); };
 
 Out8TestFixture::Out8TestFixture()
 {
-    // reset the state of the application here, then
+    stopApplication(); // as on a bus voltage failure; setup() of the case starts the application again
     resetGlobalBcu(&bcu);
 }
 
@@ -49,7 +49,8 @@ Build and run, e.g.: `cmake --preset x64`, `cmake --build --preset debug-x64`,
 
 ## What stays in the test project
 
-- Reset of the application state (usually by compiling the application file in `app_fixture.cpp`).
+- Reset of the application state through its public functions, as the device does (e.g. `stopApplication()`
+  before each case, then `setup()` with `initApplication()`).
 - Test state, `_gatherState`, the step functions for outputs and inputs, the setup functions of the cases.
 - Test cases, telegram tables, EEPROM data, list of the cases for CTest.
 - Paths, sources, include directories and build variables of the application.

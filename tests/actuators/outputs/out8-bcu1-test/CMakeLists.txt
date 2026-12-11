@@ -25,7 +25,6 @@ endforeach()
 set(OUT8_TEST_SRC
     src/out8.h
     src/fixture.cpp
-    src/app_fixture.cpp
     src/main.cpp
     src/out8.cpp
     src/simple.cpp
@@ -40,10 +39,12 @@ set(OUT8_TEST_SRC
     src/logic_truth_table.cpp
 )
 
-# Application sources, as in the MCUXpresso project: all sources of the application except the
-# LPC start-up code (src/startup_lpc11xx.cpp, src/libc_stubs.cpp), plus the linked folder common/hand-actuation
+# Application sources, as in the MCUXpresso project: all sources of the application except the LPC
+# start-up code of the sblib (lpc11xx/startup_lpc11xx.cpp, lpc11xx/libc_stubs.cpp), plus the linked folder
+# common/hand-actuation
 set(OUT8_APP_SRC
     ${OUT8_APP_DIR}/src/app_main.cpp
+    ${OUT8_APP_DIR}/src/app_out8.cpp
     ${OUT8_APP_DIR}/src/outputs.cpp
     ${OUT8_APP_DIR}/src/outputsBiStable.cpp
     ${SB_COMMON_DIR}/hand-actuation/hand_actuation.cpp
