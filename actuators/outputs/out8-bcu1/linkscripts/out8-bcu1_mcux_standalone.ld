@@ -1,6 +1,8 @@
 /*
  * Linker script of the MCUXpresso build configurations with flash start 0x0 (own start-up code).
  * Memory layout and stack reserve as sb_lpc11xx_firmware() in software-arm-lib/lpc11xx/lpc11xx_firmware.cmake.
+ * Flash 0x0 up to 0xEE00. The flash from 0xEE00 holds NonVolatileSetting AppNovSetting(0xEE00, 0x100) of src/app_main.cpp,
+ * the code must end below it.
  * Sections: software-arm-lib/lpc11xx/lpc11xx_app_sections.ld
  *
  * Copyright 2008-2013 Code Red Technologies Ltd,
@@ -11,15 +13,15 @@
 MEMORY
 {
     /* Define each memory region */
-    MFlash64 (rx) : ORIGIN = 0x0, LENGTH = 0xF000
+    MFlash64 (rx) : ORIGIN = 0x0, LENGTH = 0xEE00
     RamLoc8 (rwx) : ORIGIN = 0x10000000, LENGTH = 0x2000
 }
 
       /* Define a symbol for the top of each memory region */
       __base_MFlash64 = 0x0; /* MFlash64 */
       __base_Flash = 0x0; /* Flash */
-      __top_MFlash64 = 0x0 + 0xF000;
-      __top_Flash = 0x0 + 0xF000;
+      __top_MFlash64 = 0x0 + 0xEE00;
+      __top_Flash = 0x0 + 0xEE00;
       __base_RamLoc8 = 0x10000000; /* RamLoc8 */
       __base_RAM = 0x10000000; /* RAM */
       __top_RamLoc8 = 0x10000000 + 0x2000;
