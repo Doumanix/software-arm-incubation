@@ -14,8 +14,8 @@ ctest --preset test-debug-x64
 
 The configure presets are `x64` and `x86` (build directory `cmake-build/<preset>`), the build presets
 `debug-x64`, `release-x64` and `debug-x86`. The sblib is the neighbour folder `software-arm-lib` next to
-the apps repository; another checkout is set with `-DSB_PATH_TO_SBLIB_REPO=<path>` (or the environment variable). CTest runs
-each case in its own process and all cases together in one process (`out8_complete_suite`). The test
+the apps repository; another checkout is set with `-DSB_PATH_TO_SBLIB_REPO=<path>` (or the environment
+variable). CTest runs each case in its own process and all cases together in one process (`out8_complete_suite`). The test
 program `out8-bcu1-test_x64` in `cmake-build/x64/Debug` takes the usual Catch options, e.g. a case name
 or `--order rand`.
 
