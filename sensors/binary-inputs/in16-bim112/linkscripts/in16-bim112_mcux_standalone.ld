@@ -27,8 +27,8 @@ MEMORY
       __top_RAM = 0x10000000 + 0x2000;
 
 /* Stack reserve, _sbrk() keeps the heap below __StackTop - __StackSize.
- * 1 KB instead of 2 KB (CMake) for the heap: sblib MASK0701 needs 4488 B, 16 channels and 4 logic blocks up to 1520 B.
- * Measured on the LPC test module (Debug, reserve 1 KB): stack max. 680 B, heap up to 6008 B, no overflow.
+ * 1 KB instead of 2 KB (CMake) for the heap: the heap holds the sblib properties (MASK0701) and the data of
+ * 16 channels and 4 logic blocks. The stack of the call chain and the bus interrupt stays within 1 KB.
  */
 __StackSize = 0x400;
 

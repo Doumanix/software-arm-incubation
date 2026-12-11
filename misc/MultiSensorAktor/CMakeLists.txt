@@ -30,7 +30,7 @@ add_subdirectory(${SBLPC_DIR} CMSIS_CORE_LPC11xx_arm)
 
 # Flash end and stack reserve as in linkscripts/MultiSensorAktor_mcux_*.ld of the MCUXpresso project:
 # code up to 0xE000 (0xE100..0xEFFF configuration of the I2C items, last sector UserEeprom, README.md),
-# __StackSize = 0x500 (worst case 1080 B: group telegram + bus ISR)
+# __StackSize = 0x500 (deepest stack use: group telegram + bus ISR)
 set(MSA_FLASH_END "0xE000" CACHE STRING "End of the flash area usable for code with the configuration in the flash")
 set(MSA_STACK_SIZE "0x500" CACHE STRING "Stack reserve, the heap stays below it")
 set(MSA_FLASHSTART_ADDRESS "0x3000" CACHE STRING "Application start address when used with the Selfbus bootloader")
