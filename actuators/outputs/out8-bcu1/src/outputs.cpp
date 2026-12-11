@@ -30,7 +30,6 @@ void Outputs::begin(unsigned int initial, unsigned int inverted, unsigned int ch
     Out8RpPwm::begin();
     _pwm_timeout.stop();
     _port_0_set = _port_0_clr = _port_2_set = _port_2_clr = 0;
-    _blocked = 0;
 #elif !defined(BI_STABLE)
     pinMode(PIN_PWM, OUTPUT_MATCH);  // configure digital pin PIO3_2(PWM) to match MAT2 of timer16 #0
     //pinMode(PIO1_4, OUTPUT);
