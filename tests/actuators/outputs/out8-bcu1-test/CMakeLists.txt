@@ -36,6 +36,7 @@ set(OUT8_TEST_SRC
     src/bus_voltage_return.cpp
     src/forced_positioning.cpp
     src/switch_on_delay.cpp
+    src/stopped_delay.cpp
     src/logic_truth_table.cpp
 )
 
