@@ -19,6 +19,10 @@ __pycache__
 # Build folders
 cmake-build*/
 
+# Former submodule folder: the sblib repository is cloned next to this repository (../software-arm-lib);
+# a clone left here from the submodule must not be added by mistake
+/software-arm-lib/
+
 # IDE files
 .idea
 
