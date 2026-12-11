@@ -14,8 +14,8 @@ cmake --workflow --preset test-x64                     # configure, build and ru
 ```
 
 Presets as in `misc/MultiSensorAktor/test`: configure `x64`, build `debug-x64`/`release-x64`, test
-`test-debug-x64`/`test-release-x64`. `SB_PATH_TO_SBLIB_REPO` defaults to the submodule `software-arm-lib` of this
-repository (`../../../software-arm-lib`, as for the application); set it for an sblib repository somewhere else.
+`test-debug-x64`/`test-release-x64`. The sblib repository comes from `cmake/sblib_repo.cmake` as for the
+application: `SB_PATH_TO_SBLIB_REPO`, otherwise the neighbour folder `software-arm-lib` next to the apps repository.
 
 | File | Tests |
 | --- | --- |
