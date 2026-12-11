@@ -33,10 +33,14 @@
 		<link>
 			<name>src/wrapper.cc</name>
 			<type>1</type>
-			<locationURI>$%7BPARENT-4-PROJECT_LOC%7D/software-arm-lib/test/sblib/src/wrapper.cc</locationURI>
+			<locationURI>SBLIB_LOC/test/sblib/src/wrapper.cc</locationURI>
 		</link>
 	</linkedResources>
 	<variableList>
+		<variable>
+			<name>SBLIB_LOC</name>
+			<value>$%7BPARENT-5-PROJECT_LOC%7D/software-arm-lib</value>
+		</variable>
 		<variable>
 			<name>copy_PARENT</name>
 			<value>$%7BPARENT-2-PROJECT_LOC%7D/software-arm-incubation</value>
