@@ -27,7 +27,7 @@ endif()
 
 add_subdirectory(${SBLIB_PATH} sblib_arm)
 add_subdirectory(${SBLPC_DIR} CMSIS_CORE_LPC11xx_arm)
-# Debug links the sblib built with -Og (SBLIB_ARM_DEBUG_OG), with -O0 the Debug image does not fit into the flash
+# Debug links the sblib built with -Og (SBLIB_ARM_DEBUG_OG); the Debug image fits in flash, see the variant below
 include(${CMAKE_CURRENT_LIST_DIR}/../../../cmake/sblib_debug_og.cmake)
 
 # The last flash sector (4 KB) holds the sblib UserEeprom, as configured in the MCUXpresso project (MFlash64 = 0xF000)
