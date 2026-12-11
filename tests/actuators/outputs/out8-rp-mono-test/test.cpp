@@ -257,6 +257,23 @@ namespace
         }
         require(rejected && model::pins[26], "invalid clock must leave gate inactive");
     }
+    void blockedSurvivesBegin()
+    {
+        reset();
+        relays = Outputs();
+        relays.setupOutputs(outputPins, NO_OF_OUTPUTS);
+        relays.setBlocked(2);
+        relays.setBlocked(3);
+        relays.begin(1u << 3, 0, NO_OF_CHANNELS);
+        require(relays.blocked(2) && relays.blocked(3) && !relays.blocked(1), "block set before begin survives");
+        relays.updateChannel(2, 1);
+        relays.updateChannel(3, 0);
+        relays.updateChannel(1, 1);
+        require(relays.channel(2) == 0 && relays.channel(3) != 0 && relays.channel(1) != 0, "blocked channels unchanged");
+        relays.clearBlocked(2);
+        relays.updateChannel(2, 1);
+        require(relays.channel(2) != 0, "cleared block releases channel");
+    }
 } // namespace
 
 int main()
@@ -270,7 +287,8 @@ int main()
         commonGateAndSerialPower();
         wrapAndStop();
         dividerRoundingAndRange();
-        std::cout << "OUT8_MONO_HOST_PASS: 7 groups, " << assertions << " assertions\n";
+        blockedSurvivesBegin();
+        std::cout << "OUT8_MONO_HOST_PASS: 8 groups, " << assertions << " assertions\n";
         return 0;
     }
     catch (const std::exception& error)
