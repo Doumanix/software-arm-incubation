@@ -7,6 +7,8 @@ set(FT12_SRC
     src/debug_handler.h
     src/ft12_protocol.cpp
     src/ft12_protocol.h
+    src/pending_data_request.cpp
+    src/pending_data_request.h
 )
 # cEMI mode (build option FT12_CEMI in CMakeLists.txt)
 if(FT12_CEMI)

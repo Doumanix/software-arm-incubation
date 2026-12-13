@@ -1,8 +1,8 @@
 cmake_minimum_required(VERSION 3.28)
 
 # Unit tests of the ft12 on the host (x64), with Catch of the sblib repository.
-# The tested conversion (src/cemi_frame.cpp) and the FT1.2 protocol functions (src/ft12_protocol.cpp) have no hardware
-# access, so the CPU emulation of the sblib is not needed.
+# The tested conversion (src/cemi_frame.cpp), the FT1.2 protocol functions (src/ft12_protocol.cpp) and the store of a
+# L_Data.req (src/pending_data_request.cpp) have no hardware access, so the CPU emulation of the sblib is not needed.
 project(ft12-test LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
@@ -29,8 +29,10 @@ add_executable(${TARGET_X64}
     src/main.cpp
     src/test_cemi_frame.cpp
     src/test_ft12_protocol.cpp
+    src/test_pending_data_request.cpp
     ${FT12_DIR}/src/cemi_frame.cpp
     ${FT12_DIR}/src/ft12_protocol.cpp
+    ${FT12_DIR}/src/pending_data_request.cpp
 )
 target_include_directories(${TARGET_X64} PRIVATE
     ${FT12_DIR}/src
@@ -47,12 +49,14 @@ target_link_options(${TARGET_X64} PRIVATE -m64)
 
 add_test(NAME ${TARGET_X64} COMMAND ${TARGET_X64})
 
-# The FT1.2 protocol tests once more as for the image ft12_arm (EMI, without FT12_CEMI)
+# The FT1.2 protocol tests and the store of a L_Data.req once more as for the image ft12_arm (EMI, without FT12_CEMI)
 set(TARGET_EMI_X64 ${PROJECT_NAME}-emi_x64)
 add_executable(${TARGET_EMI_X64}
     src/main.cpp
     src/test_ft12_protocol.cpp
+    src/test_pending_data_request.cpp
     ${FT12_DIR}/src/ft12_protocol.cpp
+    ${FT12_DIR}/src/pending_data_request.cpp
 )
 target_include_directories(${TARGET_EMI_X64} PRIVATE
     ${FT12_DIR}/src

@@ -20,6 +20,7 @@
 #include "config.h"
 #include "bcu_ft12.h"
 #include "ft12_protocol.h"
+#include "pending_data_request.h"
 #include "debug_handler.h"
 #if defined(FT12_CEMI)
 #   include "cemi_frame.h"
@@ -55,14 +56,11 @@ Timeout knxRxTimeout;       //!< KNX-Rx LED blinking timeout
 
 FtFrameType ftFrameType = FT_NONE;
 
-/**
- * Index of the EMI or cEMI message code in a FT1.2 variable frame: start, length, length, start, control field,
- * 3/6/2 6.4.3.3.1
- */
-constexpr uint8_t MESSAGE_CODE_INDEX = 5;
-
 /** User data length of the frame in ftFrameOut that waits for the end of the running service, 0 if none */
 uint8_t ftFrameHeldUserDataLength = 0;
+
+/** A received L_Data.req that waits for the send buffer of the bus, so that loop() never waits for it (TR9) */
+PendingDataRequest pendingDataRequest;
 
 #if defined(FT12_CEMI)
 CemiFrame cemiFrame; //!< Converts between cEMI and KNX telegrams, counts discarded telegrams from the bus
@@ -125,6 +123,23 @@ void reset()
     resetTx();
     resetRx();
     ftFrameHeldUserDataLength = 0;
+    pendingDataRequest.reset();
+}
+
+/**
+ * \brief Whether the send buffer of the bus can be taken with bcuFt12.acquireSendBuffer() without waiting.
+ * \details The sblib offers no query of the buffer state. The sblib and this module take the buffer only in the main
+ *          loop and pass it to bus->sendTelegram() at once (TLayer4::sendPreparedTelegram(), the L_Data.req here); the
+ *          bus frees it in TLayer4::finishedSendingTelegram() when it ends sending the telegram. So while the bus
+ *          sends no frame (Bus::sendingFrame()), the buffer is free. Bus::sendingFrame() also counts a bus
+ *          acknowledge, which the receive interrupt starts at the end of a received telegram (sblib bus.cpp:564, :577);
+ *          so the answer may turn from true to false while the buffer stays free. A decision on a received frame
+ *          reads it once and keeps that answer (PendingDataRequest::received()); a false answer delays the request.
+ * \return true if acquireSendBuffer() returns at once
+ */
+bool sendBufferFree()
+{
+    return !bcuFt12.bus->sendingFrame();
 }
 
 uint8_t * getFtFrameOut()
@@ -488,7 +503,7 @@ void processCemiDataRequest(const uint8_t* cemi, const uint8_t cemiLength)
         return;
     }
 
-    // Wait till bcuFt12 has sent our previous KNX telegram
+    // Does not wait: the request comes only with a free send buffer (PendingDataRequest, sendStoredDataRequest())
     uint8_t* knxSendBuffer = bcuFt12.acquireSendBuffer();
     const uint16_t knxTelegramLength = CemiFrame::telegramFromRequest(knxSendBuffer, cemi, bcuFt12.ownAddress());
     // As in the EMI mode, the confirmation is sent before the telegram is on the bus
@@ -511,6 +526,45 @@ void processCemiFrame(const uint8_t* cemi, const uint8_t cemiLength)
     }
     uint8_t* buffer = getFtFrameOut();
     sendCemiFrame(buffer, CemiFrame::managementResponse(&buffer[MESSAGE_CODE_INDEX], cemi, cemiLength));
+}
+#endif
+
+#if !defined(FT12_CEMI)
+/**
+ * \brief Process an EMI L_Data.req: confirm it and send the telegram to the bus.
+ * @param emiFrame       The FT1.2 frame of the L_Data.req
+ * @param emiFrameLength Length of the frame in octets
+ * \note KNX Spec. 3.0 3/6/3 3.3.4.2 p.21
+ */
+void processEmiDataRequest(const uint8_t* emiFrame, const FtFrameLength emiFrameLength)
+{
+    const uint8_t userDataLength = emiFrame[1];
+    dump(
+        /// Include header length, for easier log interpretation
+        softUART.print("DataReq ", userDataLength + VARIABLE_FRAME_HEADER_LENGTH);
+    )
+    const uint8_t emiControl = emiFrame[VARIABLE_FRAME_HEADER_LENGTH];
+    // No need to evaluate ack_request(a) (bit 1 of L_Data.req control byte),
+    // because L_Data service on KNX TP1 is always acknowledge driven (KNX Spec. 3.0 3/2/2 2.4.2 p.38)
+    // but we need to read requested priority to prepare the control byte of the KNX telegram
+    const uint8_t emiPriority = emiControl & 0x0c;
+
+    uint8_t * emiSendBuffer = getFtFrameOut();
+    memcpy(emiSendBuffer, emiFrame, emiFrameLength - 2);
+    // set requested priority and positive ACK flag (last bit 0)
+    emiSendBuffer[VARIABLE_FRAME_HEADER_LENGTH] = emiPriority & 0xfe;
+    sendVariableFrame(emiSendBuffer, FC_SEND_UDAT, L_Data_Con, userDataLength);
+
+    const uint8_t knxTelegramLength = userDataLength - 2;
+    // Does not wait: the request comes only with a free send buffer (PendingDataRequest, sendStoredDataRequest())
+    uint8_t * knxSendBuffer = bcuFt12.acquireSendBuffer();
+
+    // copy emiFrame userdata to knxSendBuffer
+    memcpy(knxSendBuffer, &emiFrame[VARIABLE_FRAME_HEADER_LENGTH], knxTelegramLength);
+
+    initLpdu(knxSendBuffer, static_cast<KNXPriority>(emiPriority >> 2), false, FRAME_STANDARD);
+    dump(softUART.println("Kou ", knxTelegramLength);)
+    bcuFt12.bus->sendTelegram(knxSendBuffer, knxTelegramLength);
 }
 #endif
 
@@ -595,36 +649,8 @@ bool processVariableFrame(const uint8_t* emiFrame, const FtFrameLength emiFrameL
         break;
 
     case L_Data_Req: // KNX Spec. 3.0 3/6/3 3.3.4.2 p.21
-    {
-        const uint8_t userDataLength = emiFrame[1];
-        dump(
-            /// Include header length, for easier log interpretation
-            softUART.print("DataReq ", userDataLength + VARIABLE_FRAME_HEADER_LENGTH);
-        )
-        const uint8_t emiControl = emiFrame[VARIABLE_FRAME_HEADER_LENGTH];
-        // No need to evaluate ack_request(a) (bit 1 of L_Data.req control byte),
-        // because L_Data service on KNX TP1 is always acknowledge driven (KNX Spec. 3.0 3/2/2 2.4.2 p.38)
-        // but we need to read requested priority to prepare the control byte of the KNX telegram
-        const uint8_t emiPriority = emiControl & 0x0c;
-
-        emiSendBuffer = getFtFrameOut();
-        memcpy(emiSendBuffer, emiFrame, emiFrameLength - 2);
-        // set requested priority and positive ACK flag (last bit 0)
-        emiSendBuffer[VARIABLE_FRAME_HEADER_LENGTH] = emiPriority & 0xfe;
-        sendVariableFrame(emiSendBuffer, FC_SEND_UDAT, L_Data_Con, userDataLength);
-
-        const uint8_t knxTelegramLength = userDataLength - 2;
-        // Wait till bcuFt12 has sent our previous KNX telegram
-        uint8_t * knxSendBuffer = bcuFt12.acquireSendBuffer();
-
-        // copy emiFrame userdata to knxSendBuffer
-        memcpy(knxSendBuffer, &emiFrame[VARIABLE_FRAME_HEADER_LENGTH], knxTelegramLength);
-
-        initLpdu(knxSendBuffer, static_cast<KNXPriority>(emiPriority >> 2), false, FRAME_STANDARD);
-        dump(softUART.println("Kou ", knxTelegramLength);)
-        bcuFt12.bus->sendTelegram(knxSendBuffer, knxTelegramLength);
+        processEmiDataRequest(emiFrame, emiFrameLength);
         break;
-    }
 
     default:
         dump(softUART.println("ERROR EMI unknown");)
@@ -633,6 +659,35 @@ bool processVariableFrame(const uint8_t* emiFrame, const FtFrameLength emiFrameL
     }
     return true;
 #endif
+}
+
+/**
+ * \brief Process the stored L_Data.req and release the store, without asking the send buffer again.
+ * \details Only after PendingDataRequest::processNow() or DataRequestAction::ProcessStoredThenStore. ftFrameOut takes
+ *          its L_Data.con. As in processVariableFrame(), the L_Data.con is sent before the telegram is on the bus.
+ */
+void processStoredDataRequest()
+{
+    const uint8_t* frame = pendingDataRequest.frame();
+#if defined(FT12_CEMI)
+    // cEMI message without the control field
+    processCemiFrame(&frame[MESSAGE_CODE_INDEX], frame[1] - 1);
+#else
+    processEmiDataRequest(frame, pendingDataRequest.frameLength());
+#endif
+    pendingDataRequest.release();
+}
+
+/**
+ * \brief Process the stored L_Data.req at the end of loop(), as soon as the send buffer of the bus and ftFrameOut are
+ *        free and no frame is being received; the ACK of a frame in reception goes first (ProcessStoredThenStore).
+ */
+void sendStoredDataRequest()
+{
+    if (pendingDataRequest.processNow(sendBufferFree(), ftFrameHeldUserDataLength, ftFrameType != FT_NONE))
+    {
+        processStoredDataRequest();
+    }
 }
 
 /**
@@ -806,16 +861,43 @@ void loop()
                 {
                     // A repetition gets its ACK again and is dropped in processVariableFrame()
                     const FtControlField receivedCf = controlFieldFromByte(ftFrameIn[4]);
-                    const bool repetition = ft12ReceiveState.repeated(receivedCf.frameCountBit,
-                                                                      ftFrameIn[ftFrameInLen - 2]);
+                    const uint8_t receivedCheckSum = ftFrameIn[ftFrameInLen - 2];
+                    const bool repetition = ft12ReceiveState.repeated(receivedCf.frameCountBit, receivedCheckSum);
                     if (!receivedFrameAccepted(ftFrameHeldUserDataLength, repetition))
                     {
                         // No room for a further response; without the ACK the other side repeats the frame
                         resetRx();
                         break;
                     }
-                }
+                    // A L_Data.req never waits here for the send buffer of the bus (TR9); its state is read once
+                    const DataRequestAction action = pendingDataRequest.received(ftFrameIn, ftFrameInLen, repetition,
+                                                                                 sendBufferFree(),
+                                                                                 ftFrameHeldUserDataLength);
+                    if (action == DataRequestAction::Reject)
+                    {
+                        // A L_Data.req is already stored; without the ACK the other side repeats the frame
+                        resetRx();
+                        break;
+                    }
                     sendFt12Ack();
+                    if (action == DataRequestAction::ProcessStoredThenStore)
+                    {
+                        // The ACK went first; the stored request goes now with the decision above, not asked again
+                        processStoredDataRequest();
+                    }
+                    if ((action == DataRequestAction::Store) || (action == DataRequestAction::ProcessStoredThenStore))
+                    {
+                        // After both actions the store takes the frame (PendingDataRequest, host test)
+                        if (!pendingDataRequest.store(ftFrameIn, ftFrameInLen))
+                        {
+                            debugFatal();
+                        }
+                        // sendStoredDataRequest() processes it; a repetition is recognised and dropped
+                        ft12ReceiveState.processed(receivedCf.frameCountBit, receivedCheckSum);
+                        resetRx();
+                        break;
+                    }
+                }
                     dump(
                         if (ackPending())
                         {
@@ -844,6 +926,8 @@ void loop()
         // The service may have ended at the repeat limit
         sendHeldFrame();
     }
+
+    sendStoredDataRequest();
 
     if (bcuFt12.bus->telegramReceived() && !ackPending())
     {
