@@ -1,52 +1,50 @@
-cmake_minimum_required(VERSION 3.5)
+cmake_minimum_required(VERSION 3.28)
 
-# Set toolchain file if not specified
-if(NOT DEFINED CMAKE_TOOLCHAIN_FILE)
-    get_filename_component(CMAKE_TOOLCHAIN_FILE
-            ${CMAKE_SOURCE_DIR}/../../../../CMSIS_CORE_LPC11xx/LPC11xx.cmake
-            REALPATH CACHE)
-endif()
-if(NOT EXISTS ${CMAKE_TOOLCHAIN_FILE})
-    message(FATAL_ERROR "Toolchain file does not exist: " ${CMAKE_TOOLCHAIN_FILE})
-endif()
-set(NAME lightsensor-bcu1)
-project(${NAME})
+# Path to the sblib repository and the toolchain file of the same library
+include(${CMAKE_CURRENT_LIST_DIR}/../../../cmake/sblib_repo.cmake)
 
-set(CMAKE_BUILD_TYPE "Debug" CACHE STRING "How to build")
-set_property(CACHE CMAKE_BUILD_TYPE PROPERTY STRINGS Debug Release)
+project(lightsensor-bcu1 LANGUAGES C CXX VERSION 1.10)
 
-# these 2 pertain to logging
-set(LOGGING OFF CACHE BOOL "Whether to through the serial port")
-set(LIB_BUILD_DIR ${BUILD_DIR_PREFIX} CACHE STRING
-        "The build subfolder where the libraries reside")
+# Common part of the LPC11xx apps: sblib, CMSIS_CORE_LPC11xx, lpc11xx_firmware.cmake, definitions
+include(${CMAKE_CURRENT_LIST_DIR}/../../../cmake/lpc11xx_app.cmake)
 
-add_definitions(-DBCU_TYPE=10 -Wall -Werror)
+# The last flash sector (4 KB) holds the sblib UserEeprom, as configured in the MCUXpresso project
+# (MFlash64 = 0xF000)
+set(APP_FLASH_END "0xF000" CACHE STRING
+    "End of the flash area usable for code (start of the UserEeprom sector)")
+set(APP_SW_VERSION "${PROJECT_VERSION}" CACHE STRING
+    "Software version used in the artifact names (sw_version of the MCUXpresso project)")
 
-add_subdirectory(${SBLIB_DIR} sblib)
+include(lightsensor-bcu1.cmake)
+# Absolute paths as before with file(GLOB): src/params.h is also the OUTPUT of the knx2header
+# command below
+list(TRANSFORM LIGHTSENSOR_BCU1_SRC PREPEND "${CMAKE_CURRENT_SOURCE_DIR}/")
+# Serial logger (serPrintf()) of the sblib repository, as the MCUXpresso project "logger" (-llogger)
+sb_lpc11xx_add_logger()
 
-include_directories(${SBLPC_DIR}/inc)
-include_directories(${SBLIB_DIR}/inc)
+# Definitions for all variants (as in the MCUXpresso build configurations)
+set(APP_COMMON_DEFINES
+    ${SB_LPC11XX_APP_DEFINES}
+    $<$<CONFIG:Debug>:LOGGING>
+    $<$<NOT:$<CONFIG:Debug>>:LOGGING_DISABLED>
+)
 
-file(GLOB SRC src/*.cpp src/*.h)
-if (LOGGING)
-    add_subdirectory(${SBLOG_DIR} sblog)
-    include_directories(${SBLOG_DIR})
-    file(GLOB LOGSRC ${SBLOG_DIR}/log/*.cpp ${SBLOG_DIR}/log/*.h)
-    list(APPEND SRC ${LOGSRC})
-    add_definitions(-DLOGGING)
-endif()
-message("SRC: ${SRC}")
-add_executable(${NAME}.axf ${SRC})
-
-target_link_libraries(${NAME}.axf
-        -nostdlib
-        -L"${SBLPC_DIR}/${LIB_BUILD_DIR}"
-        -L"${SBLIB_DIR}/${LIB_BUILD_DIR}-bcu1"
-        -Xlinker -Map="${NAME}.map"
-        -Xlinker --gc-sections
-        -mcpu=cortex-m0 -mthumb
-        -T"${SBLPC_DIR}/LPC1115.ld"
-        -lCMSIS_CORE_LPC11xx -lsblib)
+# One firmware target per configuration of the MCUXpresso project (sb_lpc11xx_add_app_variant() in
+# lpc11xx/lpc11xx_firmware.cmake), artifacts
+# lightsensor-bcu1_v<version>.axf (+ .map, .hex, .bin):
+# Debug and Release from 0x0 (target lightsensor-bcu1_all)
+set(_args
+    FLASH_END ${APP_FLASH_END}
+    VERSION ${APP_SW_VERSION}
+    SOURCES ${LIGHTSENSOR_BCU1_SRC}
+    INCLUDE_DIRECTORIES
+        ${CMAKE_CURRENT_SOURCE_DIR}/src
+        ${SBLPC_DIR}/inc
+        ${SBLIB_PATH}/inc
+    DEFINES ${APP_COMMON_DEFINES}
+    LIBRARIES CMSIS_CORE_LPC11xx_arm logger_arm sblib_arm
+)
+sb_lpc11xx_add_app_variant("" ${_args})
 
 # out knx2header target
 # the 2nd and 3rd command is so cmake gets that its been built
@@ -68,14 +66,3 @@ add_custom_target(knxclean
         ${CMAKE_SOURCE_DIR}/src/params.*
         ${CMAKE_BINARY_DIR}/src/params.*
         ${CMAKE_SOURCE_DIR}/*.pyc)
-
-add_custom_target(flash
-        COMMAND "${SBLPC_DIR}/flash_link2" "${CMAKE_BINARY_DIR}/${NAME}.axf" "${MCUX_IDE_BIN}"
-        DEPENDS ${NAME}.axf)
-
-add_custom_target(debug
-        COMMAND "${SBLPC_DIR}/debug_link2" "${MCUX_IDE_BIN}"
-        DEPENDS ${NAME}.axf)
-
-# redlinkserv -telnetport=3025 3050 3075
-
