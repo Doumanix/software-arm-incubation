@@ -45,7 +45,6 @@ static void resetBusAndMemory(BcuDefault* currentBcu)
     currentBcu->userRam->_status = 0;
     std::memset(currentBcu->userEeprom->mirror(), 0, currentBcu->userEeprom->sizeTotal);
     currentBcu->userEeprom->modified(false);
-    currentBcu->userEeprom->writeUserEepromTime = 0;
     std::memset(currentBcu->sendTelegram, 0, TelegramBufferSize);
     std::memset(currentBcu->sendConnectedTelegram, 0, TelegramBufferSize);
     std::memset(currentBcu->sendConnectedTelegram2, 0, TelegramBufferSize);
