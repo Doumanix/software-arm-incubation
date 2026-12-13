@@ -1,8 +1,8 @@
 cmake_minimum_required(VERSION 3.28)
 
 # Unit tests of the ft12 on the host (x64), with Catch of the sblib repository.
-# The tested conversion (src/cemi_frame.cpp) and the FT1.2 protocol functions (src/ft12_protocol.cpp) have no hardware
-# access, so the CPU emulation of the sblib is not needed.
+# The tested conversion (src/cemi_frame.cpp), the FT1.2 protocol functions (src/ft12_protocol.cpp) and the store of a
+# L_Data.req (src/pending_data_request.cpp) have no hardware access, so the CPU emulation of the sblib is not needed.
 project(ft12-test LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)

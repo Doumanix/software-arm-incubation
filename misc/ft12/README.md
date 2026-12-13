@@ -53,3 +53,11 @@ FT1.2 interface (KNX Spec. 3.0 3/6/3 chapter 4), L_Data_Extended frames in both 
 management: `M_Reset.req` is answered with `M_Reset.ind`, `PID_COMM_MODE` of the cEMI server object reads and writes
 Data Link Layer, other properties are answered negatively. Without the option the image `ft12_arm` is unchanged.
 knxd uses the driver `ft12cemi` for it (`driver = ft12cemi` instead of `driver = ft12`). Host tests: `test/README.md`.
+
+## L_Data.req while the bus is busy
+
+The module keeps reading the serial port while a telegram waits for the bus. One further L_Data.req is acknowledged
+and stored, its L_Data.con follows when the previous telegram is on the bus. While the stored one cannot go, a further
+L_Data.req gets no ACK (KNX Spec. 3.0 3/6/2 6.4.5.2) and has to be repeated. The ACK of a new frame never waits
+behind the L_Data.con of the stored one. A client that waits for the L_Data.con before the next request (3/6/3
+4.1.5.1, as knxd does) never meets this.
