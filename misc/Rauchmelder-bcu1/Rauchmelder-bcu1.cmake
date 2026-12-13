@@ -1,0 +1,19 @@
+set(RAUCHMELDER_BCU1_SRC
+    inc/app_main.h
+    inc/sd_alarm.h
+    inc/sd_app.h
+    inc/sd_com.h
+    inc/sd_config.h
+    inc/sd_device.h
+    inc/sd_errorcode.h
+    inc/sd_group_objects.h
+    inc/sd_shared_enums.h
+    src/app_main.cpp
+    src/sd_alarm.cpp
+    src/sd_app.cpp
+    src/sd_com.cpp
+    src/sd_config.cpp
+    src/sd_device.cpp
+    src/sd_errorcode.cpp
+    src/sd_group_objects.cpp
+)
