@@ -1,0 +1,52 @@
+{
+    "version": 8,
+    "cmakeMinimumRequired": {
+        "major": 3,
+        "minor": 28,
+        "patch": 3
+    },
+    "include": [
+        "../../../cmake/lpc11xx_presets.json"
+    ],
+    "buildPresets": [
+        {
+            "name": "debug-arm",
+            "inherits": "default-debug-arm",
+            "displayName": "ARM Target Debug Build",
+            "description": "Build USB-IF_Knx in Debug configuration",
+            "targets": [
+                "USB-IF_Knx_all"
+            ]
+        },
+        {
+            "name": "release-arm",
+            "inherits": "default-release-arm",
+            "displayName": "ARM Target Release Build",
+            "description": "Build USB-IF_Knx in Release configuration",
+            "targets": [
+                "USB-IF_Knx_all"
+            ]
+        }
+    ],
+    "workflowPresets": [
+        {
+            "name": "build-arm-all",
+            "description": "Build USB-IF_Knx in Debug and Release configurations",
+            "displayName": "Build ARM (all configs)",
+            "steps": [
+                {
+                    "type": "configure",
+                    "name": "arm"
+                },
+                {
+                    "type": "build",
+                    "name": "release-arm"
+                },
+                {
+                    "type": "build",
+                    "name": "debug-arm"
+                }
+            ]
+        }
+    ]
+}
