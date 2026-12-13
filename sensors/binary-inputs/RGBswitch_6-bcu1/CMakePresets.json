@@ -1,0 +1,53 @@
+{
+    "version": 8,
+    "cmakeMinimumRequired": {
+        "major": 3,
+        "minor": 28,
+        "patch": 3
+    },
+    "include": [
+        "../../../cmake/lpc11xx_presets.json"
+    ],
+    "buildPresets": [
+        {
+            "name": "debug-arm",
+            "inherits": "default-debug-arm",
+            "displayName": "ARM Target Debug Build",
+            "description": "Debug build of the standalone firmware",
+            "targets": [
+                "RGBswitch_6-bcu1_all"
+            ]
+        },
+        {
+            "name": "release-arm",
+            "inherits": "default-release-arm",
+            "displayName": "ARM Target Release Build",
+            "description": "Release build of the standalone and the Selfbus bootloader firmware",
+            "targets": [
+                "RGBswitch_6-bcu1_all",
+                "RGBswitch_6-bcu1_flashstart"
+            ]
+        }
+    ],
+    "workflowPresets": [
+        {
+            "name": "build-arm-all",
+            "description": "Build RGBswitch_6-bcu1 in Debug and Release configurations",
+            "displayName": "Build ARM (all configs)",
+            "steps": [
+                {
+                    "type": "configure",
+                    "name": "arm"
+                },
+                {
+                    "type": "build",
+                    "name": "release-arm"
+                },
+                {
+                    "type": "build",
+                    "name": "debug-arm"
+                }
+            ]
+        }
+    ]
+}
