@@ -55,12 +55,6 @@ Timeout knxRxTimeout;       //!< KNX-Rx LED blinking timeout
 
 FtFrameType ftFrameType = FT_NONE;
 
-/**
- * Index of the EMI or cEMI message code in a FT1.2 variable frame: start, length, length, start, control field,
- * 3/6/2 6.4.3.3.1
- */
-constexpr uint8_t MESSAGE_CODE_INDEX = 5;
-
 /** User data length of the frame in ftFrameOut that waits for the end of the running service, 0 if none */
 uint8_t ftFrameHeldUserDataLength = 0;
 

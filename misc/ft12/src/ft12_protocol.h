@@ -35,6 +35,12 @@
 #define VARIABLE_FRAME_HEADER_LENGTH (6)  //!< Header length of a variable ft12 frame
 
 /**
+ * Index of the EMI or cEMI message code in a FT1.2 variable frame: start, length, length, start, control field,
+ * 3/6/2 6.4.3.3.1
+ */
+constexpr uint8_t MESSAGE_CODE_INDEX = 5;
+
+/**
  * \brief Minimum user data length of a variable frame, including the control field.
  * \note KNX Spec. 3.0 3/6/2 6.4.3.3.1 p.23 Frame format
  */

@@ -93,7 +93,7 @@ bool stored(const PendingDataRequest& pending, const Data& frame)
 
 } // namespace
 
-TEST_CASE("A L_Data.req waits in the store while the send buffer is busy", "[PendingDataRequest][!shouldfail]")
+TEST_CASE("A L_Data.req waits in the store while the send buffer is busy", "[PendingDataRequest]")
 {
     PendingDataRequest pending;
     const Data reqA = variableFrame(ControlFieldFcb1, ReqA);
@@ -118,7 +118,7 @@ TEST_CASE("A L_Data.req waits in the store while the send buffer is busy", "[Pen
     REQUIRE_FALSE(pending.processNow(SendBufferFree, NoFrameHeld, NoFrameInReception));
 }
 
-TEST_CASE("A further L_Data.req gets no ACK while the stored one cannot go", "[PendingDataRequest][!shouldfail]")
+TEST_CASE("A further L_Data.req gets no ACK while the stored one cannot go", "[PendingDataRequest]")
 {
     PendingDataRequest pending;
     const Data reqB = variableFrame(ControlFieldFcb0, ReqB);
@@ -136,7 +136,7 @@ TEST_CASE("A further L_Data.req gets no ACK while the stored one cannot go", "[P
     REQUIRE(stored(pending, reqB));
 }
 
-TEST_CASE("A L_Data.req that comes when the stored one can go is stored after it", "[PendingDataRequest][!shouldfail]")
+TEST_CASE("A L_Data.req that comes when the stored one can go is stored after it", "[PendingDataRequest]")
 {
     PendingDataRequest pending;
     const Data reqB = variableFrame(ControlFieldFcb0, ReqB);
@@ -161,7 +161,7 @@ TEST_CASE("A L_Data.req that comes when the stored one can go is stored after it
     REQUIRE_FALSE(pending.processNow(SendBufferFree, NoFrameHeld, NoFrameInReception));
 }
 
-TEST_CASE("The stored L_Data.req waits while a frame is being received", "[PendingDataRequest][!shouldfail]")
+TEST_CASE("The stored L_Data.req waits while a frame is being received", "[PendingDataRequest]")
 {
     PendingDataRequest pending;
     const Data reqB = variableFrame(ControlFieldFcb0, ReqB);
@@ -180,7 +180,7 @@ TEST_CASE("The stored L_Data.req waits while a frame is being received", "[Pendi
     REQUIRE(pending.processNow(SendBufferFree, NoFrameHeld, NoFrameInReception));
 }
 
-TEST_CASE("After the decision to store a L_Data.req the store takes it", "[PendingDataRequest][!shouldfail]")
+TEST_CASE("After the decision to store a L_Data.req the store takes it", "[PendingDataRequest]")
 {
     const bool sendBufferFree = GENERATE(SendBufferFree, SendBufferBusy);
     const uint8_t heldUserDataLength = GENERATE(NoFrameHeld, HeldIndUserData);
@@ -215,7 +215,7 @@ TEST_CASE("After the decision to store a L_Data.req the store takes it", "[Pendi
     }
 }
 
-TEST_CASE("A repetition of a stored L_Data.req is not stored a second time", "[PendingDataRequest][!shouldfail]")
+TEST_CASE("A repetition of a stored L_Data.req is not stored a second time", "[PendingDataRequest]")
 {
     PendingDataRequest pending;
     const Data reqB = variableFrame(ControlFieldFcb0, ReqB);
@@ -235,7 +235,7 @@ TEST_CASE("A repetition of a stored L_Data.req is not stored a second time", "[P
     REQUIRE_FALSE(pending.processNow(SendBufferFree, NoFrameHeld, NoFrameInReception));
 }
 
-TEST_CASE("Other messages are accepted while a L_Data.req waits in the store", "[PendingDataRequest][!shouldfail]")
+TEST_CASE("Other messages are accepted while a L_Data.req waits in the store", "[PendingDataRequest]")
 {
     PendingDataRequest pending;
     const Data reqB = variableFrame(ControlFieldFcb0, ReqB);
@@ -250,7 +250,7 @@ TEST_CASE("Other messages are accepted while a L_Data.req waits in the store", "
     REQUIRE(stored(pending, reqB));
 }
 
-TEST_CASE("A reset of the remote link deletes the stored L_Data.req", "[PendingDataRequest][!shouldfail]")
+TEST_CASE("A reset of the remote link deletes the stored L_Data.req", "[PendingDataRequest]")
 {
     PendingDataRequest pending;
     const Data reqB = variableFrame(ControlFieldFcb0, ReqB);
@@ -267,7 +267,7 @@ TEST_CASE("A reset of the remote link deletes the stored L_Data.req", "[PendingD
 }
 
 TEST_CASE("The longest L_Data.req is stored, a frame without message code is not",
-          "[PendingDataRequest][!shouldfail]")
+          "[PendingDataRequest]")
 {
     PendingDataRequest pending;
 
