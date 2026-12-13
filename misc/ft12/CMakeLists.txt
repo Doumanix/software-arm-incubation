@@ -1,40 +1,14 @@
 cmake_minimum_required(VERSION 3.28)
 
+# Path to the sblib repository and the toolchain file of the same library
+include(${CMAKE_CURRENT_LIST_DIR}/../../cmake/sblib_repo.cmake)
+
 project(ft12 LANGUAGES CXX VERSION 0.02)
 
-set(CMAKE_VERBOSE_MAKEFILE ON CACHE BOOL "Enable verbose output from the build system")
-set(CMAKE_C_STANDARD 17)
-set(CMAKE_C_STANDARD_REQUIRED ON)
-set(CMAKE_CXX_STANDARD 17)
-set(CMAKE_CXX_STANDARD_REQUIRED ON)
-
-set(SB_PATH_TO_SBLIB_REPO "../../../software-arm-lib" CACHE PATH "Path to the sblib repository (e.g. /home/user/sblib).
- This is used to set SBLIB_PATH and SBLPC_DIR based on the expected structure of the sblib repository.")
-
-set(SBLPC_DIR ${CMAKE_CURRENT_SOURCE_DIR}/${SB_PATH_TO_SBLIB_REPO}/vendor/CMSIS_CORE_LPC11xx CACHE PATH "Path to the 'CMSIS_CORE_LPC11xx' directory")
-set(SBLIB_PATH "${CMAKE_SOURCE_DIR}/${SB_PATH_TO_SBLIB_REPO}/sblib" CACHE PATH "Path to the sblib")
-
-# Toolchain file is set in CMakePresets.json or on command line
-if(CMAKE_CROSSCOMPILING AND NOT DEFINED CMAKE_TOOLCHAIN_FILE)
-    message(FATAL_ERROR "Cross-compiling but CMAKE_TOOLCHAIN_FILE not set. Set in CMakePresets.json or configure with -DCMAKE_TOOLCHAIN_FILE=<path to>/arm-none-eabi_mcuxpresso.cmake")
-endif()
-if(CMAKE_CROSSCOMPILING AND DEFINED CMAKE_TOOLCHAIN_FILE AND NOT EXISTS "${CMAKE_TOOLCHAIN_FILE}")
-    message(FATAL_ERROR "Toolchain file does not exist: ${CMAKE_TOOLCHAIN_FILE}")
-endif()
+# Common part of the LPC11xx apps: sblib, CMSIS_CORE_LPC11xx, lpc11xx_firmware.cmake, definitions
+include(${CMAKE_CURRENT_LIST_DIR}/../../cmake/lpc11xx_app.cmake)
 
 set(TARGET_ARM ${PROJECT_NAME}_arm)
-
-
-if (NOT EXISTS "${SBLIB_PATH}")
-    message(FATAL_ERROR "sblib project not found. Check setting of SBLIB_PATH (${SBLIB_PATH})")
-endif()
-if (NOT EXISTS "${SBLPC_DIR}")
-    message(FATAL_ERROR "CMSIS_CORE_LPC11xx project not found. Check setting of SBLPC_DIR (${SBLPC_DIR})")
-endif()
-
-
-add_subdirectory(${SBLIB_PATH} sblib_arm)
-add_subdirectory(${SBLPC_DIR} CMSIS_CORE_LPC11xx_arm)
 
 # common compile options for all targets and builds
 add_compile_options(
@@ -82,19 +56,9 @@ if(CMAKE_CROSSCOMPILING)
         $<$<CONFIG:Release>: -Os>
     )
 
-    target_link_options(${TARGET_ARM} PRIVATE -T ${CMAKE_CURRENT_SOURCE_DIR}/linkscripts/ft12_Debug_combined.ld)
-    target_link_options(${TARGET_ARM} PRIVATE -Xlinker -Map=$<TARGET_FILE_DIR:${TARGET_ARM}>/${TARGET_ARM}.map)
-
-    add_custom_command(TARGET ${TARGET_ARM} POST_BUILD
-        COMMAND ${CMAKE_OBJCOPY} -O ihex $<TARGET_FILE:${TARGET_ARM}> $<TARGET_FILE_DIR:${TARGET_ARM}>/${TARGET_ARM}.hex
-    )
-    add_custom_command(TARGET ${TARGET_ARM} POST_BUILD
-        COMMAND ${CMAKE_OBJCOPY} -O binary $<TARGET_FILE:${TARGET_ARM}> $<TARGET_FILE_DIR:${TARGET_ARM}>/${TARGET_ARM}.bin
-    )
-    # Create a second copy of the binary with the name expected by the BootloaderUpdater (bootloader.bin)
-    add_custom_command(TARGET ${TARGET_ARM} POST_BUILD
-        COMMAND ${CMAKE_OBJCOPY} -O binary $<TARGET_FILE:${TARGET_ARM}> $<TARGET_FILE_DIR:${TARGET_ARM}>/bootloader.bin
-    )
+    # Linker script, .map, .hex, .bin and CRP check (flash 0x0..0xF000, last 4 KB sector =
+    # UserEeprom)
+    sb_lpc11xx_firmware(${TARGET_ARM} 0xF000)
 else()
     message(FATAL_ERROR "Unknown architecture. Only cross-compiling for ARM is supported.")
 endif()
