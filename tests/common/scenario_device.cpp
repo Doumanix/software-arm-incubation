@@ -44,7 +44,7 @@ void ScenarioDevice::start(const std::vector<uint8_t>& eepromImage, const int ma
     {
         (*eeprom)[eeprom->startAddr() + i] = eepromImage[i];
     }
-    memcpy(FLASH_BASE_ADDRESS + iapFlashSize() - FLASH_SECTOR_SIZE, eeprom->userEepromData, eepromImage.size());
+    memcpy(FLASH_BASE_ADDRESS + iapFlashSize() - FLASH_SECTOR_SIZE, eeprom->mirror(), eepromImage.size());
     currentBcu->begin(manufacturer, deviceType, version);
     // setup() of the application calls bcu.begin() again, which restores the rate limit; startBus() removes it
     startBus();
