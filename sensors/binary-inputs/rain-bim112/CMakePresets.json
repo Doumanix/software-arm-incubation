@@ -1,0 +1,52 @@
+{
+    "version": 8,
+    "cmakeMinimumRequired": {
+        "major": 3,
+        "minor": 28,
+        "patch": 3
+    },
+    "include": [
+        "../../../cmake/lpc11xx_presets.json"
+    ],
+    "buildPresets": [
+        {
+            "name": "debug-arm",
+            "inherits": "default-debug-arm",
+            "displayName": "ARM Target Debug Build",
+            "description": "Build all standalone rain-bim112 variants in Debug configuration",
+            "targets": [
+                "rain-bim112_all"
+            ]
+        },
+        {
+            "name": "release-arm",
+            "inherits": "default-release-arm",
+            "displayName": "ARM Target Release Build",
+            "description": "Build all rain-bim112 variants in Release configuration",
+            "targets": [
+                "rain-bim112_all"
+            ]
+        }
+    ],
+    "workflowPresets": [
+        {
+            "name": "build-arm-all",
+            "description": "Build all rain-bim112 variants in Debug and Release configurations",
+            "displayName": "Build ARM (all configs)",
+            "steps": [
+                {
+                    "type": "configure",
+                    "name": "arm"
+                },
+                {
+                    "type": "build",
+                    "name": "release-arm"
+                },
+                {
+                    "type": "build",
+                    "name": "debug-arm"
+                }
+            ]
+        }
+    ]
+}
