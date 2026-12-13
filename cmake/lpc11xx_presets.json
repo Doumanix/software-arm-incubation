@@ -1,0 +1,48 @@
+{
+    "version": 8,
+    "cmakeMinimumRequired": {
+        "major": 3,
+        "minor": 28,
+        "patch": 3
+    },
+    "configurePresets": [
+        {
+            "name": "default-build-directory",
+            "description": "Sets the build directory",
+            "hidden": true,
+            "binaryDir": "${sourceDir}/cmake-build/${presetName}"
+        },
+        {
+            "name": "default-generator-ninja-multi-config",
+            "description": "Sets the Ninja Multi Config generator",
+            "hidden": true,
+            "generator": "Ninja Multi-Config"
+        },
+        {
+            "name": "arm",
+            "displayName": "ARM Target",
+            "description": "Generic arm-none-eabi toolchain of the sblib, Ninja Multi-Config",
+            "hidden": false,
+            "inherits": [
+                "default-build-directory",
+                "default-generator-ninja-multi-config"
+            ]
+        }
+    ],
+    "buildPresets": [
+        {
+            "name": "default-debug-arm",
+            "description": "Debug build of the configure preset arm",
+            "hidden": true,
+            "configurePreset": "arm",
+            "configuration": "Debug"
+        },
+        {
+            "name": "default-release-arm",
+            "description": "Release build of the configure preset arm",
+            "hidden": true,
+            "configurePreset": "arm",
+            "configuration": "Release"
+        }
+    ]
+}
