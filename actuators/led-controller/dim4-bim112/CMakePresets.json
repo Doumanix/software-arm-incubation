@@ -1,0 +1,39 @@
+{
+    "version": 8,
+    "cmakeMinimumRequired": {
+        "major": 3,
+        "minor": 28,
+        "patch": 3
+    },
+    "include": [
+        "../../../cmake/lpc11xx_presets.json"
+    ],
+    "buildPresets": [
+        {
+            "name": "release-arm",
+            "inherits": "default-release-arm",
+            "displayName": "ARM Target Release Build",
+            "description": "Build dim4-bim112 in Release configuration",
+            "targets": [
+                "dim4-bim112_all"
+            ]
+        }
+    ],
+    "workflowPresets": [
+        {
+            "name": "build-arm-all",
+            "description": "Build dim4-bim112 in Release configuration",
+            "displayName": "Build ARM (all configs)",
+            "steps": [
+                {
+                    "type": "configure",
+                    "name": "arm"
+                },
+                {
+                    "type": "build",
+                    "name": "release-arm"
+                }
+            ]
+        }
+    ]
+}
