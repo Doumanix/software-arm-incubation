@@ -1,0 +1,25 @@
+set(IN16_BIM112_SRC
+    inc/app_in.h
+    inc/channel.h
+    inc/config.h
+    inc/counter.h
+    inc/debug.h
+    inc/dimmer.h
+    inc/input.h
+    inc/jalo.h
+    inc/ledoutput.h
+    inc/logic.h
+    inc/scene.h
+    inc/switch.h
+    src/app_in.cpp
+    src/app_main.cpp
+    src/channel.cpp
+    src/counter.cpp
+    src/dimmer.cpp
+    src/input.cpp
+    src/jalo.cpp
+    src/ledoutput.cpp
+    src/logic.cpp
+    src/scene.cpp
+    src/switch.cpp
+)
