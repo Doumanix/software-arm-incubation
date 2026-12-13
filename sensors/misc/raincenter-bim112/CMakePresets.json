@@ -1,0 +1,62 @@
+{
+    "version": 8,
+    "cmakeMinimumRequired": {
+        "major": 3,
+        "minor": 28,
+        "patch": 3
+    },
+    "include": [
+        "../../../cmake/lpc11xx_presets.json"
+    ],
+    "buildPresets": [
+        {
+            "name": "debug-arm",
+            "inherits": "default-debug-arm",
+            "displayName": "ARM Target Debug Build",
+            "description": "Build all standalone raincenter-bim112 variants in Debug configuration",
+            "targets": [
+                "raincenter-bim112_all"
+            ]
+        },
+        {
+            "name": "debug-flashstart-arm",
+            "inherits": "default-debug-arm",
+            "displayName": "ARM Target Debug Build (Selfbus bootloader)",
+            "description": "Debug build of the bootloader variants TS_ARM and 4TE",
+            "targets": [
+                "raincenter-bim112_flashstart_debug"
+            ]
+        },
+        {
+            "name": "release-arm",
+            "inherits": "default-release-arm",
+            "displayName": "ARM Target Release Build",
+            "description": "Release build of all variants, standalone and bootloader",
+            "targets": [
+                "raincenter-bim112_all",
+                "raincenter-bim112_flashstart"
+            ]
+        }
+    ],
+    "workflowPresets": [
+        {
+            "name": "build-arm-all",
+            "description": "Release of all variants, Debug of the bootloader variants",
+            "displayName": "Build ARM (all configs)",
+            "steps": [
+                {
+                    "type": "configure",
+                    "name": "arm"
+                },
+                {
+                    "type": "build",
+                    "name": "release-arm"
+                },
+                {
+                    "type": "build",
+                    "name": "debug-flashstart-arm"
+                }
+            ]
+        }
+    ]
+}

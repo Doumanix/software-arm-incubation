@@ -1,0 +1,9 @@
+set(RAINCENTER_BIM112_SRC
+    inc/app_raincenter.h
+    inc/blinkenlights.h
+    inc/config.h
+    inc/rc_protocol.h
+    src/app_main.cpp
+    src/app_raincenter.cpp
+    src/rc_protocol.cpp
+)
