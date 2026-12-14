@@ -324,7 +324,7 @@ TEST_CASE("A too short PEI_Switch.req does not change the system status", "[ft12
 #endif
 
 #if defined(FT12_CEMI)
-TEST_CASE("The cEMI module starts without transport layer", "[ft12_protocol][!shouldfail]")
+TEST_CASE("The cEMI module starts without transport layer", "[ft12_protocol]")
 {
     // Without the transport layer the bus passes every correct telegram to the PC (sblib bus.cpp:534). The link
     // layer stays in the normal mode and acknowledges telegrams to the own address (sblib bus.cpp:589).

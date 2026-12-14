@@ -186,10 +186,18 @@ bool peiSwitchSystemStatus(const uint8_t* payload, uint8_t length, uint8_t& syst
 
 /**
  * \brief The system status after the start of the module, set by BcuFt12::begin().
- * \details Link layer, transport layer, application layer and serial PEI on (1Eh).
+ * \details EMI: link layer, transport layer, application layer and serial PEI on (1Eh); knxd switches the transport
+ *          layer off with its PEI_Switch.req (@ref peiSwitchSystemStatus).
+ *          cEMI: the same without the transport layer, with the parity bit (9Ah), so that the bus passes every correct
+ *          telegram to the PC (sblib bus.cpp:534). Nothing switches it on again, PID_COMM_MODE keeps the status.
  */
+#if defined(FT12_CEMI)
+constexpr uint8_t INITIAL_SYSTEM_STATUS =
+    BCU_STATUS_PARITY | BCU_STATUS_LINK_LAYER | BCU_STATUS_APPLICATION_LAYER | BCU_STATUS_SERIAL_PEI;
+#else
 constexpr uint8_t INITIAL_SYSTEM_STATUS =
     BCU_STATUS_LINK_LAYER | BCU_STATUS_TRANSPORT_LAYER | BCU_STATUS_APPLICATION_LAYER | BCU_STATUS_SERIAL_PEI;
+#endif
 
 /**
  * \brief External message interface codes
