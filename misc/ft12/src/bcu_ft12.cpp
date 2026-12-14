@@ -70,14 +70,13 @@ uint8_t& BcuFt12::layerStatus()
 void BcuFt12::handlePeiSwitchRequest(const uint8_t* payload, const uint8_t length)
 {
     dump(softUART.print("PEI_Switch_Req (hex) ");)
-    if (length < 6)
+    if (!peiSwitchSystemStatus(payload, length, userRam->status()))
     {
         dump(softUART.println("ERROR to short ", length);)
         debugFatal();
         return;
     }
 
-    const uint8_t newSystemStatus = payload[0];
     layerRedirection.linkLayer = static_cast<Emi2ModuleID>(payload[1] >> 4);
     layerRedirection.networkLayer = static_cast<Emi2ModuleID>(payload[1] & 0xf);
     layerRedirection.transportLayerGroupOriented = static_cast<Emi2ModuleID>(payload[2] >> 4);
@@ -90,23 +89,11 @@ void BcuFt12::handlePeiSwitchRequest(const uint8_t* payload, const uint8_t lengt
     layerRedirection.reserved = static_cast<Emi2ModuleID>(payload[5] & 0xf);
 
     dump(
-        softUART.print(newSystemStatus, HEX, 2);
+        softUART.print(payload[0], HEX, 2);
         dumpLayerRedirection();
         softUART.println();
+        softUART.println("new status 0x", userRam->status(), HEX, 2);
     );
-
-    if (newSystemStatus != 0)
-    {
-        userRam->status() = newSystemStatus;
-        dump(softUART.println("new status 0x", userRam->status(), HEX, 2);)
-    }
-    else
-    {
-        dump(
-            softUART.print("WARN new status 0x", newSystemStatus, HEX, 2);
-            softUART.println(" ignored. Status 0x", userRam->status(), HEX, 2);
-        )
-    }
 }
 
 void BcuFt12::dumpLayerRedirection() const

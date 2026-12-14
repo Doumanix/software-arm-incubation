@@ -156,7 +156,6 @@ typedef struct
     Emi2ModuleID reserved;
 } Emi2LayerRedirection;
 
-#if !defined(FT12_CEMI)
 /**
  * \brief Length of the payload of a PEI_Switch.req: system status and five octets of redirections (octets 2 to 7).
  * \note KNX Spec. 3.0 3/6/3 3.1.4 p.15 Message format
@@ -183,7 +182,6 @@ constexpr uint8_t PEI_SWITCH_KEEP_SYSTEM_STATUS = 0x00;
  * \note KNX Spec. 3.0 3/6/3 3.1.1 p.13, 3.1.4 p.15f Figure 2, 3.3.9.7 p.57
  */
 bool peiSwitchSystemStatus(const uint8_t* payload, uint8_t length, uint8_t& systemStatus);
-#endif
 
 /**
  * \brief External message interface codes

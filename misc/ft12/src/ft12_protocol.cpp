@@ -247,7 +247,6 @@ FtFrameLength transmitChunkLength(const FtFrameLength remainingLength)
     return remainingLength;
 }
 
-#if !defined(FT12_CEMI)
 bool peiSwitchSystemStatus(const uint8_t* payload, const uint8_t length, uint8_t& systemStatus)
 {
     if (length < PEI_SWITCH_PAYLOAD_LENGTH)
@@ -268,6 +267,5 @@ bool peiSwitchSystemStatus(const uint8_t* payload, const uint8_t length, uint8_t
     }
     return true;
 }
-#endif
 
 /** @}*/
