@@ -190,6 +190,9 @@ bool peiSwitchSystemStatus(const uint8_t* payload, uint8_t length, uint8_t& syst
  *          layer off with its PEI_Switch.req (@ref peiSwitchSystemStatus).
  *          cEMI: the same without the transport layer, with the parity bit (9Ah), so that the bus passes every correct
  *          telegram to the PC (sblib bus.cpp:534). Nothing switches it on again, PID_COMM_MODE keeps the status.
+ *          Like most USB and IP interfaces. Deviation from 3/6/3 4.1.5.2.4 p.75 Note 1: without Data Link Layer
+ *          filtering (PID_FILTERING_MODE_SUPPORT/SELECT, not implemented) only group telegrams with a GA in the group
+ *          address table would be accepted.
  */
 #if defined(FT12_CEMI)
 constexpr uint8_t INITIAL_SYSTEM_STATUS =
