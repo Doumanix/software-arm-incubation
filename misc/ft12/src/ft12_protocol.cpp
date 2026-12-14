@@ -20,6 +20,7 @@
  ---------------------------------------------------------------------------*/
 
 #include "ft12_protocol.h"
+#include <sblib/eib/bcu_const.h>
 //#include "debug_handler.h"
 
 uint8_t controlFieldToByte(const FtControlField& cf)
@@ -245,5 +246,20 @@ FtFrameLength transmitChunkLength(const FtFrameLength remainingLength)
     }
     return remainingLength;
 }
+
+#if !defined(FT12_CEMI)
+bool peiSwitchSystemStatus(const uint8_t* payload, const uint8_t length, uint8_t& systemStatus)
+{
+    if (length < PEI_SWITCH_PAYLOAD_LENGTH)
+    {
+        return false;
+    }
+    if (payload[0] != PEI_SWITCH_KEEP_SYSTEM_STATUS)
+    {
+        systemStatus = payload[0];
+    }
+    return true;
+}
+#endif
 
 /** @}*/
