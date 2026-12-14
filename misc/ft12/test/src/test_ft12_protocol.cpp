@@ -277,7 +277,7 @@ TEST_CASE("A long frame is written to the serial port in parts that fit into the
 }
 
 #if !defined(FT12_CEMI)
-TEST_CASE("The PEI_Switch.req sequence of knxd switches the transport layer off", "[ft12_protocol][!shouldfail]")
+TEST_CASE("The PEI_Switch.req sequence of knxd switches the transport layer off", "[ft12_protocol]")
 {
     uint8_t systemStatus = KnxdSystemStatus;
     REQUIRE(peiSwitchSystemStatus(KnxdNormalMode, PEI_SWITCH_PAYLOAD_LENGTH, systemStatus));
@@ -292,7 +292,7 @@ TEST_CASE("The PEI_Switch.req sequence of knxd switches the transport layer off"
     REQUIRE(systemStatus == LinkLayerSystemStatus);
 }
 
-TEST_CASE("A PEI_Switch.req to the normal mode switches the transport layer on again", "[ft12_protocol][!shouldfail]")
+TEST_CASE("A PEI_Switch.req to the normal mode switches the transport layer on again", "[ft12_protocol]")
 {
     uint8_t systemStatus = KnxdSystemStatus;
     REQUIRE(peiSwitchSystemStatus(KnxdLinkLayerMode, PEI_SWITCH_PAYLOAD_LENGTH, systemStatus));
