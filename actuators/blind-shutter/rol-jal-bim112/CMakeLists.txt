@@ -32,8 +32,9 @@ endif()
 add_subdirectory(${SBLIB_PATH} sblib_arm)
 add_subdirectory(${SBLPC_DIR} CMSIS_CORE_LPC11xx_arm)
 # Only the optimization follows MCUXpresso, where the Debug configurations link the Release build of sblib: with sblib -O0
-# the Debug images do not fit into the flash, so sblib is built with -Os in Debug too. Unlike the Release sblib linked
-# by the IDE, DEBUG stays defined here.
+# the Debug images exceed the flash (60928 B up to 0xEE00) by 11388 to 20976 B, so sblib is built with -Os in Debug too:
+# 41008 to 49180 B, at least 11748 B spare (GCC 14.2.1, measured 14.12.2026). Unlike the Release sblib linked by the IDE,
+# DEBUG stays defined here.
 target_compile_options(sblib_arm PRIVATE $<$<CONFIG:Debug>:-Os>)
 
 # Code ends below the bus fail storage (NonVolatileSetting 0xEE00-0xEFFF, src/app_main.cpp), like the MCUXpresso
