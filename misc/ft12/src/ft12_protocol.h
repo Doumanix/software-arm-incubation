@@ -22,6 +22,7 @@
 #define FT12_PROTOCOL_H_
 
 #include <cstdint>
+#include <sblib/eib/bcu_const.h>
 
 #define FT12_EXCHANGE_TIMEOUT_BITS (510)  //!< Time-out for end of exchange in case of SEND/CONFIRM or REQUEST/RESPOND (KNX Spec. 2.1 3/6/2 6.4.8 p.29)
 #define FT12_REPEAT_LIMIT (3)             //!< Repeat limit the retransmissions due to transmission errors (KNX Spec. 2.1 3/6/2 6.4.8 p.29)
@@ -182,6 +183,13 @@ constexpr uint8_t PEI_SWITCH_KEEP_SYSTEM_STATUS = 0x00;
  * \note KNX Spec. 3.0 3/6/3 3.1.1 p.13, 3.1.4 p.15f Figure 2, 3.3.9.7 p.57
  */
 bool peiSwitchSystemStatus(const uint8_t* payload, uint8_t length, uint8_t& systemStatus);
+
+/**
+ * \brief The system status after the start of the module, set by BcuFt12::begin().
+ * \details Link layer, transport layer, application layer and serial PEI on (1Eh).
+ */
+constexpr uint8_t INITIAL_SYSTEM_STATUS =
+    BCU_STATUS_LINK_LAYER | BCU_STATUS_TRANSPORT_LAYER | BCU_STATUS_APPLICATION_LAYER | BCU_STATUS_SERIAL_PEI;
 
 /**
  * \brief External message interface codes

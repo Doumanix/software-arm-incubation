@@ -18,6 +18,9 @@ namespace
 constexpr uint8_t LongUserData248 = 248;
 constexpr uint8_t LongUserData252 = 252;
 constexpr uint8_t LongUserData253 = 253;
+// System status 1Eh of the EMI module without the transport layer (04h), with the parity bit 80h (sblib
+// bcu_const.h:59, 64)
+constexpr uint8_t CemiInitialSystemStatus = 0x9a;
 #endif
 // Longest FT1.2 user data length L: 255 in the cEMI mode, 24 in the EMI mode (ft12_protocol.h, 3/6/2 6.4.3.3.1 p.23)
 constexpr uint8_t LongestUserData = VARIABLE_FRAME_USER_DATA_LENGTH_MAX;
@@ -317,5 +320,22 @@ TEST_CASE("A too short PEI_Switch.req does not change the system status", "[ft12
     uint8_t systemStatus = KnxdSystemStatus;
     REQUIRE_FALSE(peiSwitchSystemStatus(KnxdLinkLayerMode, PEI_SWITCH_PAYLOAD_LENGTH - 1, systemStatus));
     REQUIRE(systemStatus == KnxdSystemStatus);
+}
+#endif
+
+#if defined(FT12_CEMI)
+TEST_CASE("The cEMI module starts without transport layer", "[ft12_protocol][!shouldfail]")
+{
+    // Without the transport layer the bus passes every correct telegram to the PC (sblib bus.cpp:534). The link
+    // layer stays in the normal mode and acknowledges telegrams to the own address (sblib bus.cpp:589).
+    REQUIRE((INITIAL_SYSTEM_STATUS & BCU_STATUS_TRANSPORT_LAYER) == 0);
+    REQUIRE((INITIAL_SYSTEM_STATUS & BCU_STATUS_LINK_LAYER) != 0);
+    REQUIRE(INITIAL_SYSTEM_STATUS == CemiInitialSystemStatus);
+}
+#else
+TEST_CASE("The EMI module starts with transport layer", "[ft12_protocol]")
+{
+    // knxd switches it off with its PEI_Switch.req, see above
+    REQUIRE(INITIAL_SYSTEM_STATUS == KnxdSystemStatus);
 }
 #endif

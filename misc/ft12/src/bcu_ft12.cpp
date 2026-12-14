@@ -42,8 +42,7 @@ bool BcuFt12::processApci([[maybe_unused]] ApciCommand apciCmd, [[maybe_unused]]
 
 void BcuFt12::begin()
 {
-    constexpr uint8_t InitBcuStatus = BCU_STATUS_LINK_LAYER | BCU_STATUS_TRANSPORT_LAYER |
-        BCU_STATUS_APPLICATION_LAYER | BCU_STATUS_SERIAL_PEI;
+    constexpr uint8_t InitBcuStatus = INITIAL_SYSTEM_STATUS;
     userRam->status() = InitBcuStatus;
 
     userRam->runState() = 1;
