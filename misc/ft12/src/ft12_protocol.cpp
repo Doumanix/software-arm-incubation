@@ -20,6 +20,7 @@
  ---------------------------------------------------------------------------*/
 
 #include "ft12_protocol.h"
+#include <sblib/eib/bcu_const.h>
 //#include "debug_handler.h"
 
 uint8_t controlFieldToByte(const FtControlField& cf)
@@ -244,6 +245,27 @@ FtFrameLength transmitChunkLength(const FtFrameLength remainingLength)
         return FT12_TRANSMIT_BUFFER_CAPACITY;
     }
     return remainingLength;
+}
+
+bool peiSwitchSystemStatus(const uint8_t* payload, const uint8_t length, uint8_t& systemStatus)
+{
+    if (length < PEI_SWITCH_PAYLOAD_LENGTH)
+    {
+        return false;
+    }
+    if (payload[0] != PEI_SWITCH_KEEP_SYSTEM_STATUS)
+    {
+        systemStatus = payload[0];
+    }
+
+    // Network Layer redirected to the PEI: Data Link Layer mode, also Busmonitor mode (3/6/3 3.1.4 p.16)
+    const bool linkLayerMode = static_cast<Emi2ModuleID>(payload[1] & 0x0f) == EMI2_MODULE_PEI;
+    const bool transportLayerOn = (systemStatus & BCU_STATUS_TRANSPORT_LAYER) != 0;
+    if (linkLayerMode == transportLayerOn)
+    {
+        systemStatus ^= BCU_STATUS_PARITY | BCU_STATUS_TRANSPORT_LAYER; // toggle transport layer and parity bit
+    }
+    return true;
 }
 
 /** @}*/

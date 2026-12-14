@@ -61,6 +61,7 @@ add_executable(${TARGET_EMI_X64}
 target_include_directories(${TARGET_EMI_X64} PRIVATE
     ${FT12_DIR}/src
     ${CATCH_PATH}/inc
+    ${SBLIB_PATH}/inc
 )
 target_compile_options(${TARGET_EMI_X64} PRIVATE -m64 -Wall -Wextra -Wno-unused-parameter -g3 $<$<CONFIG:Debug>:-O0>)
 target_link_options(${TARGET_EMI_X64} PRIVATE -m64)
