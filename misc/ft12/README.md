@@ -62,6 +62,14 @@ management: `M_Reset.req` is answered with `M_Reset.ind`, `PID_COMM_MODE` of the
 Data Link Layer, other properties are answered negatively. Without the option the image `ft12_arm` is unchanged.
 knxd uses the driver `ft12cemi` for it (`driver = ft12cemi` instead of `driver = ft12`). Host tests: `test/README.md`.
 
+The cEMI image starts without transport layer (system status 9Ah, `INITIAL_SYSTEM_STATUS` in `src/ft12_protocol.h`)
+and passes every error-free telegram from the bus to the PC as L_Data.ind, group, broadcast and individual, like most
+USB and IP interfaces. As before only broadcasts and telegrams to the own address are acknowledged. This deviates from
+KNX Spec. 3.0 3/6/3 4.1.5.2.4 p.75 Note 1, which accepts without Data Link Layer filtering only group telegrams with a
+GA in the group address table and individual telegrams to the own address: the module also passes group telegrams
+without such an entry and individual telegrams to foreign addresses. `PID_FILTERING_MODE_SUPPORT/SELECT` is not
+implemented.
+
 ## L_Data.req while the bus is busy
 
 The module keeps reading the serial port while a telegram waits for the bus. One further L_Data.req is acknowledged

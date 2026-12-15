@@ -22,6 +22,7 @@
 #define FT12_PROTOCOL_H_
 
 #include <cstdint>
+#include <sblib/eib/bcu_const.h>
 
 #define FT12_EXCHANGE_TIMEOUT_BITS (510)  //!< Time-out for end of exchange in case of SEND/CONFIRM or REQUEST/RESPOND (KNX Spec. 2.1 3/6/2 6.4.8 p.29)
 #define FT12_REPEAT_LIMIT (3)             //!< Repeat limit the retransmissions due to transmission errors (KNX Spec. 2.1 3/6/2 6.4.8 p.29)
@@ -182,6 +183,25 @@ constexpr uint8_t PEI_SWITCH_KEEP_SYSTEM_STATUS = 0x00;
  * \note KNX Spec. 3.0 3/6/3 3.1.1 p.13, 3.1.4 p.15f Figure 2, 3.3.9.7 p.57
  */
 bool peiSwitchSystemStatus(const uint8_t* payload, uint8_t length, uint8_t& systemStatus);
+
+/**
+ * \brief The system status after the start of the module, set by BcuFt12::begin().
+ * \details EMI: link layer, transport layer, application layer and serial PEI on (1Eh); knxd switches the transport
+ *          layer off with its PEI_Switch.req (@ref peiSwitchSystemStatus).
+ *          cEMI: the same without the transport layer, with the parity bit (9Ah), so that the bus passes every correct
+ *          telegram to the PC (sblib bus.cpp:534). Nothing switches it on again, PID_COMM_MODE keeps the status.
+ *          Like most USB and IP interfaces. Deviation from 3/6/3 4.1.5.2.4 p.75 Note 1: without Data Link Layer
+ *          filtering (PID_FILTERING_MODE_SUPPORT/SELECT, not implemented) only group telegrams with a GA in the group
+ *          address table and individual telegrams to the own address would be accepted; the module also accepts group
+ *          telegrams without such an entry and individual telegrams to foreign addresses.
+ */
+#if defined(FT12_CEMI)
+constexpr uint8_t INITIAL_SYSTEM_STATUS =
+    BCU_STATUS_PARITY | BCU_STATUS_LINK_LAYER | BCU_STATUS_APPLICATION_LAYER | BCU_STATUS_SERIAL_PEI;
+#else
+constexpr uint8_t INITIAL_SYSTEM_STATUS =
+    BCU_STATUS_LINK_LAYER | BCU_STATUS_TRANSPORT_LAYER | BCU_STATUS_APPLICATION_LAYER | BCU_STATUS_SERIAL_PEI;
+#endif
 
 /**
  * \brief External message interface codes
