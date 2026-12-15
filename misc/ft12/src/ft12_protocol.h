@@ -531,5 +531,60 @@ constexpr uint16_t FT12_TRANSMIT_BUFFER_CAPACITY = FT12_TRANSMIT_BUFFER_SIZE - 1
  */
 FtFrameLength transmitChunkLength(FtFrameLength remainingLength);
 
+/**
+ * \brief Size of the receive buffer of the serial port in octets, passed to serial.begin() in setup().
+ */
+constexpr uint16_t FT12_RECEIVE_BUFFER_SIZE = 128;
+
+/**
+ * \brief Octets a RingBuffer of @ref FT12_RECEIVE_BUFFER_SIZE holds, one less than its size (sblib ring_buffer.h:161
+ *        RingBuffer::full()). The receive interrupt drops each further octet (sblib serial.cpp:487).
+ */
+constexpr uint16_t FT12_RECEIVE_BUFFER_CAPACITY = FT12_RECEIVE_BUFFER_SIZE - 1;
+
+/**
+ * \brief Octets that may arrive at the serial port while loop() waits for the transmit buffer and reads nothing.
+ * \details loop() waits in two places:
+ *          - writeFrame() waits for room in the transmit buffer (sblib serial.cpp:334) until the part of the frame
+ *            that does not fit into it has been sent, one octet time per octet;
+ *          - sendFt12Ack() waits in serial.flush() until the transmit buffer is empty (sblib serial.cpp:371), it
+ *            holds at most the rest of a frame and the ACK.
+ *          The two waits never follow each other without a read: a frame is written only after the ACK of the
+ *          previous one, so the transmit buffer then holds no frame. The other side sends at most one octet per octet
+ *          time. Two octets are added: one that was already being received when the wait began and one that waited
+ *          unread. The FIFOs of the UART are left out, so the result is an upper limit.
+ * \param frameLength Length of the longest frame that is sent, in octets
+ * \return The octets that the receive buffer has to take without a loss
+ */
+constexpr uint16_t octetsReceivedWhileTransmitWaits(const uint16_t frameLength)
+{
+    uint16_t writeWaitOctets = 0;
+    if (frameLength > FT12_TRANSMIT_BUFFER_CAPACITY)
+    {
+        writeWaitOctets = frameLength - FT12_TRANSMIT_BUFFER_CAPACITY;
+    }
+    uint16_t flushWaitOctets = frameLength + 1; // +1 the ACK
+    if (flushWaitOctets > FT12_TRANSMIT_BUFFER_CAPACITY)
+    {
+        flushWaitOctets = FT12_TRANSMIT_BUFFER_CAPACITY;
+    }
+    constexpr uint16_t octetsBeforeTheWait = 2;
+    if (writeWaitOctets > flushWaitOctets)
+    {
+        return writeWaitOctets + octetsBeforeTheWait;
+    }
+    return flushWaitOctets + octetsBeforeTheWait;
+}
+
+/**
+ * \brief Whether the receive buffer takes the octets that arrive while loop() reads nothing.
+ * \param octets Octets that arrive, e.g. @ref octetsReceivedWhileTransmitWaits
+ * \return true if no octet is dropped, also if the buffer is exactly full
+ */
+constexpr bool receiveBufferTakes(const uint16_t octets)
+{
+    return octets <= FT12_RECEIVE_BUFFER_CAPACITY;
+}
+
 #endif /* FT12_PROTOCOL_H_ */
 /** @}*/

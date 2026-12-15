@@ -279,6 +279,48 @@ TEST_CASE("A long frame is written to the serial port in parts that fit into the
     REQUIRE(writtenLength == frameLength);
 }
 
+TEST_CASE("The octets received while the transmit buffer waits count the part of the frame that does not fit",
+          "[ft12_protocol]")
+{
+    // writeFrame() waits for the part beyond the transmit buffer (sblib serial.cpp:334), serial.flush() for the frame
+    // and the ACK in the transmit buffer (sblib serial.cpp:371); 127 and 128 octets are the limits of the transmit buffer
+    constexpr uint16_t readFrameLength = VARIABLE_FRAME_HEADER_LENGTH + ReadUserData;
+    constexpr uint16_t longestFrameLength = VARIABLE_FRAME_HEADER_LENGTH + LongestUserData;
+#if defined(FT12_CEMI)
+    // FT1.2 L 255: 261 - 127 = 134 octets that do not fit into the transmit buffer
+    constexpr uint16_t longestFrameWaitOctets = longestFrameLength - FT12_TRANSMIT_BUFFER_CAPACITY;
+#else
+    // EMI L 24: the frame and the ACK fit into the transmit buffer
+    constexpr uint16_t longestFrameWaitOctets = longestFrameLength + 1;
+#endif
+    constexpr uint16_t octetsBeforeTheWait = 2;
+    const auto [frameLength, waitOctets] = GENERATE_COPY(
+        table<uint16_t, uint16_t>({{readFrameLength, readFrameLength + 1},
+                                   {FT12_TRANSMIT_BUFFER_CAPACITY, FT12_TRANSMIT_BUFFER_CAPACITY},
+                                   {FT12_TRANSMIT_BUFFER_CAPACITY + 1, FT12_TRANSMIT_BUFFER_CAPACITY},
+                                   {longestFrameLength, longestFrameWaitOctets}}));
+    REQUIRE(octetsReceivedWhileTransmitWaits(frameLength) == waitOctets + octetsBeforeTheWait);
+}
+
+TEST_CASE("The receive buffer takes the octets up to its capacity", "[ft12_protocol]")
+{
+    // A RingBuffer holds one octet less than its size (sblib ring_buffer.h:161)
+    REQUIRE(FT12_RECEIVE_BUFFER_CAPACITY == FT12_RECEIVE_BUFFER_SIZE - 1);
+    REQUIRE(receiveBufferTakes(FT12_RECEIVE_BUFFER_CAPACITY));
+    REQUIRE_FALSE(receiveBufferTakes(FT12_RECEIVE_BUFFER_CAPACITY + 1));
+}
+
+#if defined(FT12_CEMI)
+TEST_CASE("The receive buffer takes all octets that arrive while the longest frame is written",
+          "[ft12_protocol][!shouldfail]")
+{
+    // A L_Data.con L 255 waits 134 octet times in writeFrame(), while the other side may send a frame of the same
+    // length (KNX Spec. 3.0 3/6/2 6.4.5.1 p.26, both directions run at the same time)
+    constexpr uint16_t longestFrameLength = VARIABLE_FRAME_HEADER_LENGTH + LongestUserData;
+    REQUIRE(receiveBufferTakes(octetsReceivedWhileTransmitWaits(longestFrameLength)));
+}
+#endif
+
 #if !defined(FT12_CEMI)
 TEST_CASE("The PEI_Switch.req sequence of knxd switches the transport layer off", "[ft12_protocol]")
 {

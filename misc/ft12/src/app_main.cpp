@@ -70,6 +70,10 @@ CemiFrame cemiFrame; //!< Converts between cEMI and KNX telegrams, counts discar
 constexpr auto ft12TransmitBufferSize = RingBuffer::Size::bytes_128;
 static_assert(static_cast<uint16_t>(ft12TransmitBufferSize) == FT12_TRANSMIT_BUFFER_SIZE);
 
+/** Size of the receive buffer of the serial port, see @ref FT12_RECEIVE_BUFFER_SIZE */
+constexpr auto ft12ReceiveBufferSize = RingBuffer::Size::bytes_128;
+static_assert(static_cast<uint16_t>(ft12ReceiveBufferSize) == FT12_RECEIVE_BUFFER_SIZE);
+
 /**
  * \brief Write a frame to the serial port in parts that fit into the transmit buffer.
  * \details A long frame in one serial.write() would not start an idle transmitter (@ref transmitChunkLength); it
@@ -272,8 +276,7 @@ BcuBase* setup()
     pinMode(PIN_FT_SERIAL_RX, SERIAL_RXD | PULL_UP | HYSTERESIS);
     // ACKs are just one byte, and we need to be fast. writeFrame() splits a frame into parts that fit into the transmit
     // buffer
-    serial.begin(FT12_BAUD_RATE, SERIAL_8E1, RxTriggerLevel::CHAR_1, RingBuffer::Size::bytes_128,
-                 ft12TransmitBufferSize);
+    serial.begin(FT12_BAUD_RATE, SERIAL_8E1, RxTriggerLevel::CHAR_1, ft12ReceiveBufferSize, ft12TransmitBufferSize);
     reset();
     return &bcuFt12;
 }
