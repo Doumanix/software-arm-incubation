@@ -77,3 +77,12 @@ and stored, its L_Data.con follows when the previous telegram is on the bus. Whi
 L_Data.req gets no ACK (KNX Spec. 3.0 3/6/2 6.4.5.2) and has to be repeated. The ACK of a new frame never waits
 behind the L_Data.con of the stored one. A client that waits for the L_Data.con before the next request (3/6/3
 4.1.5.1, as knxd does) never meets this.
+
+## Serial buffers
+
+A frame that does not fit into the transmit buffer of 128 octets is written in parts. Until its last part is in the
+transmit buffer, loop() reads nothing: for a cEMI frame of 261 octets up to 134 octet times (77 ms at 19200 baud). The
+ACK of a received frame waits in `serial.flush()` until the transmit buffer is empty. The receive buffer of the cEMI
+image has 256 octets and takes what the PC sends meanwhile (`octetsReceivedWhileTransmitWaits()` in
+`src/ft12_protocol.h`); the EMI image keeps 128 octets, its frames fit into the transmit buffer. The ACK still goes out
+only after the rest of a running frame.

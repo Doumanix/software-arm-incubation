@@ -174,7 +174,10 @@ uint8_t * getFtFrameOut()
 void sendFt12Ack()
 {
     serial.write(FT_ACK);
-    serial.flush(); /// Don't buffer the ACK, send it right now
+    // The ACK goes out behind the rest of a running frame anyway, the transmit buffer is a FIFO. The wait keeps it from
+    // reset() after a SEND_RESET, which clears the transmit buffer. The receive buffer takes what comes meanwhile
+    // (octetsReceivedWhileTransmitWaits()).
+    serial.flush();
     digitalWrite(LED_SERIAL_RX, LED_OFF);
     dump(softUART.println("<-A"));
 }
