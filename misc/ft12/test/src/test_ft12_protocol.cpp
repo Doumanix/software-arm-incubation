@@ -294,7 +294,8 @@ TEST_CASE("The octets received while the transmit buffer waits count the part of
           "[ft12_protocol]")
 {
     // writeFrame() waits for the part beyond the transmit buffer (sblib serial.cpp:334), serial.flush() for the frame
-    // and the ACK in the transmit buffer (sblib serial.cpp:371); 127 and 128 octets are the limits of the transmit buffer
+    // and the ACK in the transmit buffer (sblib serial.cpp:371); 127 and 128 octets are the limits of the transmit
+    // buffer
     constexpr uint16_t readFrameLength = VARIABLE_FRAME_HEADER_LENGTH + ReadUserData;
     constexpr uint16_t octetsBeforeTheWait = 2;
     const auto [frameLength, waitOctets] = GENERATE_COPY(
