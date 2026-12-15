@@ -310,16 +310,14 @@ TEST_CASE("The receive buffer takes the octets up to its capacity", "[ft12_proto
     REQUIRE_FALSE(receiveBufferTakes(FT12_RECEIVE_BUFFER_CAPACITY + 1));
 }
 
-#if defined(FT12_CEMI)
-TEST_CASE("The receive buffer takes all octets that arrive while the longest frame is written",
-          "[ft12_protocol][!shouldfail]")
+TEST_CASE("The receive buffer takes all octets that arrive while the longest frame is written", "[ft12_protocol]")
 {
-    // A L_Data.con L 255 waits 134 octet times in writeFrame(), while the other side may send a frame of the same
-    // length (KNX Spec. 3.0 3/6/2 6.4.5.1 p.26, both directions run at the same time)
+    // In the cEMI mode a L_Data.con L 255 waits 134 octet times in writeFrame(), while the other side may send a frame
+    // of the same length (KNX Spec. 3.0 3/6/2 6.4.5.1 p.26, both directions run at the same time); 128 octets of the
+    // receive buffer were too few. In the EMI mode the frame fits into the transmit buffer.
     constexpr uint16_t longestFrameLength = VARIABLE_FRAME_HEADER_LENGTH + LongestUserData;
     REQUIRE(receiveBufferTakes(octetsReceivedWhileTransmitWaits(longestFrameLength)));
 }
-#endif
 
 #if !defined(FT12_CEMI)
 TEST_CASE("The PEI_Switch.req sequence of knxd switches the transport layer off", "[ft12_protocol]")

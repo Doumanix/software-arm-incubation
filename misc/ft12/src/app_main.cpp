@@ -71,8 +71,14 @@ constexpr auto ft12TransmitBufferSize = RingBuffer::Size::bytes_128;
 static_assert(static_cast<uint16_t>(ft12TransmitBufferSize) == FT12_TRANSMIT_BUFFER_SIZE);
 
 /** Size of the receive buffer of the serial port, see @ref FT12_RECEIVE_BUFFER_SIZE */
+#if defined(FT12_CEMI)
+constexpr auto ft12ReceiveBufferSize = RingBuffer::Size::bytes_256;
+#else
 constexpr auto ft12ReceiveBufferSize = RingBuffer::Size::bytes_128;
+#endif
 static_assert(static_cast<uint16_t>(ft12ReceiveBufferSize) == FT12_RECEIVE_BUFFER_SIZE);
+// No octet is lost while loop() waits for the transmit buffer
+static_assert(receiveBufferTakes(octetsReceivedWhileTransmitWaits(FT_FRAME_SIZE)));
 
 /**
  * \brief Write a frame to the serial port in parts that fit into the transmit buffer.

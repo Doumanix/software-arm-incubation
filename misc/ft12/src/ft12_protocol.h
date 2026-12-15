@@ -531,10 +531,19 @@ constexpr uint16_t FT12_TRANSMIT_BUFFER_CAPACITY = FT12_TRANSMIT_BUFFER_SIZE - 1
  */
 FtFrameLength transmitChunkLength(FtFrameLength remainingLength);
 
+#if defined(FT12_CEMI)
 /**
- * \brief Size of the receive buffer of the serial port in octets, passed to serial.begin() in setup().
+ * \brief Size of the receive buffer of the serial port in octets in the cEMI mode, passed to serial.begin() in setup().
+ * \details A frame of up to 261 octets does not fit into the transmit buffer; while writeFrame() waits, the other side
+ *          may send a frame of the same length (@ref octetsReceivedWhileTransmitWaits). 128 octets were too few.
+ */
+constexpr uint16_t FT12_RECEIVE_BUFFER_SIZE = 256;
+#else
+/**
+ * \brief Size of the receive buffer of the serial port in octets in the EMI mode, passed to serial.begin() in setup().
  */
 constexpr uint16_t FT12_RECEIVE_BUFFER_SIZE = 128;
+#endif
 
 /**
  * \brief Octets a RingBuffer of @ref FT12_RECEIVE_BUFFER_SIZE holds, one less than its size (sblib ring_buffer.h:161
