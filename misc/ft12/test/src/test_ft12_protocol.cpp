@@ -296,8 +296,8 @@ TEST_CASE("The octets received while the transmit buffer waits count the part of
     constexpr uint16_t octetsBeforeTheWait = 2;
     const auto [frameLength, waitOctets] = GENERATE_COPY(
         table<uint16_t, uint16_t>({{readFrameLength, readFrameLength + 1},
-                                   {FT12_TRANSMIT_BUFFER_CAPACITY, FT12_TRANSMIT_BUFFER_CAPACITY},
-                                   {FT12_TRANSMIT_BUFFER_CAPACITY + 1, FT12_TRANSMIT_BUFFER_CAPACITY},
+                                   {FT12_TRANSMIT_BUFFER_CAPACITY, FT12_TRANSMIT_BUFFER_CAPACITY + 1},
+                                   {FT12_TRANSMIT_BUFFER_CAPACITY + 1, FT12_TRANSMIT_BUFFER_CAPACITY + 1},
                                    {longestFrameLength, longestFrameWaitOctets}}));
     REQUIRE(octetsReceivedWhileTransmitWaits(frameLength) == waitOctets + octetsBeforeTheWait);
 }

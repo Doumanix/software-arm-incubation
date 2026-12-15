@@ -557,7 +557,8 @@ constexpr uint16_t FT12_RECEIVE_BUFFER_CAPACITY = FT12_RECEIVE_BUFFER_SIZE - 1;
  *          - writeFrame() waits for room in the transmit buffer (sblib serial.cpp:334) until the part of the frame
  *            that does not fit into it has been sent, one octet time per octet;
  *          - sendFt12Ack() waits in serial.flush() until the transmit buffer is empty (sblib serial.cpp:371), it
- *            holds at most the rest of a frame and the ACK.
+ *            holds at most the rest of a frame and the ACK; if the rest fills the transmit buffer, serial.write()
+ *            waits one octet time for room for the ACK first (sblib serial.cpp:298).
  *          The two waits never follow each other without a read: a frame is written only after the ACK of the
  *          previous one, so the transmit buffer then holds no frame. The other side sends at most one octet per octet
  *          time. Two octets are added: one that was already being received when the wait began and one that waited
@@ -573,9 +574,10 @@ constexpr uint16_t octetsReceivedWhileTransmitWaits(const uint16_t frameLength)
         writeWaitOctets = frameLength - FT12_TRANSMIT_BUFFER_CAPACITY;
     }
     uint16_t flushWaitOctets = frameLength + 1; // +1 the ACK
-    if (flushWaitOctets > FT12_TRANSMIT_BUFFER_CAPACITY)
+    if (flushWaitOctets > FT12_TRANSMIT_BUFFER_CAPACITY + 1)
     {
-        flushWaitOctets = FT12_TRANSMIT_BUFFER_CAPACITY;
+        // A full transmit buffer and the ACK that waits for room in it
+        flushWaitOctets = FT12_TRANSMIT_BUFFER_CAPACITY + 1;
     }
     constexpr uint16_t octetsBeforeTheWait = 2;
     if (writeWaitOctets > flushWaitOctets)
