@@ -9,7 +9,6 @@
 #include "roljal_device.h"
 #include "app_main.h"
 #include "catch.hpp"
-#include <cstdlib>
 
 extern NonVolatileSetting AppNovSetting;
 
@@ -20,18 +19,21 @@ namespace
     constexpr unsigned FailureMs = 50;  //!< longer than the failure time of the monitor (20 ms)
     constexpr unsigned ReturnMs = 1600; //!< longer than the return time of the monitor (1500 ms)
     constexpr unsigned StartMs = 1000;  //!< longer than the start of the application
-    constexpr unsigned MoveMs = 3000;   //!< channel 1 moves down from 0 to about 76 of 255 (10 s for all)
-    constexpr int MoveTolerance = 2;    //!< the motor runs on until the failure is qualified
+    constexpr unsigned MoveMs = 11000;  //!< channel 1 moves down from 0 to the bottom (10 s) and stops
+    constexpr int Bottom = 255;         //!< position at the bottom
 
-    /** Started, channel 1 moved down for MoveMs, then a qualified failure: the stored position of channel 1. */
+    /**
+     * Started, channel 1 moved down to the bottom and stopped, then a qualified failure: the stored position of
+     * channel 1. A motor running at the failure would keep its relay pin high, the application does not switch it off.
+     */
     int failAfterMove(RolJalDevice& device)
     {
         device.powerUp(RolJalParameters());
         device.receiveUpDown(1, 1);
         device.runFor(MoveMs);
-        REQUIRE(device.relays() == Down1);
+        REQUIRE(device.relays() == 0);
         const int moved = device.position(1);
-        REQUIRE(moved > 50);
+        REQUIRE(moved == Bottom);
 
         device.setBusVoltage(false);
         device.runFor(FailureMs);
@@ -76,7 +78,7 @@ TEST_CASE_METHOD(RolJalTestFixture, "ROL-JAL BUSFAIL - Failure and return restor
     CHECK(device.probes().stores == 0);
     CHECK(device.probes().stops == 0);
     CHECK(device.relays() == 0);
-    CHECK(std::abs(device.position(1) - moved) <= MoveTolerance);
+    CHECK(device.position(1) == moved);
     CHECK(device.position(2) == 0);
     CHECK(bcu.applicationRunning());
 }
@@ -151,4 +153,274 @@ TEST_CASE_METHOD(RolJalTestFixture, "ROL-JAL BUSFAIL - Damaged stored positions"
     CHECK(device.probes().inits == 1);
     CHECK(device.position(1) == 0);
     CHECK(bcu.applicationRunning());
+}
+
+TEST_CASE_METHOD(RolJalTestFixture, "ROL-JAL BUSFAIL - The ADC interrupt only reports the return", "[BUSFAIL]")
+{
+    // The ADC interrupt only reports the return, the first pass of the main loop starts the application once:
+    // recall, bcu.begin(), initApplication(). Through loop_noapp() (the BCU is stopped) and through loop() alike.
+    RolJalDevice device;
+    const int moved = failAfterMove(device);
+
+    device.qualifiedReturn();
+    CHECK(device.probes().recalls == 0);
+    CHECK(device.probes().begins == 0);
+    CHECK(device.probes().inits == 0);
+
+    SECTION("loop_noapp()")
+    {
+        device.passLoopNoApp();
+    }
+    SECTION("loop()")
+    {
+        device.passLoop();
+    }
+    CHECK(device.probes().recalls == 1);
+    CHECK(device.probes().begins == 1);
+    CHECK(device.probes().inits == 1);
+    CHECK(device.position(1) == moved);
+    CHECK(bcu.applicationRunning());
+
+    // Further passes of both loops do not start it again
+    device.passLoop();
+    device.passLoopNoApp();
+    device.runFor(StartMs);
+    CHECK(device.probes().recalls == 1);
+    CHECK(device.probes().begins == 1);
+    CHECK(device.probes().inits == 1);
+    CHECK(device.probes().stops == 0);
+    CHECK(device.relays() == 0);
+}
+
+TEST_CASE_METHOD(RolJalTestFixture, "ROL-JAL BUSFAIL - Failure before the return is taken up", "[BUSFAIL]")
+{
+    // A failure after the report and before the main loop takes it up voids the report: no start, no second storing
+    // of the positions, no second stop of the BCU. The next return starts once.
+    RolJalDevice device;
+    const int moved = failAfterMove(device);
+
+    device.qualifiedReturn();
+    SECTION("before the main loop runs")
+    {
+        device.qualifiedFailure();
+        device.passLoopNoApp();
+    }
+    SECTION("as the main loop takes it up")
+    {
+        device.at(StartPoint::Lock, [&device]() { device.qualifiedFailure(); });
+        device.passLoopNoApp();
+    }
+    CHECK(device.probes().recalls == 0);
+    CHECK(device.probes().begins == 0);
+    CHECK(device.probes().inits == 0);
+    CHECK(device.probes().stores == 0);
+    CHECK(device.probes().stops == 0);
+
+    device.qualifiedReturn();
+    device.passLoopNoApp();
+    CHECK(device.probes().recalls == 1);
+    CHECK(device.probes().begins == 1);
+    CHECK(device.probes().inits == 1);
+    CHECK(device.position(1) == moved);
+}
+
+TEST_CASE_METHOD(RolJalTestFixture, "ROL-JAL BUSFAIL - A falling voltage defers the return", "[BUSFAIL]")
+{
+    // Reported return, then the voltage falls again, not long enough for a failure (20 ms): the main loop leaves the
+    // return for later and takes it up when the voltage fits again
+    RolJalDevice device;
+    failAfterMove(device);
+
+    device.qualifiedReturn();
+    device.setBusVoltage(false);
+    device.sampleNow();
+    device.passLoopNoApp();
+    device.passLoopNoApp();
+    CHECK(device.probes().recalls == 0);
+    CHECK(device.probes().inits == 0);
+
+    device.setBusVoltage(true);
+    device.runFor(5);
+    CHECK(device.probes().recalls == 1);
+    CHECK(device.probes().inits == 1);
+}
+
+TEST_CASE_METHOD(RolJalTestFixture, "ROL-JAL BUSFAIL - Failure during the start", "[BUSFAIL]")
+{
+    // The main loop has taken up the return and starts the application, then the bus voltage fails again. The ADC
+    // interrupt only switches off the outputs: no motor order, the stored positions stay, the BCU is stopped once, by
+    // the main loop and not inside bcu.begin(). The next return starts the application once.
+    RolJalDevice device;
+    const int moved = failAfterMove(device);
+    device.qualifiedReturn();
+
+    unsigned begins = 1;
+    unsigned inits = 1;
+    unsigned stops = 1;
+    SECTION("while the stored positions are read")
+    {
+        device.at(StartPoint::AfterRecall, [&device]() { device.qualifiedFailure(); });
+        begins = 0;
+        inits = 0;
+        stops = 0;
+    }
+    SECTION("inside bcu.begin()")
+    {
+        device.at(StartPoint::InsideBegin, [&device]() { device.qualifiedFailure(); });
+        inits = 0;
+    }
+    SECTION("after bcu.begin()")
+    {
+        device.at(StartPoint::AfterBegin, [&device]() { device.qualifiedFailure(); });
+        inits = 0;
+    }
+    SECTION("inside initApplication()")
+    {
+        device.at(StartPoint::InsideInit, [&device]() { device.qualifiedFailure(); });
+    }
+    SECTION("just before the release")
+    {
+        device.at(StartPoint::AfterInit, [&device]() {
+            device.at(StartPoint::Lock, [&device]() { device.qualifiedFailure(); });
+        });
+    }
+    device.passLoopNoApp();
+    CHECK(device.probes().recalls == 1);
+    CHECK(device.probes().begins == begins);
+    CHECK(device.probes().inits == inits);
+    CHECK(device.probes().stores == 0);
+    CHECK(device.probes().stops == stops);
+    CHECK(device.probes().stopsInsideBegin == 0);
+    CHECK(device.relays() == 0);
+    CHECK_FALSE(bcu.applicationRunning());
+
+    device.runFor(FailureMs);
+    CHECK(device.probes().stores == 0);
+    CHECK(device.relays() == 0);
+
+    device.setBusVoltage(true);
+    device.runFor(ReturnMs + StartMs);
+    CHECK(device.probes().recalls == 2);
+    CHECK(device.probes().begins == begins + 1);
+    CHECK(device.probes().inits == inits + 1);
+    CHECK(device.probes().stores == 0);
+    CHECK(device.probes().stops == stops);
+    CHECK(device.position(1) == moved);
+    CHECK(bcu.applicationRunning());
+}
+
+TEST_CASE_METHOD(RolJalTestFixture, "ROL-JAL BUSFAIL - No motor order before the release", "[BUSFAIL]")
+{
+    // A telegram "up" for channel 1 arrives while the start runs. The channel starts its motor only after the release
+    // at the end of the start, in loop(); with a failure before the release never.
+    RolJalDevice device;
+    failAfterMove(device);
+    device.qualifiedReturn();
+
+    unsigned relaysAtRelease = 0xFF;
+    SECTION("release")
+    {
+        device.at(StartPoint::AfterInit, [&device, &relaysAtRelease]() {
+            device.receiveUpDownDuringStart(1, 0);
+            device.at(StartPoint::Masked, [&device, &relaysAtRelease]() { relaysAtRelease = device.relays(); });
+        });
+        device.passLoopNoApp();
+        CHECK(relaysAtRelease == 0);
+        CHECK(device.relays() == 0);
+        CHECK(bcu.applicationRunning());
+
+        device.runFor(StartMs);
+        CHECK(device.relays() == Up1);
+    }
+    SECTION("failure before the release")
+    {
+        device.at(StartPoint::AfterInit, [&device]() {
+            device.receiveUpDownDuringStart(1, 0);
+            device.at(StartPoint::Lock, [&device]() { device.qualifiedFailure(); });
+        });
+        device.passLoopNoApp();
+        CHECK(device.relays() == 0);
+        CHECK_FALSE(bcu.applicationRunning());
+
+        device.runFor(StartMs);
+        CHECK(device.relays() == 0);
+        CHECK(device.probes().stops == 1);
+    }
+}
+
+TEST_CASE_METHOD(RolJalTestFixture, "ROL-JAL BUSFAIL - Failure at the release", "[BUSFAIL]")
+{
+    // The failure comes while the start releases the channels with interrupts masked: it waits until the release,
+    // then saves the positions and stops as in operation
+    RolJalDevice device;
+    const int moved = failAfterMove(device);
+    device.qualifiedReturn();
+    device.at(StartPoint::AfterInit, [&device]() {
+        device.at(StartPoint::Masked, [&device]() { device.qualifiedFailure(); });
+    });
+    device.passLoopNoApp();
+    CHECK(device.probes().interruptsHeld == 1);
+    CHECK(device.probes().inits == 1);
+    CHECK(device.probes().stores == 1);
+    CHECK(device.probes().stops == 1);
+    CHECK(device.relays() == 0);
+
+    device.setBusVoltage(true);
+    device.runFor(ReturnMs + StartMs);
+    CHECK(device.probes().inits == 2);
+    CHECK(device.position(1) == moved);
+    CHECK(bcu.applicationRunning());
+}
+
+TEST_CASE_METHOD(RolJalTestFixture, "ROL-JAL BUSFAIL - Failure and return during the cold start", "[BUSFAIL]")
+{
+    // A qualified failure and return while setup() starts the application: setup() ends its start without release
+    // and stops the BCU, the main loop takes up the return and starts the application once
+    RolJalDevice device;
+    device.at(StartPoint::AfterRecall, [&device]() {
+        device.qualifiedFailure();
+        device.qualifiedReturn();
+    });
+    device.powerUp(RolJalParameters());
+    CHECK(device.probes().recalls == 2);
+    CHECK(device.probes().begins == 2);
+    CHECK(device.probes().inits == 2);
+    CHECK(device.probes().stops == 1);
+    CHECK(device.probes().stopsInsideBegin == 0);
+    CHECK(device.probes().stores == 0);
+    CHECK(bcu.applicationRunning());
+
+    device.clearProbes();
+    device.runFor(ReturnMs + StartMs);
+    CHECK(device.probes().recalls == 0);
+    CHECK(device.probes().inits == 0);
+}
+
+TEST_CASE_METHOD(RolJalTestFixture, "ROL-JAL BUSFAIL - Late main loop", "[BUSFAIL]")
+{
+    // The main loop comes long after the reported return (a long pass of it): it starts the application once
+    RolJalDevice device;
+    failAfterMove(device);
+    device.setBusVoltage(true);
+    device.idle(ReturnMs + 3000);
+    CHECK(device.probes().recalls == 0);
+
+    device.passLoopNoApp();
+    device.runFor(StartMs);
+    CHECK(device.probes().recalls == 1);
+    CHECK(device.probes().begins == 1);
+    CHECK(device.probes().inits == 1);
+}
+
+TEST_CASE_METHOD(RolJalTestFixture, "ROL-JAL BUSFAIL - Both loops sleep during a failure", "[BUSFAIL]")
+{
+    // While the application is stopped, the loops do nothing but wait for the next interrupt: no hand actuation,
+    // no PWM pin, one millisecond per pass
+    RolJalDevice device;
+    failAfterMove(device);
+    const unsigned before = millis();
+    device.passLoopNoApp();
+    device.passLoop();
+    CHECK(millis() == before + 2);
+    CHECK(device.relays() == 0);
 }

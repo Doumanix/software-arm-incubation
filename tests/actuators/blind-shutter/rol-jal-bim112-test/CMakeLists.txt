@@ -80,4 +80,13 @@ host_test_add_cases(${TARGET} roljal_busfail
     "ROL-JAL BUSFAIL - Motor order after the return"
     "ROL-JAL BUSFAIL - Short dips"
     "ROL-JAL BUSFAIL - Damaged stored positions"
+    "ROL-JAL BUSFAIL - The ADC interrupt only reports the return"
+    "ROL-JAL BUSFAIL - Failure before the return is taken up"
+    "ROL-JAL BUSFAIL - A falling voltage defers the return"
+    "ROL-JAL BUSFAIL - Failure during the start"
+    "ROL-JAL BUSFAIL - No motor order before the release"
+    "ROL-JAL BUSFAIL - Failure at the release"
+    "ROL-JAL BUSFAIL - Failure and return during the cold start"
+    "ROL-JAL BUSFAIL - Late main loop"
+    "ROL-JAL BUSFAIL - Both loops sleep during a failure"
 )

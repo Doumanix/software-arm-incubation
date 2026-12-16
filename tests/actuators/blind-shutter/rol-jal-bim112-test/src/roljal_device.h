@@ -117,6 +117,11 @@ public:
 
     /** The object "move up/down" of the channel receives 0 (up) or 1 (down). */
     void receiveUpDown(unsigned channel, unsigned value);
+    /**
+     * @brief The same telegram while the start of the application runs (from an action of at()): the BCU takes it,
+     *        the main loop does not run until the start has ended.
+     */
+    void receiveUpDownDuringStart(unsigned channel, unsigned value);
 
     /** Relay outputs that are on, bit n for output n + 1 (two per channel: up, down). */
     [[nodiscard]] unsigned relays() const;

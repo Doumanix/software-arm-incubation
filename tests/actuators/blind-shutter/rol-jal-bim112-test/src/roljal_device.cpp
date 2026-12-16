@@ -358,6 +358,25 @@ void RolJalDevice::receiveUpDown(const unsigned channel, const unsigned value)
     receiveWrite(upDownAddress(channel), value);
 }
 
+void RolJalDevice::receiveUpDownDuringStart(const unsigned channel, const unsigned value)
+{
+    REQUIRE(((channel >= 1) && (channel <= ChannelCount)));
+    const uint16_t address = upDownAddress(channel);
+    // Group value write from 1.1.20 with the value in the six lower bits, as ScenarioDevice::receiveWrite()
+    uint8_t telegram[] = {0xBC, 0x11, 0x14, static_cast<uint8_t>(address >> 8), static_cast<uint8_t>(address & 0xFF),
+                          0xE1, 0x00, static_cast<uint8_t>(APCI_GROUP_VALUE_WRITE_PDU | (value & 0x3F)), 0};
+    const unsigned length = sizeof(telegram);
+    uint8_t checksum = 0xFF;
+    for (unsigned i = 0; i < length - 1; i++)
+    {
+        checksum ^= telegram[i];
+    }
+    telegram[length - 1] = checksum;
+    memcpy(bcu.bus->telegram, telegram, length);
+    bcu.bus->telegramLen = length;
+    bcu.processTelegram(bcu.bus->telegram, bcu.bus->telegramLen);
+}
+
 unsigned RolJalDevice::relays() const
 {
     unsigned result = 0;
