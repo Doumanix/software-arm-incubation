@@ -1,0 +1,52 @@
+{
+    "version": 8,
+    "cmakeMinimumRequired": {
+        "major": 3,
+        "minor": 28,
+        "patch": 3
+    },
+    "include": [
+        "../../../cmake/lpc11xx_presets.json"
+    ],
+    "buildPresets": [
+        {
+            "name": "debug-arm",
+            "inherits": "default-debug-arm",
+            "displayName": "ARM Target Debug Build",
+            "description": "Build the standalone firmware of rol-jal-bcu1 in Debug configuration",
+            "targets": [
+                "rol-jal-bcu1_all"
+            ]
+        },
+        {
+            "name": "release-arm",
+            "inherits": "default-release-arm",
+            "displayName": "ARM Target Release Build",
+            "description": "Build the standalone firmware of rol-jal-bcu1 in Release configuration",
+            "targets": [
+                "rol-jal-bcu1_all"
+            ]
+        }
+    ],
+    "workflowPresets": [
+        {
+            "name": "build-arm-all",
+            "description": "Build rol-jal-bcu1 in Debug and Release configurations",
+            "displayName": "Build ARM (all configs)",
+            "steps": [
+                {
+                    "type": "configure",
+                    "name": "arm"
+                },
+                {
+                    "type": "build",
+                    "name": "release-arm"
+                },
+                {
+                    "type": "build",
+                    "name": "debug-arm"
+                }
+            ]
+        }
+    ]
+}
