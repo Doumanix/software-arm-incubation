@@ -1,0 +1,274 @@
+/*
+ *  busfail_device.cpp - The out8 with bus voltage monitoring (BUSFAIL) on the host: bus voltage, ADC interrupt, probes
+ *
+ *  This program is free software; you can redistribute it and/or modify
+ *  it under the terms of the GNU General Public License version 3 as
+ *  published by the Free Software Foundation.
+ */
+
+#include "busfail_device.h"
+#include "app_main.h"
+#include "app_out8.h"
+#include "outputs.h"
+#include "catch.hpp"
+#include <sblib/main.h>
+#include <sblib/eib/bus.h>
+
+extern unsigned int wfiSystemTimeInc;
+extern NonVolatileSetting AppNovSetting;
+extern void setMillis(unsigned int newSystemTime);
+
+namespace
+{
+    constexpr uint32_t AdcDone = 0x80000000;
+    // 10 bit samples, the monitor converts them to mV at the pin (3405 mV full scale) and compares them with the
+    // thresholds of config.h converted by AppCallback::convertmVAD()
+    constexpr uint32_t SampleHigh = 700; //!< about 2330, above the return threshold (26 V: 2029)
+    constexpr uint32_t SampleLow = 300;  //!< about 998, below the failure threshold (24 V: 1950)
+    constexpr unsigned SettlingSamples = 3; //!< samples until the mean of the monitor follows a new level
+    constexpr unsigned MaxPasses = 100000;
+
+    BusFailDevice* device = nullptr;
+    BusFailProbes seen;
+    bool insideInterrupt = false;
+    bool insideBegin = false;
+    std::function<void()> actions[static_cast<unsigned>(StartPoint::Count)];
+
+    void feed(const uint32_t sample)
+    {
+        _LPC_ADC.DR[busVoltageMonitor.getADChannel()] = AdcDone | (sample << 6);
+        busVoltageMonitor.adcInterruptHandler();
+    }
+} // namespace
+
+BusFailDevice::BusFailDevice() :
+    sampling([this](bool) {
+        sample();
+        return false;
+    })
+{
+    device = this;
+    seen = {};
+    insideInterrupt = false;
+    insideBegin = false;
+    for (auto& action: actions)
+    {
+        action = nullptr;
+    }
+}
+
+BusFailDevice::~BusFailDevice()
+{
+    device = nullptr;
+    for (auto& action: actions)
+    {
+        action = nullptr;
+    }
+}
+
+void BusFailDevice::powerUp(const Out8Parameters& parameters)
+{
+    // The ADC timer divides the core clock by SYSAHBCLKDIV, which the emulation leaves at 0
+    _LPC_SYSCON.SYSAHBCLKDIV = 1;
+    busHigh = true;
+    // The start erases the emulated flash, the page of the bus fail storage (allocated when AppNovSetting was
+    // constructed) is gone then. Allocate it again before setup() reads it, the flash of a device keeps it.
+    at(StartPoint::BeforeRecall, []() { AppNovSetting.GetMemMapper()->addRange(0, FLASH_PAGE_SIZE); });
+    start(parameters);
+    // From here on every wait lasts 1 ms, as delay() in setup()
+    wfiSystemTimeInc = 1;
+    REQUIRE_FALSE(busVoltageMonitor.busFailed());
+    clearProbes();
+}
+
+void BusFailDevice::setBusVoltage(const bool high)
+{
+    busHigh = high;
+}
+
+void BusFailDevice::sample()
+{
+    adcInterrupt([this]() {
+        if (busHigh)
+        {
+            feed(SampleHigh);
+        }
+        else
+        {
+            feed(SampleLow);
+        }
+    });
+}
+
+void BusFailDevice::adcInterrupt(const std::function<void()>& handler)
+{
+    if (insideInterrupt)
+    {
+        return; // the ADC interrupt does not interrupt itself, the sample is lost
+    }
+    insideInterrupt = true;
+    handler();
+    insideInterrupt = false;
+}
+
+void BusFailDevice::qualifiedFailure()
+{
+    busHigh = false;
+    adcInterrupt([]() {
+        for (unsigned i = 0; i < SettlingSamples; i++)
+        {
+            feed(SampleLow);
+        }
+        setMillis(millis() + busVoltageMonitor.getBusVoltageFailTimeMs());
+        feed(SampleLow);
+    });
+}
+
+void BusFailDevice::qualifiedReturn()
+{
+    busHigh = true;
+    adcInterrupt([]() {
+        for (unsigned i = 0; i < SettlingSamples; i++)
+        {
+            feed(SampleHigh);
+        }
+        setMillis(millis() + busVoltageMonitor.getBusVoltageReturnTimeMs());
+        feed(SampleHigh);
+    });
+}
+
+void BusFailDevice::runFor(const unsigned milliseconds)
+{
+    const unsigned end = millis() + milliseconds;
+    unsigned passes = 0;
+    while (millis() < end)
+    {
+        if (bcu.applicationRunning())
+        {
+            loop();
+        }
+        else
+        {
+            loop_noapp();
+        }
+        passes++;
+        REQUIRE(passes < MaxPasses);
+    }
+}
+
+void BusFailDevice::passLoop()
+{
+    loop();
+}
+
+void BusFailDevice::passLoopNoApp()
+{
+    loop_noapp();
+}
+
+void BusFailDevice::at(const StartPoint point, std::function<void()> action)
+{
+    actions[static_cast<unsigned>(point)] = std::move(action);
+}
+
+unsigned BusFailDevice::contacts() const
+{
+    unsigned result = 0;
+    for (unsigned output = 1; output <= 8; output++)
+    {
+        if (contactClosed(output))
+        {
+            result |= 1u << (output - 1);
+        }
+    }
+    return result;
+}
+
+const BusFailProbes& BusFailDevice::probes() const
+{
+    return seen;
+}
+
+void BusFailDevice::clearProbes()
+{
+    seen = {};
+}
+
+void busFailReach(const StartPoint point)
+{
+    auto& action = actions[static_cast<unsigned>(point)];
+    if (action == nullptr)
+    {
+        return;
+    }
+    const std::function<void()> once = std::move(action);
+    action = nullptr;
+    once();
+}
+
+// Probes through the linker option --wrap: the application calls these functions of other objects
+extern "C"
+{
+    bool __real__ZN18NonVolatileSetting13RecallAppDataEPhj(NonVolatileSetting* self, unsigned char* data,
+                                                          unsigned int size);
+    bool __real__ZN18NonVolatileSetting13StoreApplDataEPhj(NonVolatileSetting* self, unsigned char* data,
+                                                          unsigned int size);
+    void __real__ZN4BCU15beginEiii(BCU1* self, int manufacturer, int deviceType, int version);
+    void __real__ZN3Bus5beginEt(Bus* self, uint16_t physicalAddress);
+    void __real__ZN7BcuBase15stopImmediatelyEv(BcuBase* self);
+    void __real__ZN7Outputs5beginEjjj(Outputs* self, unsigned int initial, unsigned int inverted,
+                                      unsigned int channelcount);
+
+    bool __wrap__ZN18NonVolatileSetting13RecallAppDataEPhj(NonVolatileSetting* self, unsigned char* data,
+                                                          unsigned int size)
+    {
+        seen.recalls++;
+        busFailReach(StartPoint::BeforeRecall);
+        const bool result = __real__ZN18NonVolatileSetting13RecallAppDataEPhj(self, data, size);
+        busFailReach(StartPoint::AfterRecall);
+        return result;
+    }
+
+    bool __wrap__ZN18NonVolatileSetting13StoreApplDataEPhj(NonVolatileSetting* self, unsigned char* data,
+                                                          unsigned int size)
+    {
+        seen.stores++;
+        return __real__ZN18NonVolatileSetting13StoreApplDataEPhj(self, data, size);
+    }
+
+    void __wrap__ZN4BCU15beginEiii(BCU1* self, const int manufacturer, const int deviceType, const int version)
+    {
+        seen.begins++;
+        insideBegin = true;
+        __real__ZN4BCU15beginEiii(self, manufacturer, deviceType, version);
+        insideBegin = false;
+        busFailReach(StartPoint::AfterBegin);
+    }
+
+    void __wrap__ZN3Bus5beginEt(Bus* self, const uint16_t physicalAddress)
+    {
+        if (insideBegin)
+        {
+            busFailReach(StartPoint::InsideBegin);
+        }
+        __real__ZN3Bus5beginEt(self, physicalAddress);
+    }
+
+    void __wrap__ZN7BcuBase15stopImmediatelyEv(BcuBase* self)
+    {
+        seen.stops++;
+        if (insideBegin)
+        {
+            seen.stopsInsideBegin++;
+        }
+        __real__ZN7BcuBase15stopImmediatelyEv(self);
+    }
+
+    void __wrap__ZN7Outputs5beginEjjj(Outputs* self, const unsigned int initial, const unsigned int inverted,
+                                      const unsigned int channelcount)
+    {
+        seen.relayReleases++;
+        busFailReach(StartPoint::RelayRelease);
+        __real__ZN7Outputs5beginEjjj(self, initial, inverted, channelcount);
+    }
+}

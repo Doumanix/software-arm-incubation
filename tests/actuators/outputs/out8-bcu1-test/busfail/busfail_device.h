@@ -1,0 +1,88 @@
+/*
+ *  busfail_device.h - The out8 with bus voltage monitoring (BUSFAIL) on the host: bus voltage, ADC interrupt, probes
+ *
+ *  This program is free software; you can redistribute it and/or modify
+ *  it under the terms of the GNU General Public License version 3 as
+ *  published by the Free Software Foundation.
+ */
+
+#ifndef BUSFAIL_DEVICE_H_
+#define BUSFAIL_DEVICE_H_
+
+#include "out8_scenario.h"
+#include "wait_hook.h"
+#include <cstdint>
+#include <functional>
+
+/** Places in the start of the application where a case lets the ADC interrupt come in. */
+enum class StartPoint : uint8_t
+{
+    BeforeRecall,   //!< the stored relay state is about to be read
+    AfterRecall,    //!< the stored relay state was read
+    InsideBegin,    //!< bcu.begin() has set up the BCU, the bus is not started yet
+    AfterBegin,     //!< bcu.begin() is done
+    RelayRelease,   //!< Outputs::begin(), the relays get their start-up state
+    Count
+};
+
+/** What the probes saw since the last clearProbes(). */
+struct BusFailProbes
+{
+    unsigned recalls = 0;         //!< reads of the stored relay state
+    unsigned stores = 0;          //!< writes of the relay state to the flash
+    unsigned begins = 0;          //!< bcu.begin() of the application
+    unsigned stops = 0;           //!< bcu.stopImmediately()
+    unsigned stopsInsideBegin = 0; //!< bcu.stopImmediately() while bcu.begin() runs
+    unsigned relayReleases = 0;   //!< Outputs::begin()
+};
+
+/**
+ * @brief The out8 with BUSFAIL: the case sets the bus voltage, the ADC interrupt of the real monitor
+ *        (common/bus_voltage) qualifies it.
+ * @details Every wait of the application (delay(), waitForInterrupt()) samples the bus voltage once and lets the
+ *          simulated time advance by 1 ms. The ADC interrupt does not interrupt itself, as on the LPC11xx. The probes
+ *          count calls through the linker option --wrap (CMakeLists.txt).
+ */
+class BusFailDevice : public Out8Scenario
+{
+public:
+    BusFailDevice();
+    ~BusFailDevice();
+
+    /** Cold start with the parameters: setup() until the bus voltage is qualified, as at power-up. */
+    void powerUp(const Out8Parameters& parameters);
+
+    /** Bus voltage high (above the return threshold) or low (below the failure threshold). */
+    void setBusVoltage(bool high);
+    /** A failure qualified at once by the ADC interrupt, from within the application (see StartPoint). */
+    void qualifiedFailure();
+    /** A return qualified at once by the ADC interrupt, from within the application. */
+    void qualifiedReturn();
+
+    /** Passes of the main loop of the sblib for about the given time; the entry follows applicationRunning(). */
+    void runFor(unsigned milliseconds);
+    /** One pass of the main loop through loop() or loop_noapp(), whichever the case names. */
+    void passLoop();
+    void passLoopNoApp();
+
+    /** The action runs once when the start of the application reaches the point, then the start goes on. */
+    void at(StartPoint point, std::function<void()> action);
+
+    /** Contacts of all outputs, bit n for output n + 1. */
+    [[nodiscard]] unsigned contacts() const;
+
+    [[nodiscard]] const BusFailProbes& probes() const;
+    void clearProbes();
+
+private:
+    void sample();
+    void adcInterrupt(const std::function<void()>& handler);
+
+    WaitHook sampling;
+    bool busHigh = true;
+};
+
+/** Called by the probes (busfail_device.cpp) when the start of the application reaches a point. */
+void busFailReach(StartPoint point);
+
+#endif /* BUSFAIL_DEVICE_H_ */

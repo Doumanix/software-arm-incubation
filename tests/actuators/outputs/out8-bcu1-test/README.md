@@ -41,6 +41,16 @@ named parameters (`src/out8_scenario.*`) and check the relay contacts. The value
 device type 0x2060, version 1 and original manufacturer 0x000A are those of the ETS product database of Jung
 for the 2138.10, application program "Schalten RM, VK, ZF 206001".
 
+## Bus voltage failure (BUSFAIL)
+
+The second test program `out8-bcu1-busfail-test_x64` builds the application with `BUSFAIL`, the bus voltage
+monitor and the bus fail storage of `common/bus_voltage` on the emulated ADC and flash (sources in `busfail/`,
+outside the `src` folder of the MCUXpresso project). A case sets the bus voltage; every wait of the application
+samples it once and lasts 1 ms, so the monitor qualifies failure (20 ms) and return (1500 ms) itself. Probes
+(linker option `--wrap`) count the reads and writes of the stored relay state, `bcu.begin()`,
+`bcu.stopImmediately()` and `Outputs::begin()`, and let the ADC interrupt come in at fixed points of the start.
+The host does not show the preemption or the energy reserve of the device.
+
 ## Test data
 
 The tables and EEPROM images in the `.cpp` files are the test data.

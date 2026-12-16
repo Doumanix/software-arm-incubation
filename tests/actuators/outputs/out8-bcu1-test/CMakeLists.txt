@@ -86,3 +86,67 @@ host_test_add_cases(${TARGET} out8
     "OUT8 - Switch-on delay runs once"
     "OUT8 - Logic truth table"
 )
+
+# The same application with bus voltage monitoring (build variable BUSFAIL): the monitor and the bus fail storage of
+# common/bus_voltage run on the emulated ADC and flash. The probes wrap functions the application calls in other
+# objects (busfail/busfail_device.cpp). The sources are outside src/, which the MCUXpresso project compiles.
+set(TARGET_BUSFAIL out8-bcu1-busfail-test_${SBLIB_ARCHITECTURE})
+
+foreach(_required_dir
+        "${SB_COMMON_DIR}/bus_voltage")
+    if(NOT EXISTS "${_required_dir}")
+        message(FATAL_ERROR "Directory not found: ${_required_dir}.")
+    endif()
+endforeach()
+
+set(OUT8_BUSFAIL_TEST_SRC
+    src/out8.h
+    src/fixture.cpp
+    src/main.cpp
+    src/out8.cpp
+    src/out8_scenario.h
+    src/out8_scenario.cpp
+    busfail/busfail_device.h
+    busfail/busfail_device.cpp
+    busfail/bus_voltage_failure.cpp
+)
+
+host_test_add_executable(${TARGET_BUSFAIL}
+    ${OUT8_BUSFAIL_TEST_SRC}
+    ${HOST_TEST_SCENARIO_SOURCES}
+    ${OUT8_APP_SRC}
+    ${SB_COMMON_DIR}/bus_voltage/bus_voltage.cpp
+    ${SB_COMMON_DIR}/bus_voltage/app_nov_settings.cpp
+)
+
+target_include_directories(${TARGET_BUSFAIL} PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/src
+    ${CMAKE_CURRENT_SOURCE_DIR}/busfail
+    ${OUT8_APP_DIR}/inc
+    ${OUT8_APP_DIR}/src
+    ${SB_COMMON_DIR}/hand-actuation
+    ${SB_COMMON_DIR}/bus_voltage
+    ${SBLIB_TEST_PATH}/cpu-emu
+)
+
+target_compile_definitions(${TARGET_BUSFAIL} PRIVATE
+    OUT8
+    BCU_TYPE=10
+    __LPC11XX__
+    BUSFAIL
+)
+
+foreach(_wrapped
+        _ZN18NonVolatileSetting13RecallAppDataEPhj
+        _ZN18NonVolatileSetting13StoreApplDataEPhj
+        _ZN4BCU15beginEiii
+        _ZN3Bus5beginEt
+        _ZN7BcuBase15stopImmediatelyEv
+        _ZN7Outputs5beginEjjj)
+    target_link_options(${TARGET_BUSFAIL} PRIVATE "-Wl,--wrap=${_wrapped}")
+endforeach()
+
+host_test_add_cases(${TARGET_BUSFAIL} out8_busfail
+    "OUT8 BUSFAIL - Cold start reports no return"
+    "OUT8 BUSFAIL - Failure and return restore the relays"
+)
