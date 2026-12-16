@@ -47,9 +47,24 @@ The second test program `out8-bcu1-busfail-test_x64` builds the application with
 monitor and the bus fail storage of `common/bus_voltage` on the emulated ADC and flash (sources in `busfail/`,
 outside the `src` folder of the MCUXpresso project). A case sets the bus voltage; every wait of the application
 samples it once and lasts 1 ms, so the monitor qualifies failure (20 ms) and return (1500 ms) itself. Probes
-(linker option `--wrap`) count the reads and writes of the stored relay state, `bcu.begin()`, `BusVoltage::enable()`,
-`bcu.stopImmediately()` and `Outputs::begin()`, and let the ADC interrupt come in at fixed points of the start.
-The host does not show the preemption or the energy reserve of the device.
+(linker option `--wrap`) count the reads and writes of the stored relay state, `bcu.begin()`,
+`BusVoltage::enable()`, `bcu.stopImmediately()` and `Outputs::begin()`, and let the ADC interrupt come in at fixed
+points of the start. The interrupt mask of the main loop (`busReturnLock()`, `inc/bus_return.h`) is modelled: an ADC
+interrupt waits until the section ends. The host does not show the preemption or the energy reserve of the device.
+
+| Case | Checks |
+|---|---|
+| `Cold start reports no return` | setup() starts the application and the monitor once, UNKNOWN to OK is no return |
+| `Failure and return restore the relays` | the stored relay state comes back after the return |
+| `The ADC interrupt only reports the return` | the first pass of `loop()` or `loop_noapp()` starts the application once |
+| `Failure before the return is taken up` | no start, no second storing or stop; the next return starts once |
+| `A falling voltage defers the return` | a mean voltage below the return threshold leaves the return for later |
+| `Failure during the start` | during recall, inside `bcu.begin()`, in the delayed start, before the relay release: no relay action, stored state kept, BCU stopped once by the main loop |
+| `Failure at the relay release` | a failure while the relays are released waits, then saves the new state and stops |
+| `Failure and return during the cold start` | setup() ends its start, the main loop starts once |
+| `Short dips` | dips below 20 ms are no failure; a dip in the return time starts it again |
+| `Damaged stored relay state` | a wrong check sum gives the default state, one start |
+| `Late main loop` | a main loop long after the return starts once |
 
 ## Test data
 

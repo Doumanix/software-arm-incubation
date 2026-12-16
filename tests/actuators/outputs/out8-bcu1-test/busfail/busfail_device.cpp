@@ -14,6 +14,7 @@
 #include "catch.hpp"
 #include <sblib/main.h>
 #include <sblib/eib/bus.h>
+#include <new>
 #include <vector>
 
 extern unsigned int wfiSystemTimeInc;
@@ -29,6 +30,8 @@ namespace
     constexpr uint32_t SampleLow = 300;  //!< about 998, below the failure threshold (24 V: 1950)
     constexpr unsigned SettlingSamples = 3; //!< samples until the mean of the monitor follows a new level
     constexpr unsigned MaxPasses = 100000;
+    constexpr unsigned BusFailStorage = 0xEE00;   //!< flash address of the bus fail storage, as AppNovSetting
+    constexpr unsigned BusFailStorageSize = 0x100; //!< its size
 
     BusFailProbes seen;
     bool insideInterrupt = false;
@@ -98,9 +101,11 @@ void BusFailDevice::powerUp(const Out8Parameters& parameters)
     // The ADC timer divides the core clock by SYSAHBCLKDIV, which the emulation leaves at 0
     _LPC_SYSCON.SYSAHBCLKDIV = 1;
     busHigh = true;
-    // The start erases the emulated flash, the page of the bus fail storage (allocated when AppNovSetting was
-    // constructed) is gone then. Allocate it again before setup() reads it, the flash of a device keeps it.
-    at(StartPoint::BeforeRecall, []() { AppNovSetting.GetMemMapper()->addRange(0, FLASH_PAGE_SIZE); });
+    // The start erases the emulated flash, the page of the bus fail storage is gone then, and its memory mapper still
+    // holds the allocation of the case before. Construct the storage again before setup() reads it, as at power-up.
+    at(StartPoint::BeforeRecall, []() {
+        new (&AppNovSetting) NonVolatileSetting(BusFailStorage, BusFailStorageSize);
+    });
     start(parameters);
     REQUIRE_FALSE(busVoltageMonitor.busFailed());
 }
@@ -171,6 +176,15 @@ void BusFailDevice::runFor(const unsigned milliseconds)
         }
         passes++;
         REQUIRE(passes < MaxPasses);
+    }
+}
+
+void BusFailDevice::idle(const unsigned milliseconds)
+{
+    for (unsigned i = 0; i < milliseconds; i++)
+    {
+        sample();
+        setMillis(millis() + 1);
     }
 }
 

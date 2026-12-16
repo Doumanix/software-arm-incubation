@@ -10,6 +10,9 @@
 #include "app_out8.h"
 #include "busfail_device.h"
 #include "catch.hpp"
+#include "app_main.h"
+
+extern NonVolatileSetting AppNovSetting;
 
 namespace
 {
@@ -267,4 +270,82 @@ TEST_CASE_METHOD(Out8TestFixture, "OUT8 BUSFAIL - Failure and return during the 
     device.runFor(ReturnMs + StartMs);
     CHECK(device.probes().recalls == 0);
     CHECK(device.probes().relayReleases == 0);
+}
+
+TEST_CASE_METHOD(Out8TestFixture, "OUT8 BUSFAIL - Short dips", "[BUSFAIL]")
+{
+    // Dips shorter than the failure time (20 ms) are no failure; a dip during the return time (1500 ms) starts the
+    // return time again. No relay action before the return is qualified, then one start.
+    BusFailDevice device;
+    constexpr unsigned DipMs = 10;
+    constexpr unsigned PartOfReturnMs = 1000;
+
+    SECTION("in operation")
+    {
+        device.powerUp(Out8Parameters());
+        device.receiveSwitching(1, 1);
+        device.clearProbes();
+        device.setBusVoltage(false);
+        device.runFor(DipMs);
+        device.setBusVoltage(true);
+        device.runFor(ReturnMs);
+        CHECK(device.probes().stores == 0);
+        CHECK(device.probes().stops == 0);
+        CHECK(device.probes().recalls == 0);
+        CHECK(device.contacts() == Output1);
+    }
+    SECTION("during the return time")
+    {
+        failWithOutput1(device);
+        device.setBusVoltage(true);
+        device.runFor(PartOfReturnMs);
+        device.setBusVoltage(false);
+        device.runFor(DipMs);
+        device.setBusVoltage(true);
+        device.runFor(PartOfReturnMs);
+        CHECK(device.probes().recalls == 0);
+        CHECK(device.probes().relayReleases == 0);
+        CHECK(device.contacts() == 0);
+
+        device.runFor(ReturnMs - PartOfReturnMs + StartMs);
+        CHECK(device.probes().recalls == 1);
+        CHECK(device.probes().begins == 1);
+        CHECK(device.probes().relayReleases == 1);
+        CHECK(device.contacts() == Output1);
+    }
+}
+
+TEST_CASE_METHOD(Out8TestFixture, "OUT8 BUSFAIL - Damaged stored relay state", "[BUSFAIL]")
+{
+    // The check sum of the stored relay state does not fit: the start takes the default (all off) and starts once
+    BusFailDevice device;
+    failWithOutput1(device);
+    uint8_t* stored = AppNovSetting.GetMemMapper()->memoryPtr(0, false);
+    REQUIRE(stored != nullptr);
+    stored[sizeof(ApplicationData)] ^= 0xFF; // the check sum behind the data
+
+    device.setBusVoltage(true);
+    device.runFor(ReturnMs + StartMs + StartMs); // Debug shows the damage with the info LED for 1 s
+    CHECK(device.probes().recalls == 1);
+    CHECK(device.probes().begins == 1);
+    CHECK(device.probes().relayReleases == 1);
+    CHECK(device.contacts() == 0);
+    CHECK(bcu.applicationRunning());
+}
+
+TEST_CASE_METHOD(Out8TestFixture, "OUT8 BUSFAIL - Late main loop", "[BUSFAIL]")
+{
+    // The main loop comes long after the reported return (a long pass of it): it starts the application once
+    BusFailDevice device;
+    failWithOutput1(device);
+    device.setBusVoltage(true);
+    device.idle(ReturnMs + 3000);
+    CHECK(device.probes().recalls == 0);
+
+    device.passLoopNoApp();
+    device.runFor(StartMs);
+    CHECK(device.probes().recalls == 1);
+    CHECK(device.probes().begins == 1);
+    CHECK(device.probes().relayReleases == 1);
+    CHECK(device.contacts() == Output1);
 }
