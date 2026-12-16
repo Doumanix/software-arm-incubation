@@ -7,6 +7,7 @@
  */
 
 #include "out8.h"
+#include "app_out8.h"
 #include "busfail_device.h"
 #include "catch.hpp"
 
@@ -168,4 +169,102 @@ TEST_CASE_METHOD(Out8TestFixture, "OUT8 BUSFAIL - A falling voltage defers the r
     CHECK(device.probes().recalls == 1);
     CHECK(device.probes().relayReleases == 1);
     CHECK(device.contacts() == Output1);
+}
+
+TEST_CASE_METHOD(Out8TestFixture, "OUT8 BUSFAIL - Failure during the start", "[BUSFAIL]")
+{
+    // The main loop has taken up the return and starts the application, then the bus voltage fails again. The ADC
+    // interrupt only switches off the outputs: no relay action after that, the stored relay state stays, the BCU is
+    // stopped once, by the main loop and not inside bcu.begin(). The next return starts the application once.
+    BusFailDevice device;
+    failWithOutput1(device);
+    device.qualifiedReturn();
+
+    unsigned begins = 1;
+    unsigned stops = 1;
+    SECTION("while the stored relay state is read")
+    {
+        device.at(StartPoint::AfterRecall, [&device]() { device.qualifiedFailure(); });
+        begins = 0;
+        stops = 0;
+    }
+    SECTION("inside bcu.begin()")
+    {
+        device.at(StartPoint::InsideBegin, [&device]() { device.qualifiedFailure(); });
+    }
+    SECTION("during the delayed start")
+    {
+        device.at(StartPoint::AfterBegin, [&device]() { device.setBusVoltage(false); });
+    }
+    SECTION("just before the relays are released")
+    {
+        device.at(StartPoint::AfterBegin, [&device]() {
+            device.at(StartPoint::Lock, [&device]() { device.qualifiedFailure(); });
+        });
+    }
+    device.passLoopNoApp();
+    CHECK(device.probes().recalls == 1);
+    CHECK(device.probes().begins == begins);
+    CHECK(device.probes().relayReleases == 0);
+    CHECK(device.probes().stores == 0);
+    CHECK(device.probes().stops == stops);
+    CHECK(device.probes().stopsInsideBegin == 0);
+    CHECK(device.contacts() == 0);
+    CHECK_FALSE(bcu.applicationRunning());
+
+    device.setBusVoltage(true);
+    device.runFor(ReturnMs + StartMs);
+    CHECK(device.probes().recalls == 2);
+    CHECK(device.probes().begins == begins + 1);
+    CHECK(device.probes().relayReleases == 1);
+    CHECK(device.probes().stores == 0);
+    CHECK(device.probes().stops == stops);
+    CHECK(device.contacts() == Output1);
+    CHECK(bcu.applicationRunning());
+}
+
+TEST_CASE_METHOD(Out8TestFixture, "OUT8 BUSFAIL - Failure at the relay release", "[BUSFAIL]")
+{
+    // The failure comes while the relays are released with interrupts masked: it waits until they are switched, then
+    // saves the new relay state and stops as in operation
+    BusFailDevice device;
+    failWithOutput1(device);
+    device.qualifiedReturn();
+    device.at(StartPoint::AfterBegin, [&device]() {
+        device.at(StartPoint::Masked, [&device]() { device.qualifiedFailure(); });
+    });
+    device.passLoopNoApp();
+    CHECK(device.probes().interruptsHeld == 1);
+    CHECK(device.probes().relayReleases == 1);
+    CHECK(device.probes().stores == 1);
+    CHECK(device.probes().stops == 1);
+    CHECK(device.contacts() == 0);
+
+    device.setBusVoltage(true);
+    device.runFor(ReturnMs + StartMs);
+    CHECK(device.probes().relayReleases == 2);
+    CHECK(device.contacts() == Output1);
+}
+
+TEST_CASE_METHOD(Out8TestFixture, "OUT8 BUSFAIL - Failure and return during the cold start", "[BUSFAIL]")
+{
+    // A qualified failure and return while setup() starts the application: setup() ends its start without relays and
+    // stops the BCU, the main loop takes up the return and starts the application once
+    BusFailDevice device;
+    device.at(StartPoint::AfterRecall, [&device]() {
+        device.qualifiedFailure();
+        device.qualifiedReturn();
+    });
+    device.powerUp(Out8Parameters().afterBusVoltageReturn(1, BusVoltageReturn::CloseContact));
+    CHECK(device.probes().recalls == 2);
+    CHECK(device.probes().begins == 2);
+    CHECK(device.probes().relayReleases == 1);
+    CHECK(device.probes().stops == 1);
+    CHECK(device.probes().stores == 0);
+    CHECK(device.contacts() == Output1);
+
+    device.clearProbes();
+    device.runFor(ReturnMs + StartMs);
+    CHECK(device.probes().recalls == 0);
+    CHECK(device.probes().relayReleases == 0);
 }

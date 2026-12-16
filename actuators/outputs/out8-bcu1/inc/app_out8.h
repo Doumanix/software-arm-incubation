@@ -49,6 +49,12 @@ unsigned int getRelaysState();
 
 #ifdef BUSFAIL
 /**
+ * @brief Stops the timers and switches off relay coils, PWM and hand actuation LEDs, without stopping the BCU.
+ * @details stopApplication() does this and stops the BCU.
+ */
+void stopOutputs();
+
+/**
  * @brief Chooses the random delay of the application start once, before the bus voltage monitoring takes the ADC.
  */
 void chooseAppStartDelay();

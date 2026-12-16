@@ -46,7 +46,8 @@ public:
 bool handleBusVoltageReturn();
 
 /**
- * @brief Ends a start of the application: it runs, unless the bus voltage failed since the start was taken up.
+ * @brief Ends a start of the application (setup() or after a return): stops the BCU if the bus voltage failed during
+ *        the start, before the relays were released.
  */
 void finishStart();
 #endif

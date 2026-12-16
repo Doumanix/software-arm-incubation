@@ -44,8 +44,8 @@ struct BusFailProbes
 /**
  * @brief The out8 with BUSFAIL: the case sets the bus voltage, the ADC interrupt of the real monitor
  *        (common/bus_voltage) qualifies it.
- * @details Every wait of the application (delay(), waitForInterrupt()) samples the bus voltage once and lets the
- *          simulated time advance by 1 ms. The ADC interrupt does not interrupt itself, as on the LPC11xx, and waits
+ * @details Every wait of the application (delay(), waitForInterrupt()) samples the bus voltage once and lasts
+ *          1 ms of simulated time, also in the passes of ScenarioDevice. The ADC interrupt does not interrupt itself, as on the LPC11xx, and waits
  *          while the main loop masks the interrupts (busReturnLock()). The probes count calls through the linker
  *          option --wrap (CMakeLists.txt).
  */

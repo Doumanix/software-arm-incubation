@@ -153,4 +153,7 @@ host_test_add_cases(${TARGET_BUSFAIL} out8_busfail
     "OUT8 BUSFAIL - The ADC interrupt only reports the return"
     "OUT8 BUSFAIL - Failure before the return is taken up"
     "OUT8 BUSFAIL - A falling voltage defers the return"
+    "OUT8 BUSFAIL - Failure during the start"
+    "OUT8 BUSFAIL - Failure at the relay release"
+    "OUT8 BUSFAIL - Failure and return during the cold start"
 )

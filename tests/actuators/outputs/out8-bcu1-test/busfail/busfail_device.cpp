@@ -65,6 +65,12 @@ namespace
 BusFailDevice::BusFailDevice() :
     sampling([this](bool) {
         sample();
+        // ScenarioDevice lets the time stand in its passes of the main loop, a start of the application there
+        // waits in delay() for it
+        if (wfiSystemTimeInc == 0)
+        {
+            setMillis(millis() + 1);
+        }
         return false;
     })
 {
@@ -96,8 +102,6 @@ void BusFailDevice::powerUp(const Out8Parameters& parameters)
     // constructed) is gone then. Allocate it again before setup() reads it, the flash of a device keeps it.
     at(StartPoint::BeforeRecall, []() { AppNovSetting.GetMemMapper()->addRange(0, FLASH_PAGE_SIZE); });
     start(parameters);
-    // From here on every wait lasts 1 ms, as delay() in setup()
-    wfiSystemTimeInc = 1;
     REQUIRE_FALSE(busVoltageMonitor.busFailed());
 }
 

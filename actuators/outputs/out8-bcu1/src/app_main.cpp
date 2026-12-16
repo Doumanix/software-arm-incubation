@@ -59,6 +59,7 @@ namespace
     volatile BusReturnState busReturnState = BusReturnState::Starting;
     volatile uint32_t busReturnGeneration = 0; //!< counts every failure and return the ADC interrupt reports
     uint32_t startingGeneration = 0;           //!< generation the main loop starts the application for
+    bool relaysReleased = false;               //!< the start of startingGeneration has switched the relays
     int returnThresholdAD = 0;                 //!< return threshold in the unit of valueBusVoltageAD()
 }
 #endif
@@ -236,6 +237,7 @@ BcuBase* setup()
     // it void, the main loop takes up the following return.
     busReturnState = BusReturnState::Starting;
     startingGeneration = busReturnGeneration;
+    relaysReleased = false;
     startBusVoltageMonitoring(); // enable bus voltage monitoring
 #endif
 
@@ -340,14 +342,30 @@ bool saveRelayState()
     return saved;
 }
 
+bool busReturnValid()
+{
+    return (busReturnGeneration == startingGeneration);
+}
+
+bool busReturnRelease()
+{
+    if (busReturnGeneration != startingGeneration)
+    {
+        return false;
+    }
+    busReturnState = BusReturnState::Running;
+    relaysReleased = true;
+    return true;
+}
+
 void finishStart()
 {
-    const uint32_t primask = busReturnLock();
-    if (busReturnGeneration == startingGeneration)
+    if (!relaysReleased)
     {
-        busReturnState = BusReturnState::Running;
+        // The bus voltage failed during the start, the ADC interrupt has only switched off the outputs. Stop the BCU
+        // the start has begun here, not in the interrupt, which may have come inside bcu.begin().
+        bcu.stopImmediately();
     }
-    busReturnUnlock(primask);
 }
 
 /**
@@ -364,8 +382,12 @@ static void restartApplication()
         // load default values
         ResetDefaultApplicationData();
     }
+    if (!busReturnValid())
+    {
+        return; // failed again, the BCU is still stopped
+    }
     bcu.begin(MANUFACTURER, DEVICETYPE, APPVERSION);
-    initApplication(AppData.relaysstate);
+    initApplication(AppData.relaysstate); // ends early when the bus voltage fails again
     finishStart();
 }
 
@@ -381,6 +403,7 @@ bool handleBusVoltageReturn()
     {
         busReturnState = BusReturnState::Starting;
         startingGeneration = busReturnGeneration;
+        relaysReleased = false;
         takenUp = true;
     }
     busReturnUnlock(primask);
@@ -407,6 +430,13 @@ void AppCallback::BusVoltageFail()
     if ((state == BusReturnState::Failed) || (state == BusReturnState::Returned))
     {
         return; // the application is stopped already, the stored relay state stays
+    }
+    if (state == BusReturnState::Starting)
+    {
+        // The relays have not got their state yet, the stored relay state stays. The main loop ends the start and
+        // stops the BCU (finishStart()); a stop here could come inside bcu.begin().
+        stopOutputs();
+        return;
     }
 
     pinMode(PIN_INFO, OUTPUT); // even in non DEBUG flash Info LED to display app data storing
