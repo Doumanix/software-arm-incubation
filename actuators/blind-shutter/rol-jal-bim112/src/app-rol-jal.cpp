@@ -211,14 +211,19 @@ void initApplication(short channelPositions[], short channelSlatPositions[])
     }
 }
 
-void stopApplication()
+void stopOutputs()
 {
-    // ToDo: alles nötige veranlassen für den Shutdown
     if (handAct != nullptr)
     {
        // switch all hand actuation LEDs off, to save some power
        handAct->setallLedState(false);
     }
+}
+
+void stopApplication()
+{
+    // ToDo: alles nötige veranlassen für den Shutdown
+    stopOutputs();
 
     // Finally stop the bus at once. This runs in the ADC interrupt of a bus voltage failure, which can interrupt a
     // flush with a paused bus; bcu.end() would flush again and wait for that bus. BCU data that isn't written yet

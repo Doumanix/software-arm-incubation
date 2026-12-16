@@ -10,6 +10,7 @@
 #include "roljal_device.h"
 #include "app_main.h"
 #include "app-rol-jal.h"
+#include "bus_return.h"
 #include "channel.h"
 #include "config.h"
 #include "catch.hpp"
@@ -27,10 +28,6 @@ extern NonVolatileSetting AppNovSetting;
 extern UserEepromFlash userEepromFlash;
 extern Channel* channels[CHANNEL_COUNT];
 extern void setMillis(unsigned int newSystemTime);
-
-// Interrupt mask of the main loop, see bus_return.h
-uint32_t busReturnLock();
-void busReturnUnlock(uint32_t primask);
 
 namespace
 {
@@ -486,7 +483,7 @@ extern "C"
     }
 }
 
-// Interrupt mask of the main loop: an ADC interrupt held back by it comes in when the mask ends
+// Interrupt mask of the main loop (bus_return.h): an ADC interrupt held back by it comes in when the mask ends
 uint32_t busReturnLock()
 {
     busFailReach(StartPoint::Lock);

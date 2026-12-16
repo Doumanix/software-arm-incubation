@@ -18,6 +18,7 @@
 #    include <sblib/math.h>
 #    include "bus_voltage.h"
 #    include "app_nov_settings.h"
+#    include "bus_return.h"
 #endif
 
 #ifdef BUSFAIL
@@ -25,8 +26,28 @@
     ApplicationData AppData;
     AppCallback callback;
     AppUsrCallback usrCallback;
-    ///\todo delete bcuBeginCalled then issue #110 of the sblib is fixed, see https://github.com/selfbus/software-arm-lib/issues/110
-    bool bcuBeginCalled = false;
+
+namespace
+{
+    /**
+     * @brief Course of a bus voltage failure and return.
+     * @details The ADC interrupt reports failure and return, the main loop takes up a return and starts the
+     *          application again (@ref handleBusVoltageReturn). Both change the state only with interrupts masked
+     *          in the main loop.
+     */
+    enum class BusReturnState : uint8_t
+    {
+        Running,  //!< the application runs, a failure saves the positions and stops it
+        Failed,   //!< the bus voltage failed, the application is stopped
+        Returned, //!< the bus voltage returned, the main loop has not taken it up yet
+        Starting  //!< the main loop starts the application, also the cold start in setup()
+    };
+
+    volatile BusReturnState busReturnState = BusReturnState::Starting;
+    volatile uint32_t busReturnGeneration = 0; //!< counts every failure and return the ADC interrupt reports
+    uint32_t startingGeneration = 0;           //!< generation the main loop starts the application for
+    int returnThresholdAD = 0;                 //!< return threshold in the unit of valueBusVoltageAD()
+}
 #endif
 
 APP_VERSION("SBrol   ", "1", "11") // Don't forget to also change the build-variable sw_version
@@ -70,6 +91,7 @@ void startBusVoltageMonitoring()
                                 VBUS_VOLTAGE_FAILTIME_MS, VBUS_VOLTAGE_RETURNTIME_MS,
                                 &timer32_0, 0, &callback))
     {
+        returnThresholdAD = callback.convertmVAD(VBUS_THRESHOLD_RETURN);
         busVoltageMonitor.enable();
         while (busVoltageMonitor.busFailed())
         {
@@ -120,6 +142,12 @@ BcuBase* setup()
 #endif
     bcu.setHardwareType(currentVersion.hardwareVersion, sizeof(currentVersion.hardwareVersion));
 
+#ifdef BUSFAIL
+    // The cold start is a start of the application as after a bus voltage return: a failure while it runs makes it
+    // void, the main loop takes up the following return.
+    busReturnState = BusReturnState::Starting;
+    startingGeneration = busReturnGeneration;
+#endif
     // enable bus voltage monitoring
     startBusVoltageMonitoring();
 
@@ -133,7 +161,7 @@ BcuBase* setup()
 
     bcu.begin(MANUFACTURER, currentVersion.hardwareVersion[5], APPVERSION);  // we are a MDT shutter/blind actuator, version 2.8
 #ifdef BUSFAIL
-    bcuBeginCalled = true;
+    finishStart();
 #endif
     return (&bcu);
 }
@@ -143,6 +171,12 @@ BcuBase* setup()
  */
 void loop()
 {
+#ifdef BUSFAIL
+    if (handleBusVoltageReturn())
+    {
+        return;
+    }
+#endif
     int objno;
     // Handle updated communication objects
     while ((objno = bcu.comObjects->nextUpdatedObject()) >= 0)
@@ -161,6 +195,12 @@ void loop()
  */
 void loop_noapp()
 {
+#ifdef BUSFAIL
+    if (handleBusVoltageReturn())
+    {
+        return;
+    }
+#endif
     // no application is loaded, make sure that all relays are off
     pinMode(PIN_PWM, OUTPUT);  // configure PWM Pin as output when application is not loaded
     digitalWrite(PIN_PWM, 1);  // set PWM Pin to high so all relays will be off
@@ -206,23 +246,40 @@ bool saveChannelPositions()
     return saved;
 }
 
-void AppCallback::BusVoltageFail()
+bool busReturnValid()
 {
-    pinMode(PIN_INFO, OUTPUT); // even in non DEBUG flash Info LED to display app data storing
-    digitalWrite(PIN_INFO, 1);
-    // write application settings to flash
-    digitalWrite(PIN_INFO, !saveChannelPositions());
-    if (bcuBeginCalled)
-    {
-        stopApplication();
-    }
-
-#ifdef DEBUG
-    digitalWrite(PIN_RUN, 0); // switch RUN-LED off, to save some power
-#endif
+    return (busReturnGeneration == startingGeneration);
 }
 
-void AppCallback::BusVoltageReturn()
+bool busReturnRelease()
+{
+    if (busReturnGeneration != startingGeneration)
+    {
+        return false;
+    }
+    busReturnState = BusReturnState::Running;
+    return true;
+}
+
+void finishStart()
+{
+    // The channels start their motors only in loop() and only after the release, a failure comes before it (no motor
+    // order) or after it (saves the positions and stops as in operation)
+    const uint32_t primask = busReturnLock();
+    const bool released = busReturnRelease();
+    busReturnUnlock(primask);
+    if (!released)
+    {
+        // The bus voltage failed during the start, the ADC interrupt has only switched off the outputs. Stop the BCU
+        // the start has begun here, not in the interrupt, which may have come inside bcu.begin().
+        bcu.stopImmediately();
+    }
+}
+
+/**
+ * Starts the application again after a bus voltage return, in the main loop.
+ */
+static void restartApplication()
 {
 #ifdef DEBUG
     digitalWrite(PIN_RUN, 1); // switch RUN-LED ON
@@ -233,8 +290,84 @@ void AppCallback::BusVoltageReturn()
         // load default values
         ResetDefaultApplicationData();
     }
+    if (!busReturnValid())
+    {
+        return; // failed again, the BCU is still stopped
+    }
     bcu.begin(MANUFACTURER, currentVersion.hardwareVersion[5], APPVERSION);
-    initApplication(AppData.channelPositions, AppData.channelSlatPositions);
+    if (busReturnValid())
+    {
+        initApplication(AppData.channelPositions, AppData.channelSlatPositions);
+    }
+    finishStart();
+}
+
+bool handleBusVoltageReturn()
+{
+    // Read and take up the return in one section: a failure the ADC interrupt reports after it makes this start void.
+    // A mean voltage that does not fit the return (falling again, not qualified yet) leaves the return for later.
+    const uint32_t primask = busReturnLock();
+    const BusReturnState state = busReturnState;
+    bool takenUp = false;
+    if ((state == BusReturnState::Returned) && !busVoltageMonitor.busFailed() &&
+        (busVoltageMonitor.valueBusVoltageAD() > returnThresholdAD))
+    {
+        busReturnState = BusReturnState::Starting;
+        startingGeneration = busReturnGeneration;
+        takenUp = true;
+    }
+    busReturnUnlock(primask);
+
+    if (takenUp)
+    {
+        restartApplication();
+        return true;
+    }
+    if (state != BusReturnState::Running)
+    {
+        waitForInterrupt(); // the application is stopped, sleep until the next ADC or SysTick interrupt
+        return true;
+    }
+    return false;
+}
+
+void AppCallback::BusVoltageFail()
+{
+    const BusReturnState state = busReturnState;
+    // First make a return the main loop has not finished void, a later return starts the application anew
+    busReturnGeneration = busReturnGeneration + 1;
+    busReturnState = BusReturnState::Failed;
+    if ((state == BusReturnState::Failed) || (state == BusReturnState::Returned))
+    {
+        return; // the application is stopped already, the stored positions stay
+    }
+    if (state == BusReturnState::Starting)
+    {
+        // The channels are not started yet, the stored positions stay. The main loop ends the start and stops the
+        // BCU (finishStart()); a stop here could come inside bcu.begin().
+        stopOutputs();
+        return;
+    }
+
+    pinMode(PIN_INFO, OUTPUT); // even in non DEBUG flash Info LED to display app data storing
+    digitalWrite(PIN_INFO, 1);
+    // write application settings to flash
+    digitalWrite(PIN_INFO, !saveChannelPositions());
+    stopApplication();
+
+#ifdef DEBUG
+    digitalWrite(PIN_RUN, 0); // switch RUN-LED off, to save some power
+#endif
+}
+
+void AppCallback::BusVoltageReturn()
+{
+    // Only report the return, the main loop starts the application (handleBusVoltageReturn())
+    if (busReturnState == BusReturnState::Failed)
+    {
+        busReturnGeneration = busReturnGeneration + 1;
+        busReturnState = BusReturnState::Returned;
+    }
 }
 
 int AppCallback::convertADmV(int valueAD)
