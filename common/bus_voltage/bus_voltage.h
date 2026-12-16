@@ -40,7 +40,7 @@
             // and avoid calling other functions which depend on interrupts
             e.g.
             .... your actions on bus voltage fail ....
-            bcu.end();
+            bcu.stopImmediately(); // not bcu.end(): in this interrupt it may wait for a paused bus forever
         }
 
         void MySubBusVoltageCallback::BusVoltageReturn()
