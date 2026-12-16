@@ -24,6 +24,10 @@
 #   include "hand_actuation.h"
 #endif
 
+#ifdef BUSFAIL
+#   include "bus_return.h"
+#endif
+
 
 typedef struct ChannelTimeOutTimer {
     Timeout On;
@@ -526,11 +530,38 @@ void checkTimeouts(void)
         _switchObjects(BETWEEN_CHANNEL_DELAY_MS);
 }
 
+#ifdef BUSFAIL
+// Random part of the delayed start, chosen once at power-up (chooseAppStartDelay())
+static unsigned int appStartDelayMs = 1;
+
+void chooseAppStartDelay()
+{
+#   ifndef DEBUG
+    const int msMultiplier = 500;
+    unsigned int floatingValue = 0;
+    delay(msMultiplier); // always delay a little bit to let the AD-Pin "float"
+    analogBegin();
+    pinMode(FLOATING_AD_PIN, INPUT_ANALOG);
+    for (int i = 0; i < 10; i++) // this loop is needed so the analog will be more "random"
+    {
+        floatingValue = analogRead(FLOATING_AD_CHANNEL); // read open/floating analog input IO12/AD5 as random number
+        delay(10);
+    }
+    pinMode(FLOATING_AD_PIN, INPUT);
+    // delay the app start by 0-9.5 seconds, so not all out8-apps will return the same time the bus returns.
+    appStartDelayMs = (floatingValue % 20) * msMultiplier;
+#   endif
+}
+#endif
+
 void delayAppStart()
 {
     const int msMultiplier = 500;
     unsigned int delayAppStartms = 1;
-#if !defined(DEBUG) && defined(SBLIB_PLATFORM_RP2350)
+#if defined(BUSFAIL)
+    // The ADC belongs to the bus voltage monitoring, the random delay was chosen before it started
+    delayAppStartms = appStartDelayMs;
+#elif !defined(DEBUG) && defined(SBLIB_PLATFORM_RP2350)
     // delay the app start by 0.5-10 seconds, so not all out8-apps will return the same time the bus returns.
     delayAppStartms = (hwRandom() % 20) * msMultiplier;
 #elif !defined(DEBUG)
@@ -555,6 +586,12 @@ void delayAppStart()
 
     for (unsigned int i = 0; i<delayAppStartms; i +=msMultiplier)
     {
+#ifdef BUSFAIL
+        if (!busReturnValid())
+        {
+            return; // the bus voltage failed again, initApplication() ends the start
+        }
+#endif
         delay(msMultiplier);
         int a = !digitalRead(PIN_RUN);
         digitalWrite(PIN_RUN, a); // toggle RUN-LED
@@ -577,6 +614,12 @@ void initApplication(int lastRelayState)
     relays.setupOutputs(&outputPins[0], NO_OF_OUTPUTS);
 
     delayAppStart();
+#ifdef BUSFAIL
+    if (!busReturnValid())
+    {
+        return; // the bus voltage failed again during the delayed start
+    }
+#endif
 
     // read & combine initialChannelAction's low & high byte from userEeprom
     // 2 bits for each channel: 0x00=LAST_STATE, 0x01=OPEN, 0x02=CLOSED, e.g. initialChannelAction: 0xAAAA Ch1-8 closed; 0x5555 Ch1-8 open; 0x0000 Ch1-8 last state
@@ -626,6 +669,16 @@ void initApplication(int lastRelayState)
     for (i=COMOBJ_INPUT1; i < (sizeof(initialOutputState)/sizeof(initialOutputState[0])); i++)
         _handle_logic_function(i, bcu.comObjects->objectRead(i)); // handle the logic functions for the channel
 
+#ifdef BUSFAIL
+    // Release and switch the relays in one section: a failure comes before it (no relay action) or after it (saves
+    // the new relay state and stops as in operation)
+    const uint32_t primask = busReturnLock();
+    if (!busReturnRelease())
+    {
+        busReturnUnlock(primask);
+        return; // the bus voltage failed again, the relays stay off
+    }
+#endif
     // set the initial relays state, this needs to be done as last operation before real
     relays.begin(newRelaystate, (*(bcu.userEeprom))[APP_CLOSER_MODE], NO_OF_CHANNELS);
 
@@ -636,11 +689,30 @@ void initApplication(int lastRelayState)
 #endif
 
     // switch the relays according to newRelaystate and send feedback objects
-
+#ifdef BUSFAIL
+    relays.updateOutputs();
+    busReturnUnlock(primask);
+    _sendFeedbackObjects();
+#else
     _switchObjects();
+#endif
 }
 
+#ifdef BUSFAIL
 void stopApplication()
+{
+    stopOutputs();
+
+    // Finally stop the bus at once. This runs in the ADC interrupt of a bus voltage failure, which can interrupt a
+    // flush with a paused bus; bcu.end() would flush again and wait for that bus. BCU data that isn't written yet
+    // (parameters, load states) is lost, only the relay state was saved before.
+    bcu.stopImmediately();
+}
+
+void stopOutputs()
+#else
+void stopApplication()
+#endif
 {
     // stop all running timers
     for (unsigned int i = 0; i < (sizeof(channel_timeout)/sizeof(channel_timeout[0])); i++)
@@ -666,10 +738,12 @@ void stopApplication()
     handAct.setallLedState(false);
 #endif
 
+#ifndef BUSFAIL
     // Finally stop the bus at once. This runs in the ADC interrupt of a bus voltage failure, which can interrupt a
     // flush with a paused bus; bcu.end() would flush again and wait for that bus. BCU data that isn't written yet
     // (parameters, load states) is lost, only the relay state was saved before.
     bcu.stopImmediately();
+#endif
 }
 
 unsigned int getRelaysState()

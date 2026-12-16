@@ -26,6 +26,7 @@
 #ifdef BUSFAIL
 #    include "bus_voltage.h"
 #    include "app_nov_settings.h"
+#    include "bus_return.h"
 #endif
 
 #ifdef DEBUG_SERIAL
@@ -38,6 +39,29 @@
     ApplicationData AppData;
     AppCallback callback;
     AppUsrCallback usrCallback; ///\todo two callbacks? Optimize with busfail integration into the sblib.
+
+namespace
+{
+    /**
+     * @brief Course of a bus voltage failure and return.
+     * @details The ADC interrupt reports failure and return, the main loop takes up a return and starts the
+     *          application again (@ref handleBusVoltageReturn). Both change the state only with interrupts masked
+     *          in the main loop.
+     */
+    enum class BusReturnState : uint8_t
+    {
+        Running,  //!< the application runs, a failure saves the relay state and stops it
+        Failed,   //!< the bus voltage failed, the application is stopped
+        Returned, //!< the bus voltage returned, the main loop has not taken it up yet
+        Starting  //!< the main loop starts the application, also the cold start in setup()
+    };
+
+    volatile BusReturnState busReturnState = BusReturnState::Starting;
+    volatile uint32_t busReturnGeneration = 0; //!< counts every failure and return the ADC interrupt reports
+    uint32_t startingGeneration = 0;           //!< generation the main loop starts the application for
+    bool relaysReleased = false;               //!< the start of startingGeneration has switched the relays
+    int returnThresholdAD = 0;                 //!< return threshold in the unit of valueBusVoltageAD()
+}
 #endif
 
 APP_VERSION("O08.10  ", "5", "12"); // Don't forget to also change the build-variable sw_version
@@ -151,6 +175,7 @@ void startBusVoltageMonitoring()
                                 VBUS_VOLTAGE_FAILTIME_MS, VBUS_VOLTAGE_RETURNTIME_MS,
                                 &timer32_0, 0, &callback))
     {
+        returnThresholdAD = callback.convertmVAD(VBUS_THRESHOLD_RETURN);
         busVoltageMonitor.enable();
         while (busVoltageMonitor.busFailed())
         {
@@ -207,6 +232,12 @@ BcuBase* setup()
     bcu.begin(MANUFACTURER, DEVICETYPE, APPVERSION);
 #ifdef BUSFAIL
     bcu.setUsrCallback((UsrCallback *)&usrCallback);
+    chooseAppStartDelay(); // uses the ADC, so before the bus voltage monitoring
+    // The cold start is a start of the application as after a bus voltage return: a failure while it runs makes
+    // it void, the main loop takes up the following return.
+    busReturnState = BusReturnState::Starting;
+    startingGeneration = busReturnGeneration;
+    relaysReleased = false;
     startBusVoltageMonitoring(); // enable bus voltage monitoring
 #endif
 
@@ -229,7 +260,7 @@ BcuBase* setup()
 
 #ifdef BUSFAIL
     initApplication(AppData.relaysstate);
-    startBusVoltageMonitoring(); // needs to be called again, because Release version is using analog_pin.h functions from sblib which break our ADC Interrupts
+    finishStart();
 #else
     initApplication();
 #endif
@@ -241,6 +272,12 @@ BcuBase* setup()
  */
 void loop(void)
 {
+#ifdef BUSFAIL
+    if (handleBusVoltageReturn())
+    {
+        return;
+    }
+#endif
     int objno;
     // Handle updated communication objects
     while ((objno = bcu.comObjects->nextUpdatedObject()) >= 0)
@@ -261,6 +298,12 @@ void loop(void)
  */
 void loop_noapp(void)
 {
+#ifdef BUSFAIL
+    if (handleBusVoltageReturn())
+    {
+        return;
+    }
+#endif
 #if defined(IO_TEST) && defined(HAND_ACTUATION)
     if (!bcu.programmingMode())
     {
@@ -299,8 +342,103 @@ bool saveRelayState()
     return saved;
 }
 
+bool busReturnValid()
+{
+    return (busReturnGeneration == startingGeneration);
+}
+
+bool busReturnRelease()
+{
+    if (busReturnGeneration != startingGeneration)
+    {
+        return false;
+    }
+    busReturnState = BusReturnState::Running;
+    relaysReleased = true;
+    return true;
+}
+
+void finishStart()
+{
+    if (!relaysReleased)
+    {
+        // The bus voltage failed during the start, the ADC interrupt has only switched off the outputs. Stop the BCU
+        // the start has begun here, not in the interrupt, which may have come inside bcu.begin().
+        bcu.stopImmediately();
+    }
+}
+
+/**
+ * Starts the application again after a bus voltage return, in the main loop.
+ */
+static void restartApplication()
+{
+#ifdef DEBUG
+    digitalWrite(PIN_RUN, 1); // switch RUN-LED ON
+#endif
+    //restore application settings
+    if (!recallAppData()) // load custom application settings
+    {
+        // load default values
+        ResetDefaultApplicationData();
+    }
+    if (!busReturnValid())
+    {
+        return; // failed again, the BCU is still stopped
+    }
+    bcu.begin(MANUFACTURER, DEVICETYPE, APPVERSION);
+    initApplication(AppData.relaysstate); // ends early when the bus voltage fails again
+    finishStart();
+}
+
+bool handleBusVoltageReturn()
+{
+    // Read and take up the return in one section: a failure the ADC interrupt reports after it makes this start void.
+    // A mean voltage that does not fit the return (falling again, not qualified yet) leaves the return for later.
+    const uint32_t primask = busReturnLock();
+    const BusReturnState state = busReturnState;
+    bool takenUp = false;
+    if ((state == BusReturnState::Returned) && !busVoltageMonitor.busFailed() &&
+        (busVoltageMonitor.valueBusVoltageAD() > returnThresholdAD))
+    {
+        busReturnState = BusReturnState::Starting;
+        startingGeneration = busReturnGeneration;
+        relaysReleased = false;
+        takenUp = true;
+    }
+    busReturnUnlock(primask);
+
+    if (takenUp)
+    {
+        restartApplication();
+        return true;
+    }
+    if (state != BusReturnState::Running)
+    {
+        waitForInterrupt(); // the application is stopped, sleep until the next ADC or SysTick interrupt
+        return true;
+    }
+    return false;
+}
+
 void AppCallback::BusVoltageFail()
 {
+    const BusReturnState state = busReturnState;
+    // First make a return the main loop has not finished void, a later return starts the application anew
+    busReturnGeneration = busReturnGeneration + 1;
+    busReturnState = BusReturnState::Failed;
+    if ((state == BusReturnState::Failed) || (state == BusReturnState::Returned))
+    {
+        return; // the application is stopped already, the stored relay state stays
+    }
+    if (state == BusReturnState::Starting)
+    {
+        // The relays have not got their state yet, the stored relay state stays. The main loop ends the start and
+        // stops the BCU (finishStart()); a stop here could come inside bcu.begin().
+        stopOutputs();
+        return;
+    }
+
     pinMode(PIN_INFO, OUTPUT); // even in non DEBUG flash Info LED to display app data storing
     digitalWrite(PIN_INFO, 1);
 
@@ -315,17 +453,12 @@ void AppCallback::BusVoltageFail()
 
 void AppCallback::BusVoltageReturn()
 {
-#ifdef DEBUG
-    digitalWrite(PIN_RUN, 1); // switch RUN-LED ON
-#endif
-    //restore application settings
-    if (!recallAppData()) // load custom application settings
+    // Only report the return, the main loop starts the application (handleBusVoltageReturn())
+    if (busReturnState == BusReturnState::Failed)
     {
-        // load default values
-        ResetDefaultApplicationData();
+        busReturnGeneration = busReturnGeneration + 1;
+        busReturnState = BusReturnState::Returned;
     }
-    bcu.begin(MANUFACTURER, DEVICETYPE, APPVERSION);
-    initApplication(AppData.relaysstate);
 }
 
 int AppCallback::convertADmV(int valueAD)

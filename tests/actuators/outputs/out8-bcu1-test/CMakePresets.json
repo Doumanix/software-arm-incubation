@@ -16,7 +16,8 @@
             "description": "Build the x64 host test in Debug configuration",
             "hidden": false,
             "targets": [
-                "out8-bcu1-test_x64"
+                "out8-bcu1-test_x64",
+                "out8-bcu1-busfail-test_x64"
             ]
         },
         {
@@ -26,7 +27,8 @@
             "description": "Build the x64 host test in Release configuration",
             "hidden": false,
             "targets": [
-                "out8-bcu1-test_x64"
+                "out8-bcu1-test_x64",
+                "out8-bcu1-busfail-test_x64"
             ]
         },
         {
@@ -36,7 +38,8 @@
             "description": "Build the x86 host test in Debug configuration",
             "hidden": false,
             "targets": [
-                "out8-bcu1-test_x86"
+                "out8-bcu1-test_x86",
+                "out8-bcu1-busfail-test_x86"
             ]
         }
     ]
