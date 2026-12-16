@@ -526,11 +526,38 @@ void checkTimeouts(void)
         _switchObjects(BETWEEN_CHANNEL_DELAY_MS);
 }
 
+#ifdef BUSFAIL
+// Random part of the delayed start, chosen once at power-up (chooseAppStartDelay())
+static unsigned int appStartDelayMs = 1;
+
+void chooseAppStartDelay()
+{
+#   ifndef DEBUG
+    const int msMultiplier = 500;
+    unsigned int floatingValue = 0;
+    delay(msMultiplier); // always delay a little bit to let the AD-Pin "float"
+    analogBegin();
+    pinMode(FLOATING_AD_PIN, INPUT_ANALOG);
+    for (int i = 0; i < 10; i++) // this loop is needed so the analog will be more "random"
+    {
+        floatingValue = analogRead(FLOATING_AD_CHANNEL); // read open/floating analog input IO12/AD5 as random number
+        delay(10);
+    }
+    pinMode(FLOATING_AD_PIN, INPUT);
+    // delay the app start by 0-9.5 seconds, so not all out8-apps will return the same time the bus returns.
+    appStartDelayMs = (floatingValue % 20) * msMultiplier;
+#   endif
+}
+#endif
+
 void delayAppStart()
 {
     const int msMultiplier = 500;
     unsigned int delayAppStartms = 1;
-#if !defined(DEBUG) && defined(SBLIB_PLATFORM_RP2350)
+#if defined(BUSFAIL)
+    // The ADC belongs to the bus voltage monitoring, the random delay was chosen before it started
+    delayAppStartms = appStartDelayMs;
+#elif !defined(DEBUG) && defined(SBLIB_PLATFORM_RP2350)
     // delay the app start by 0.5-10 seconds, so not all out8-apps will return the same time the bus returns.
     delayAppStartms = (hwRandom() % 20) * msMultiplier;
 #elif !defined(DEBUG)

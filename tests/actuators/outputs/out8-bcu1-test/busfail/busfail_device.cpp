@@ -78,7 +78,6 @@ void BusFailDevice::powerUp(const Out8Parameters& parameters)
     // From here on every wait lasts 1 ms, as delay() in setup()
     wfiSystemTimeInc = 1;
     REQUIRE_FALSE(busVoltageMonitor.busFailed());
-    clearProbes();
 }
 
 void BusFailDevice::setBusVoltage(const bool high)
@@ -218,6 +217,7 @@ extern "C"
     void __real__ZN7BcuBase15stopImmediatelyEv(BcuBase* self);
     void __real__ZN7Outputs5beginEjjj(Outputs* self, unsigned int initial, unsigned int inverted,
                                       unsigned int channelcount);
+    void __real__ZN10BusVoltage6enableEv(BusVoltage* self);
 
     bool __wrap__ZN18NonVolatileSetting13RecallAppDataEPhj(NonVolatileSetting* self, unsigned char* data,
                                                           unsigned int size)
@@ -270,5 +270,11 @@ extern "C"
         seen.relayReleases++;
         busFailReach(StartPoint::RelayRelease);
         __real__ZN7Outputs5beginEjjj(self, initial, inverted, channelcount);
+    }
+
+    void __wrap__ZN10BusVoltage6enableEv(BusVoltage* self)
+    {
+        seen.monitorStarts++;
+        __real__ZN10BusVoltage6enableEv(self);
     }
 }

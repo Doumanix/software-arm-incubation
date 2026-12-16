@@ -34,6 +34,7 @@ struct BusFailProbes
     unsigned stops = 0;           //!< bcu.stopImmediately()
     unsigned stopsInsideBegin = 0; //!< bcu.stopImmediately() while bcu.begin() runs
     unsigned relayReleases = 0;   //!< Outputs::begin()
+    unsigned monitorStarts = 0;   //!< BusVoltage::enable()
 };
 
 /**
@@ -49,7 +50,10 @@ public:
     BusFailDevice();
     ~BusFailDevice();
 
-    /** Cold start with the parameters: setup() until the bus voltage is qualified, as at power-up. */
+    /**
+     * @brief Cold start with the parameters: setup() until the bus voltage is qualified, as at power-up.
+     * @details The probes show what setup() did until a case clears them.
+     */
     void powerUp(const Out8Parameters& parameters);
 
     /** Bus voltage high (above the return threshold) or low (below the failure threshold). */

@@ -142,7 +142,8 @@ foreach(_wrapped
         _ZN4BCU15beginEiii
         _ZN3Bus5beginEt
         _ZN7BcuBase15stopImmediatelyEv
-        _ZN7Outputs5beginEjjj)
+        _ZN7Outputs5beginEjjj
+        _ZN10BusVoltage6enableEv)
     target_link_options(${TARGET_BUSFAIL} PRIVATE "-Wl,--wrap=${_wrapped}")
 endforeach()
 
