@@ -493,8 +493,11 @@ void checkTimeouts(void)
         {
             unsigned int newValue = (onTimedout == true);
             relays.updateChannel(objno, newValue);
-            bcu.comObjects->objectWrite(COMOBJ_FEEDBACK1 + objno, newValue);
-            _handle_timed_functions(objno, newValue);
+            bcu.comObjects->objectWrite(objno, newValue);
+            if (getTimerCfg(objno).timerMode)
+            {
+                _handle_timed_functions(objno, newValue);
+            }
             _handle_logic_function(objno, newValue);
         }
     }
@@ -560,6 +563,11 @@ void initApplication(int lastRelayState)
     for (i=0; i < (sizeof(initialOutputState)/sizeof(initialOutputState[0])); i++)
     {
         unsigned int ChannelAction = (initialChannelActions >> (i * 2)) & 0x03;
+        // open/close means the contact, relays.begin() inverts openers, so swap open and close for them
+        if ((((*(bcu.userEeprom))[APP_CLOSER_MODE] >> i) & 0x01) && (ChannelAction != 0x00))
+        {
+            ChannelAction ^= 0x03;
+        }
         if (ChannelAction == 0x01)
             initialOutputState[i] = Outputs::OPEN;
         else if (ChannelAction == 0x02)
