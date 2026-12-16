@@ -49,8 +49,9 @@ outside the `src` folder of the MCUXpresso project). A case sets the bus voltage
 samples it once and lasts 1 ms, so the monitor qualifies failure (20 ms) and return (1500 ms) itself. Probes
 (linker option `--wrap`) count the reads and writes of the stored relay state, `bcu.begin()`,
 `BusVoltage::enable()`, `bcu.stopImmediately()` and `Outputs::begin()`, and let the ADC interrupt come in at fixed
-points of the start. The interrupt mask of the main loop (`busReturnLock()`, `inc/bus_return.h`) is modelled: an ADC
-interrupt waits until the section ends. The host does not show the preemption or the energy reserve of the device.
+points of the start. The interrupt mask of the main loop (`busReturnLock()`, `common/bus_voltage/bus_return.h`) is
+modelled: an ADC interrupt waits until the section ends. The host does not show the preemption or the energy reserve
+of the device.
 
 | Case | Checks |
 |---|---|

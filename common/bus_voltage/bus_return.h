@@ -42,16 +42,17 @@ void busReturnUnlock(uint32_t primask);
 
 /**
  * @brief Whether the start of the application is still valid: no bus voltage failure since it was taken up.
- * @details A start checks it after recall and after the delayed start; a failure in between only switches off the
- *          outputs, the start ends and stops the BCU it has begun (@ref finishStart).
+ * @details A start checks it after its steps (recall, bcu.begin(), delays); a failure in between only switches off
+ *          the outputs, the start ends and stops the BCU it has begun.
  */
 [[nodiscard]] bool busReturnValid();
 
 /**
- * @brief Lets the start switch the relays: the application runs from now on.
- * @details Call it inside a section of @ref busReturnLock and switch the relays in the same section, then a failure
- *          either comes before (no relay action) or after it (saves the new relay state and stops as in operation).
- * @return false if the bus voltage failed since the start was taken up; the relays stay off then
+ * @brief Lets the start switch the outputs: the application runs from now on.
+ * @details Call it inside a section of @ref busReturnLock, then a failure either comes before (no output action) or
+ *          after it (saves the state of the outputs and stops as in operation). An application that switches its
+ *          outputs right away does it in the same section.
+ * @return false if the bus voltage failed since the start was taken up; the outputs stay off then
  */
 [[nodiscard]] bool busReturnRelease();
 

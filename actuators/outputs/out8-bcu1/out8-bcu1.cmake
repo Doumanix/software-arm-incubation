@@ -1,7 +1,6 @@
 set(OUT8_BCU1_SRC
     inc/app_main.h
     inc/app_out8.h
-    inc/bus_return.h
     inc/com_objs.h
     inc/config.h
     inc/outputs.h
@@ -19,6 +18,7 @@ set(OUT8_BCU1_SRC
 set(OUT8_BCU1_COMMON_SRC
     bus_voltage/app_nov_settings.cpp
     bus_voltage/app_nov_settings.h
+    bus_voltage/bus_return.h
     bus_voltage/bus_voltage.cpp
     bus_voltage/bus_voltage.h
     hand-actuation/hand_actuation.cpp
