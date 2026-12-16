@@ -9,10 +9,12 @@
 #include "busfail_device.h"
 #include "app_main.h"
 #include "app_out8.h"
+#include "bus_return.h"
 #include "outputs.h"
 #include "catch.hpp"
 #include <sblib/main.h>
 #include <sblib/eib/bus.h>
+#include <vector>
 
 extern unsigned int wfiSystemTimeInc;
 extern NonVolatileSetting AppNovSetting;
@@ -28,9 +30,10 @@ namespace
     constexpr unsigned SettlingSamples = 3; //!< samples until the mean of the monitor follows a new level
     constexpr unsigned MaxPasses = 100000;
 
-    BusFailDevice* device = nullptr;
     BusFailProbes seen;
     bool insideInterrupt = false;
+    uint32_t primask = 0;                          //!< interrupt mask of the main loop, busReturnLock()
+    std::vector<std::function<void()>> held;      //!< ADC interrupts held back by the mask
     bool insideBegin = false;
     std::function<void()> actions[static_cast<unsigned>(StartPoint::Count)];
 
@@ -38,6 +41,24 @@ namespace
     {
         _LPC_ADC.DR[busVoltageMonitor.getADChannel()] = AdcDone | (sample << 6);
         busVoltageMonitor.adcInterruptHandler();
+    }
+
+    /** The ADC interrupt runs the handler at once, unless it runs already or the interrupts are masked. */
+    void adcInterrupt(const std::function<void()>& handler)
+    {
+        if (insideInterrupt)
+        {
+            return; // the ADC interrupt does not interrupt itself, the sample is lost
+        }
+        if (primask != 0)
+        {
+            seen.interruptsHeld++;
+            held.push_back(handler);
+            return;
+        }
+        insideInterrupt = true;
+        handler();
+        insideInterrupt = false;
     }
 } // namespace
 
@@ -47,9 +68,10 @@ BusFailDevice::BusFailDevice() :
         return false;
     })
 {
-    device = this;
     seen = {};
     insideInterrupt = false;
+    primask = 0;
+    held.clear();
     insideBegin = false;
     for (auto& action: actions)
     {
@@ -59,7 +81,6 @@ BusFailDevice::BusFailDevice() :
 
 BusFailDevice::~BusFailDevice()
 {
-    device = nullptr;
     for (auto& action: actions)
     {
         action = nullptr;
@@ -85,6 +106,11 @@ void BusFailDevice::setBusVoltage(const bool high)
     busHigh = high;
 }
 
+void BusFailDevice::sampleNow()
+{
+    sample();
+}
+
 void BusFailDevice::sample()
 {
     adcInterrupt([this]() {
@@ -97,17 +123,6 @@ void BusFailDevice::sample()
             feed(SampleLow);
         }
     });
-}
-
-void BusFailDevice::adcInterrupt(const std::function<void()>& handler)
-{
-    if (insideInterrupt)
-    {
-        return; // the ADC interrupt does not interrupt itself, the sample is lost
-    }
-    insideInterrupt = true;
-    handler();
-    insideInterrupt = false;
 }
 
 void BusFailDevice::qualifiedFailure()
@@ -276,5 +291,31 @@ extern "C"
     {
         seen.monitorStarts++;
         __real__ZN10BusVoltage6enableEv(self);
+    }
+}
+
+// Interrupt mask of the main loop (bus_return.h): an ADC interrupt held back by it comes in when the mask ends
+uint32_t busReturnLock()
+{
+    busFailReach(StartPoint::Lock);
+    const uint32_t previous = primask;
+    primask = 1;
+    seen.locks++;
+    busFailReach(StartPoint::Masked);
+    return previous;
+}
+
+void busReturnUnlock(const uint32_t previous)
+{
+    primask = previous;
+    if (primask != 0)
+    {
+        return;
+    }
+    std::vector<std::function<void()>> pending;
+    pending.swap(held);
+    for (const auto& handler: pending)
+    {
+        adcInterrupt(handler);
     }
 }

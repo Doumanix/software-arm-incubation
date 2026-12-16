@@ -150,4 +150,7 @@ endforeach()
 host_test_add_cases(${TARGET_BUSFAIL} out8_busfail
     "OUT8 BUSFAIL - Cold start reports no return"
     "OUT8 BUSFAIL - Failure and return restore the relays"
+    "OUT8 BUSFAIL - The ADC interrupt only reports the return"
+    "OUT8 BUSFAIL - Failure before the return is taken up"
+    "OUT8 BUSFAIL - A falling voltage defers the return"
 )

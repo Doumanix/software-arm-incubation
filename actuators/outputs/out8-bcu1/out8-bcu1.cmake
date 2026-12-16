@@ -1,6 +1,7 @@
 set(OUT8_BCU1_SRC
     inc/app_main.h
     inc/app_out8.h
+    inc/bus_return.h
     inc/com_objs.h
     inc/config.h
     inc/outputs.h

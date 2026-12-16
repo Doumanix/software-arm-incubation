@@ -36,6 +36,19 @@ class AppUsrCallback: public UsrCallback {
 public:
     virtual void Notify(UsrCallbackType type);
 };
+
+/**
+ * @brief Takes up a bus voltage return the ADC interrupt has reported and starts the application again.
+ * @details Called first in loop() and loop_noapp(). While the application is stopped it sleeps until the next
+ *          interrupt.
+ * @return true if the loop shall skip its body this time: the application was started again or is stopped
+ */
+bool handleBusVoltageReturn();
+
+/**
+ * @brief Ends a start of the application: it runs, unless the bus voltage failed since the start was taken up.
+ */
+void finishStart();
 #endif
 
 
