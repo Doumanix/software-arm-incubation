@@ -9,6 +9,8 @@
 #include "roljal_device.h"
 #include "app_main.h"
 #include "catch.hpp"
+#include <sblib/digital_pin.h>
+#include <sblib/io_pin_names.h>
 
 extern NonVolatileSetting AppNovSetting;
 
@@ -423,4 +425,32 @@ TEST_CASE_METHOD(RolJalTestFixture, "ROL-JAL BUSFAIL - Both loops sleep during a
     device.passLoop();
     CHECK(millis() == before + 2);
     CHECK(device.relays() == 0);
+}
+
+TEST_CASE_METHOD(RolJalTestFixture, "ROL-JAL BUSFAIL - Relays off while stopped", "[BUSFAIL]")
+{
+    // While the BCU is stopped the main loop runs loop_noapp(), which keeps the PWM pin high: all relays off, after a
+    // failure in operation and after a failure during the start. The start after the return sets the PWM up again.
+    RolJalDevice device;
+    failAfterMove(device);
+    SECTION("failure in operation")
+    {
+        device.runFor(FailureMs);
+    }
+    SECTION("failure during the start")
+    {
+        device.qualifiedReturn();
+        device.at(StartPoint::AfterInit, [&device]() { device.qualifiedFailure(); });
+        device.runFor(FailureMs);
+        CHECK(device.probes().inits == 1);
+    }
+    CHECK_FALSE(bcu.applicationRunning());
+    CHECK(digitalRead(PIN_PWM) == 1);
+
+    device.setBusVoltage(true);
+    device.runFor(ReturnMs + StartMs);
+    CHECK(bcu.applicationRunning());
+    device.receiveUpDown(1, 0);
+    device.runFor(StartMs);
+    CHECK(device.relays() == Up1);
 }

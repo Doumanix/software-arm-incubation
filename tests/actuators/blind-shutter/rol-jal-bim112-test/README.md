@@ -37,3 +37,4 @@ host shows neither real preemption nor the energy reserve of the device.
 | `Failure during the start`, `Failure at the release` | a new failure at recall, inside and after `bcu.begin()`, inside init, before and at the release |
 | `No motor order before the release` | a telegram during the start switches a relay only after the release, never after a failure |
 | `Failure and return during the cold start`, `Both loops sleep during a failure` | cold start as a start; loops idle while stopped |
+| `Relays off while stopped` | `loop_noapp()` keeps the PWM pin high while the BCU is stopped |

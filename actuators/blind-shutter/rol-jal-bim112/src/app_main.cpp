@@ -195,15 +195,16 @@ void loop()
  */
 void loop_noapp()
 {
+    // no application is loaded, make sure that all relays are off
+    pinMode(PIN_PWM, OUTPUT);  // configure PWM Pin as output when application is not loaded
+    digitalWrite(PIN_PWM, 1);  // set PWM Pin to high so all relays will be off
 #ifdef BUSFAIL
+    // Also while the application is stopped after a bus voltage failure; a start after the return sets the PWM up again
     if (handleBusVoltageReturn())
     {
         return;
     }
 #endif
-    // no application is loaded, make sure that all relays are off
-    pinMode(PIN_PWM, OUTPUT);  // configure PWM Pin as output when application is not loaded
-    digitalWrite(PIN_PWM, 1);  // set PWM Pin to high so all relays will be off
 
 #ifdef HAND_ACTUATION
     if (!bcu.programmingMode())
