@@ -43,7 +43,11 @@ static void resetBusAndMemory(BcuDefault* currentBcu)
     new (bus) Bus(currentBcu->addrTables, timer16_1, PIN_EIB_RX, PIN_EIB_TX, CAP0, TIMER_MATCH_MAT0, callback);
     std::memset(currentBcu->userRam->userRamData, 0, currentBcu->userRam->sizeTotal + UserRam::ShadowSize);
     currentBcu->userRam->_status = 0;
-    std::memset(currentBcu->userEeprom->mirror(), 0, currentBcu->userEeprom->sizeTotal);
+    // With a backend (e.g. UserEepromFlash) there is no mirror, the case loads the backend itself
+    if (currentBcu->userEeprom->mirror() != nullptr)
+    {
+        std::memset(currentBcu->userEeprom->mirror(), 0, currentBcu->userEeprom->sizeTotal);
+    }
     currentBcu->userEeprom->modified(false);
     std::memset(currentBcu->sendTelegram, 0, TelegramBufferSize);
     std::memset(currentBcu->sendConnectedTelegram, 0, TelegramBufferSize);

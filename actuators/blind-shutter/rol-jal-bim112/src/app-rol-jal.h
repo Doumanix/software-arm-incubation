@@ -35,6 +35,12 @@ void initApplication(short channelPositions[] = nullptr, short channelSlatPositi
 void stopApplication();
 
 /**
+ * @brief Switches off the hand actuation LEDs, without stopping the BCU.
+ * @details stopApplication() does this and stops the BCU. The relays are switched by the channels in loop() only.
+ */
+void stopOutputs();
+
+/**
  * Get the actual State of each channel
  */
 void getChannelPositions(short channelPositions[], short channelSlatPositions[]);
