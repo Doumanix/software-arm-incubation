@@ -1,13 +1,15 @@
 in4-bcu2
 ========
 
-**Deprecated.** This application is no longer developed. For new devices use [in16-bim112](../in16-bim112/README),
-which offers the same basic functions for 4, 8 or 16 inputs: switching (edges, toggle, state, cyclic),
-short/long press, dimming, blinds, send value, lock object, start-up delay and bus power return, plus
-scenes, counters, logic and LED.
+This application is still built against the current library and maintained. It becomes legacy as soon as
+[in16-bim112](../in16-bim112/README) covers its board. in16-bim112 offers the same basic functions for
+4, 8 or 16 inputs: switching (edges, toggle, state, cyclic), short/long press, dimming, blinds, send value,
+lock object, start-up delay and bus power return, plus scenes, counters, logic and LED.
 
 ### Known gaps of in16-bim112 compared to this application
 
+- The in4-bcu2 board reads its inputs on P2.0 - P2.3 (`inputPins[]` in `src/config.h`); in16-bim112 does not
+  support this board.
 - The RP2350 build (Pico 2, preset `rp2350-pico2`) exists only for in4-bcu2; in16-bim112 builds only for the LPC1115.
 - in16-bim112 emulates the MDT binary inputs (BE-xxxxx.01). Devices configured with the ABB TSU/4.2 product
   database must be configured again with the MDT product database.

@@ -1,9 +1,9 @@
 # in8-bcu1
 
-**Deprecated.** This application is no longer developed. For new devices use [in16-bim112](../in16-bim112/README),
-which offers the same basic functions for 4, 8 or 16 inputs: switching (edges, toggle, state, cyclic),
-short/long press, dimming, blinds, send value, lock object, start-up delay and bus power return, plus
-scenes, counters, logic and LED.
+This application is still built against the current library and maintained. It becomes legacy as soon as
+[in16-bim112](../in16-bim112/README) covers its board. in16-bim112 offers the same basic functions for
+4, 8 or 16 inputs: switching (edges, toggle, state, cyclic), short/long press, dimming, blinds, send value,
+lock object, start-up delay and bus power return, plus scenes, counters, logic and LED.
 
 ### Known gaps of in16-bim112 compared to this application
 
