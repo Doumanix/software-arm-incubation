@@ -10,8 +10,8 @@
 #include "catch.hpp"
 
 // Source H: MDT technical manual binary inputs BE, 7/2013 (MDT_THB_Binaereingang_01.pdf), pages as given per scenario.
-// Set E (catalogue 3.2): counters on the rising edge A (send difference 5), on the falling edge B (1), on both edges C
-// (3), on the rising edge D (300) and E (0); object 5c resets, object 5c + 3 holds the counter (4 byte). Decision F18:
+// Set E: counters on the rising edge A (send difference 5), on the falling edge B (1), on both edges C
+// (3), on the rising edge D (300) and E (0); object 5c resets, object 5c + 3 holds the counter (4 byte). Assumption:
 // send difference 0 = never send, nothing is sent when the counter is reset, DPT 12.001 (4 byte, big-endian).
 
 namespace
@@ -31,7 +31,7 @@ namespace
 
 SCENARIO("ZA-01 A sends its counter at the fifth rising edge", "[in16][katalog][za]")
 {
-    // Source: H p. 34-35; catalogue 4.11 ZA-01
+    // Source: H p. 34-35
     GIVEN("set E")
     {
         In16Device dev('E');
@@ -61,7 +61,7 @@ SCENARIO("ZA-01 A sends its counter at the fifth rising edge", "[in16][katalog][
 
 SCENARIO("ZA-02 A sends its counter at every fifth operation", "[in16][katalog][za]")
 {
-    // Source: H p. 35 (periodically rising output value); catalogue 4.11 ZA-02
+    // Source: H p. 35 (periodically rising output value)
     GIVEN("set E")
     {
         In16Device dev('E');
@@ -81,7 +81,7 @@ SCENARIO("ZA-02 A sends its counter at every fifth operation", "[in16][katalog][
 
 SCENARIO("ZA-03 B counts on the falling edge", "[in16][katalog][za]")
 {
-    // Source: H p. 34-35; catalogue 4.11 ZA-03
+    // Source: H p. 34-35
     GIVEN("set E")
     {
         In16Device dev('E');
@@ -111,7 +111,7 @@ SCENARIO("ZA-03 B counts on the falling edge", "[in16][katalog][za]")
 
 SCENARIO("ZA-04 C counts both edges", "[in16][katalog][za]")
 {
-    // Source: H p. 35 (two counts per operation); catalogue 4.11 ZA-04
+    // Source: H p. 35 (two counts per operation)
     GIVEN("set E")
     {
         In16Device dev('E');
@@ -131,7 +131,7 @@ SCENARIO("ZA-04 C counts both edges", "[in16][katalog][za]")
 
 SCENARIO("ZA-05 object 0 = 1 resets the counter without a telegram", "[in16][katalog][za]")
 {
-    // Source: H p. 35, decision F18 (nothing is sent on the reset); catalogue 4.11 ZA-05
+    // Source: H p. 35; assumption: nothing is sent on the reset
     GIVEN("set E, A operated 7 times")
     {
         In16Device dev('E');
@@ -157,7 +157,7 @@ SCENARIO("ZA-05 object 0 = 1 resets the counter without a telegram", "[in16][kat
 
 SCENARIO("ZA-06 object 0 = 0 resets the counter as well", "[in16][katalog][za]")
 {
-    // Source: H p. 35; catalogue 4.11 ZA-06 (as ZA-05, decision F18)
+    // Source: H p. 35 (as ZA-05)
     GIVEN("set E, A operated 7 times")
     {
         In16Device dev('E');
@@ -183,7 +183,7 @@ SCENARIO("ZA-06 object 0 = 0 resets the counter as well", "[in16][katalog][za]")
 
 SCENARIO("ZA-07 D sends its counter with the send difference 300", "[in16][katalog][za]")
 {
-    // Source: H p. 34 (0-65535); catalogue 4.11 ZA-07
+    // Source: H p. 34 (0-65535)
     GIVEN("set E")
     {
         In16Device dev('E');
@@ -203,7 +203,7 @@ SCENARIO("ZA-07 D sends its counter with the send difference 300", "[in16][katal
 
 SCENARIO("ZA-08 E with the send difference 0 never sends", "[in16][katalog][za]")
 {
-    // Source: H p. 34, decision F18 (0 = never send); catalogue 4.11 ZA-08
+    // Source: H p. 34; assumption: 0 = never send
     GIVEN("set E")
     {
         In16Device dev('E');

@@ -11,15 +11,15 @@
 
 // Source H: MDT technical manual binary inputs BE, 7/2013 (MDT_THB_Binaereingang_01.pdf), pages as given per scenario.
 // Source P: ETS product database MDT_KP_BE_01_Binary_Input_V20a.knxprod, application M-0083_A-0030-20.
-// Object 5c + 4 locks channel c, a grouped pair uses the lock object of its first channel (catalogue 3.1). Decisions:
-// F13 (0 ends the lock, no telegram at its begin or end), F14 (nothing during the lock; afterwards the cycle in the
-// old timing with the current state, no telegram at once; no change is sent later; a running delay ends), F15 (dimming
-// and moving end without a stop, a locked counter does not count), F16 (the logic sees a locked input).
-// Sets as in catalogue 3.2: A switching, C dimming, D blind, E counter, F logic.
+// Object 5c + 4 locks channel c, a grouped pair uses the lock object of its first channel. Assumptions:
+// 0 ends the lock, no telegram at its begin or end; nothing during the lock, afterwards the cycle in the old timing
+// with the current state, no telegram at once, no change is sent later, a running delay ends; dimming and moving end
+// without a stop, a locked counter does not count; the logic sees a locked input.
+// Sets: A switching, C dimming, D blind, E counter, F logic.
 
 SCENARIO("SP-01 a locked channel sends nothing", "[in16][katalog][sp]")
 {
-    // Source: H p. 17; catalogue 4.13 SP-01
+    // Source: H p. 17
     GIVEN("set A")
     {
         In16Device dev('A');
@@ -40,7 +40,7 @@ SCENARIO("SP-01 a locked channel sends nothing", "[in16][katalog][sp]")
 
 SCENARIO("SP-02 object 4 = 0 ends the lock", "[in16][katalog][sp]")
 {
-    // Source: H p. 17 (only "1 sperrt"), decision F13; catalogue 4.13 SP-02, after SP-01
+    // Source: H p. 17 (only "1 sperrt"); assumption: 0 ends the lock; after SP-01
     GIVEN("set A after SP-01")
     {
         In16Device dev('A');
@@ -65,7 +65,7 @@ SCENARIO("SP-02 object 4 = 0 ends the lock", "[in16][katalog][sp]")
 
 SCENARIO("SP-03 the begin and the end of the lock send nothing", "[in16][katalog][sp]")
 {
-    // Source: P (no reaction to the lock), decision F13; catalogue 4.13 SP-03
+    // Source: P (no reaction to the lock); assumption: no telegram at the begin or end of the lock
     GIVEN("set A")
     {
         In16Device dev('A');
@@ -87,7 +87,7 @@ SCENARIO("SP-03 the begin and the end of the lock send nothing", "[in16][katalog
 
 SCENARIO("SP-04 a repeated lock telegram keeps the lock until object 4 = 0", "[in16][katalog][sp]")
 {
-    // Source: H p. 17; catalogue 4.13 SP-04
+    // Source: H p. 17
     GIVEN("set A")
     {
         In16Device dev('A');
@@ -115,7 +115,7 @@ SCENARIO("SP-04 a repeated lock telegram keeps the lock until object 4 = 0", "[i
 
 SCENARIO("SP-05 a repeated object 4 = 0 leaves the channel free", "[in16][katalog][sp]")
 {
-    // Source: H p. 17; catalogue 4.13 SP-05
+    // Source: H p. 17
     GIVEN("set A, not locked")
     {
         In16Device dev('A');
@@ -137,8 +137,8 @@ SCENARIO("SP-05 a repeated object 4 = 0 leaves the channel free", "[in16][katalo
 
 SCENARIO("SP-06 after the lock the cycle goes on in its old timing", "[in16][katalog][sp]")
 {
-    // Source: decision F14 (during the lock nothing, afterwards the cycle in the old timing with the current state, no
-    // telegram at once); catalogue 4.13 SP-06
+    // Source: assumption: during the lock nothing, afterwards the cycle in the old timing with the current state, no
+    // telegram at once
     GIVEN("set A, F = 1 since the start and its cycle runs")
     {
         In16Device dev('A');
@@ -172,7 +172,7 @@ SCENARIO("SP-06 after the lock the cycle goes on in its old timing", "[in16][kat
 
 SCENARIO("SP-07 a change during the lock is not sent afterwards", "[in16][katalog][sp]")
 {
-    // Source: decision F14 (no change is sent later); catalogue 4.13 SP-07
+    // Source: assumption: no change is sent later
     GIVEN("set A, E = 0")
     {
         In16Device dev('A');
@@ -196,7 +196,7 @@ SCENARIO("SP-07 a change during the lock is not sent afterwards", "[in16][katalo
 
 SCENARIO("SP-08 the lock ends a running switch-on delay", "[in16][katalog][sp]")
 {
-    // Source: decision F14 (a running delay ends); catalogue 4.13 SP-08
+    // Source: assumption: a running delay ends
     GIVEN("set A")
     {
         In16Device dev('A');
@@ -222,7 +222,7 @@ SCENARIO("SP-08 the lock ends a running switch-on delay", "[in16][katalog][sp]")
 
 SCENARIO("SP-09 the lock object of a pair locks both channels", "[in16][katalog][sp]")
 {
-    // Source: H p. 17 ("für das Kanalpaar"); catalogue 4.13 SP-09
+    // Source: H p. 17 ("für das Kanalpaar")
     GIVEN("set A")
     {
         In16Device dev('A');
@@ -245,7 +245,7 @@ SCENARIO("SP-09 the lock object of a pair locks both channels", "[in16][katalog]
 
 SCENARIO("SP-10 the lock ends dimming without a stop", "[in16][katalog][sp]")
 {
-    // Source: decision F15 (end without a stop); catalogue 4.13 SP-10
+    // Source: assumption: end without a stop
     GIVEN("set C, A pressed for 1.5 s (object 1 = 0x09 sent)")
     {
         In16Device dev('C');
@@ -271,7 +271,7 @@ SCENARIO("SP-10 the lock ends dimming without a stop", "[in16][katalog][sp]")
 SCENARIO("SP-11 after a lock during dimming a short press switches without a stop",
          "[in16][katalog][sp]")
 {
-    // Source: H p. 18; catalogue 4.13 SP-11, after SP-10
+    // Source: H p. 18, after SP-10
     GIVEN("set C after SP-10")
     {
         In16Device dev('C');
@@ -300,7 +300,7 @@ SCENARIO("SP-11 after a lock during dimming a short press switches without a sto
 
 SCENARIO("SP-12 a locked one-button blind sends nothing", "[in16][katalog][sp]")
 {
-    // Source: H p. 17; catalogue 4.13 SP-12
+    // Source: H p. 17
     GIVEN("set D, object 24 = 1")
     {
         In16Device dev('D');
@@ -321,7 +321,7 @@ SCENARIO("SP-12 a locked one-button blind sends nothing", "[in16][katalog][sp]")
 
 SCENARIO("SP-13 a locked counter does not count", "[in16][katalog][sp]")
 {
-    // Source: decision F15 (the counter does not count); catalogue 4.13 SP-13
+    // Source: assumption: the counter does not count
     GIVEN("set E, object 4 = 1")
     {
         In16Device dev('E');
@@ -354,7 +354,7 @@ SCENARIO("SP-13 a locked counter does not count", "[in16][katalog][sp]")
 
 SCENARIO("SP-14 the logic sees a locked input", "[in16][katalog][sp]")
 {
-    // Source: decision F16 (the logic sees the input also when it is locked); catalogue 4.13 SP-14
+    // Source: assumption: the logic sees the input also when it is locked
     GIVEN("set F, object 4 = 1, B = 1, object 80 = 1")
     {
         In16Device dev('F');
@@ -379,8 +379,7 @@ SCENARIO("SP-14 the logic sees a locked input", "[in16][katalog][sp]")
 
 SCENARIO("SP-15 after the lock the cycle sends the input state changed during the lock", "[in16][katalog][sp]")
 {
-    // Source: decision F14 (afterwards the cycle in the old timing with the current state, no telegram at once);
-    // catalogue 4.13 SP-15
+    // Source: assumption: afterwards the cycle in the old timing with the current state, no telegram at once
     GIVEN("set A, F = 1 since the start and its cycle runs")
     {
         In16Device dev('A');

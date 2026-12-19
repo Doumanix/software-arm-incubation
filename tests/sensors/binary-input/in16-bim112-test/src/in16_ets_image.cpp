@@ -16,7 +16,7 @@
 #include "catch.hpp"
 
 // The images in images/ hold the user EEPROM 0x3f00-0x4905 of the LPC test module after the ETS download of a set of
-// the in16 catalogue (file header: runs, device, ETS project, SHA-256). The ETS project links object k of set X to the
+// the in16 scenarios (file header: runs, device, ETS project, SHA-256). The ETS project links object k of set X to the
 // group address 5/x/(k+1), x = 0 for set A up to 6 for set G; the objects are those of the ETS project per set.
 
 namespace

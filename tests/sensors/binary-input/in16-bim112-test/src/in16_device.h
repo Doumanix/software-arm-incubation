@@ -16,36 +16,36 @@
 #include <cstdint>
 #include <vector>
 
-/** Channels A to P of the BE-16000.01 (catalogue section 1, config.h:42). */
+/** Channels A to P of the BE-16000.01 (config.h:42). */
 constexpr unsigned In16Channels = 16;
-/** Objects 5c to 5c + 4 of the 16 channels and 80 to 91 of the four logic blocks (catalogue section 3.1). */
+/** Objects 5c to 5c + 4 of the 16 channels and 80 to 91 of the four logic blocks. */
 constexpr unsigned In16Objects = 92;
 
-// Times of the catalogue (sections 2 and 3.2) and the tolerance of decision F1 (section 5): nominal time = parameter
-// value, stage 1 +-2 %, at least +-2 ms. One place for all scenarios.
+// Times of the scenarios and their tolerance (assumption): nominal time = parameter value,
+// stage 1 +-2 %, at least +-2 ms. One place for all scenarios.
 constexpr unsigned CatalogTolerancePercent = 2;
 constexpr unsigned CatalogMinToleranceMs = 2;
 constexpr unsigned CatalogDebounceMs = 30;      //!< 0x4574 = 001E in all sets
 constexpr unsigned CatalogLongPressMs = 1000;   //!< T_L, 0x4576 = 03E8 in all sets
-constexpr unsigned CatalogShortHoldMs = 300;    //!< "kurz" (section 2)
-constexpr unsigned CatalogLongHoldMs = 2000;    //!< "lang" (section 2)
+constexpr unsigned CatalogShortHoldMs = 300;    //!< "kurz"
+constexpr unsigned CatalogLongHoldMs = 2000;    //!< "lang"
 constexpr unsigned CatalogStartupMs = 1000;     //!< device start-up time 0x48DE = 0001, sets A to F
 constexpr unsigned CatalogStartupSetGMs = 5000; //!< 0x48DE = 0005, set G
 constexpr unsigned CatalogCycleMs = 10000;      //!< K+0x1E = 000A s, set A channel F, set G channel H
 constexpr unsigned CatalogDelayMs = 5000;       //!< K+0x1E = 0005 s, set A channels G and H
 constexpr unsigned CatalogDimRepeatMs = 500;    //!< K+0x1E = 01F4 ms, set C channel F
 
-/** True if a measured time lies within the tolerance of F1 around the nominal time. */
+/** True if a measured time lies within the tolerance (2 %, at least 2 ms) around the nominal time. */
 bool withinCatalogTolerance(unsigned measuredMs, unsigned nominalMs);
 
-/** The 4 data bytes of a counter value, DPT 12.001 big-endian (decision F18). */
+/** The 4 data bytes of a counter value, DPT 12.001 big-endian (assumption). */
 std::vector<uint8_t> counterData(uint32_t value);
 
-/** The EEPROM image images/set<X>.eep.txt of set A to G of the catalogue. */
+/** The EEPROM image images/set<X>.eep.txt of set A to G of the scenarios. */
 EepromImage loadSetImage(char set);
 
 /**
- * @brief Address of the config byte (flags) of object k in the object table of a MASK0701 image of the catalogue.
+ * @brief Address of the config byte (flags) of object k in the object table of a MASK0701 image of the scenarios.
  * @details As ComObjectsBCU2::objectConfig() reads it (sblib/src/eib/com_objectsBCU2.cpp:87-95): the system field
  *          0x3f7c holds the address of the object table (commsTabAddrOffset 0x37c of the BCU2 moved down by 0x300,
  *          sblib/inc/sblib/eib/userEepromBCU2.h:239, userEepromMASK0701.h:40), 2 bytes with the low byte first
@@ -73,13 +73,13 @@ struct PowerUpInputs
 /**
  * @brief The in16 application on the host with an EEPROM image of the ETS: inputs and group telegrams in, sent
  *        telegrams with their times out.
- * @details Loads images/set<X>.eep.txt (sets A to G of the catalogue, read after the ETS download) and starts the
+ * @details Loads images/set<X>.eep.txt (sets A to G of the scenarios, read after the ETS download) and starts the
  *          application on it with ScenarioDevice of tests/common. The group addresses come from the image
  *          (mask0701GroupAddressOfObject()); the ETS project links object k of set X to 5/x/(k+1). One instance per
  *          scenario. Time only passes in runFor() and runUntil(), in steps of 1 ms, so every sent telegram gets the
  *          time it was sent at. The clock counts from the begin of the power-up (PowerUpTelegrams::Keep) or from the
  *          end of the start-up time (Discard), until resetClock(). Channels are named 'A' to 'P', objects are
- *          numbered as in catalogue section 3.1.
+ *          numbered 0 to 91 (5c to 5c + 4 per channel, 80 to 91 for the logic blocks).
  */
 class In16Device : public ScenarioDevice
 {
@@ -91,7 +91,7 @@ public:
                         const PowerUpInputs& inputs = PowerUpInputs());
 
     // --- steps ---
-    /** Channel changes and stays; returns when the edge is valid after the debounce time (time 0 of the catalogue). */
+    /** Channel changes and stays; returns when the edge is valid after the debounce time (time 0 of the scenarios). */
     void setInput(char channel, bool value);
     /** Channel changes, without waiting for the debounce time (for the debouncing scenarios). */
     void setInputPin(char channel, bool value);

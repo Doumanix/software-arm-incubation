@@ -12,12 +12,12 @@
 
 // Source H: MDT technical manual binary inputs BE, 7/2013 (MDT_THB_Binaereingang_01.pdf), pages as given per scenario.
 // Source P: ETS product database MDT_KP_BE_01_Binary_Input_V20a.knxprod, application M-0083_A-0030-20.
-// Set G (catalogue 3.2): device start-up time 5 s, query the values for toggling and the external logic objects
+// Set G: device start-up time 5 s, query the values for toggling and the external logic objects
 // (0x48DD = 03); A toggle rising (object 1), B short/long toggle (objects 6, 8), C one-button dimming (object 12), D
 // one-button blind (object 17), E send state with bus return (object 20), F send state without (object 25), G value
 // 10/100 with bus return (object 30), H send state 0/1 cyclic every 10 s (object 35), I switch rising (object 40),
 // logic 1 with ext. 1A (object 80). The power-up telegrams stay observable; the clock starts at the begin of the
-// power-up. Decision F17: the start-up time applies to every start, edges in it are dropped, the bus return actions use
+// power-up. Assumption: the start-up time applies to every start, edges in it are dropped, the bus return actions use
 // the state at its end, the cycle starts at its end.
 
 namespace
@@ -34,7 +34,7 @@ namespace
 
 SCENARIO("W-01 nothing is sent during the device start-up time", "[in16][katalog][w]")
 {
-    // Source: H p. 14 (device start-up time), decision F17; catalogue 4.14 W-01
+    // Source: H p. 14 (device start-up time); assumption: it applies to every start
     GIVEN("set G")
     {
         WHEN("the device starts")
@@ -57,7 +57,7 @@ SCENARIO("W-01 nothing is sent during the device start-up time", "[in16][katalog
 
 SCENARIO("W-02 the values for toggling are queried after the start-up time", "[in16][katalog][w]")
 {
-    // Source: H p. 15; catalogue 4.14 W-02
+    // Source: H p. 15
     GIVEN("set G")
     {
         WHEN("the device starts")
@@ -78,7 +78,7 @@ SCENARIO("W-02 the values for toggling are queried after the start-up time", "[i
 
 SCENARIO("W-03 the value for change of direction is queried as well", "[in16][katalog][w]")
 {
-    // Source: H p. 15, decision F8 (query: yes); catalogue 4.14 W-03
+    // Source: H p. 15; assumption: it is queried after the start as well
     GIVEN("set G")
     {
         WHEN("the device starts")
@@ -95,7 +95,7 @@ SCENARIO("W-03 the value for change of direction is queried as well", "[in16][ka
 
 SCENARIO("W-04 the answer to the query is the value for toggling", "[in16][katalog][w]")
 {
-    // Source: H p. 15; catalogue 4.14 W-04. The answer arrives as group response on object 1, which needs its update
+    // Source: H p. 15. The answer arrives as group response on object 1, which needs its update
     // flag (sblib com_objectsBCU1.cpp:140-150).
     GIVEN("set G and the answer object 1 = 1")
     {
@@ -117,7 +117,7 @@ SCENARIO("W-04 the answer to the query is the value for toggling", "[in16][katal
 
 SCENARIO("W-05 without the query nothing is queried", "[in16][katalog][w]")
 {
-    // Source: H p. 15; catalogue 4.14 W-05
+    // Source: H p. 15
     GIVEN("set A (query off)")
     {
         WHEN("the device starts, then C rises")
@@ -137,7 +137,7 @@ SCENARIO("W-05 without the query nothing is queried", "[in16][katalog][w]")
 
 SCENARIO("W-06 E sends its state after the start-up time", "[in16][katalog][w]")
 {
-    // Source: H p. 26; catalogue 4.14 W-06
+    // Source: H p. 26
     GIVEN("set G")
     {
         WHEN("the device starts with E = 1")
@@ -168,7 +168,7 @@ SCENARIO("W-06 E sends its state after the start-up time", "[in16][katalog][w]")
 
 SCENARIO("W-07 F without bus return action sends nothing", "[in16][katalog][w]")
 {
-    // Source: H p. 26 ("nichts senden"); catalogue 4.14 W-07
+    // Source: H p. 26 ("nichts senden")
     GIVEN("set G, F = 1")
     {
         PowerUpInputs inputs;
@@ -189,7 +189,7 @@ SCENARIO("W-07 F without bus return action sends nothing", "[in16][katalog][w]")
 
 SCENARIO("W-08 G sends its value after the start-up time", "[in16][katalog][w]")
 {
-    // Source: P d_behaviourBusPowerUp_Value; catalogue 4.14 W-08
+    // Source: P d_behaviourBusPowerUp_Value
     GIVEN("set G")
     {
         WHEN("the device starts with G = 1")
@@ -218,7 +218,7 @@ SCENARIO("W-08 G sends its value after the start-up time", "[in16][katalog][w]")
 
 SCENARIO("W-09 H sends nothing at the start, then in its cycle", "[in16][katalog][w]")
 {
-    // Source: H p. 26-27, decisions F4 and F17 (cycle from the end of the start-up time); catalogue 4.14 W-09
+    // Source: H p. 26-27; assumption: cycle from the end of the start-up time
     GIVEN("set G, H = 0")
     {
         WHEN("the device starts and 25 s pass")
@@ -240,8 +240,8 @@ SCENARIO("W-09 H sends nothing at the start, then in its cycle", "[in16][katalog
 
 SCENARIO("W-10 an edge during the start-up time is dropped", "[in16][katalog][w]")
 {
-    // Source: decision F17 (edges in the start-up time are dropped, bus return actions with the state at its end; I
-    // has none); catalogue 4.14 W-10
+    // Source: assumption: edges in the start-up time are dropped, bus return actions with the state at its end; I
+    // has none
     GIVEN("set G, I = 0")
     {
         PowerUpInputs inputs;
@@ -263,7 +263,7 @@ SCENARIO("W-10 an edge during the start-up time is dropped", "[in16][katalog][w]
 
 SCENARIO("W-11 the external logic object is queried", "[in16][katalog][w]")
 {
-    // Source: H p. 41; catalogue 4.14 W-11
+    // Source: H p. 41
     GIVEN("set G")
     {
         WHEN("the device starts")
@@ -280,7 +280,7 @@ SCENARIO("W-11 the external logic object is queried", "[in16][katalog][w]")
 
 SCENARIO("W-12 the cycle bits of the dimmer F do not query", "[in16][katalog][w]")
 {
-    // Source: H p. 15, P 0x48DD; catalogue 4.14 W-12
+    // Source: H p. 15, P 0x48DD
     GIVEN("set C (query off), F with K+0x20 = 03")
     {
         WHEN("the device starts and 10 s pass")
@@ -300,7 +300,7 @@ SCENARIO("W-12 the cycle bits of the dimmer F do not query", "[in16][katalog][w]
 SCENARIO("W-13 without the update flag the answer for the logic object is dropped", "[in16][katalog][w]")
 {
     // Source: KNX semantics of the update flag, a group response only updates an object with U = 1 (sblib
-    // com_objectsBCU1.cpp:146-150); P object 80 UpdateFlag="Disabled"; catalogue 4.14 W-13
+    // com_objectsBCU1.cpp:146-150); P object 80 UpdateFlag="Disabled"
     GIVEN("set G, object 80 with the flags of the ETS (0x57, U = 0)")
     {
         const EepromImage image = loadSetImage('G');
@@ -322,7 +322,7 @@ SCENARIO("W-13 without the update flag the answer for the logic object is droppe
 
 SCENARIO("W-14 with the update flag the answer for the logic object is taken", "[in16][katalog][w]")
 {
-    // Source: as W-13, the flags are only changed in the image of this test, not in the ETS; catalogue 4.14 W-14
+    // Source: as W-13, the flags are only changed in the image of this test, not in the ETS
     GIVEN("set G, object 80 with U = 1 (0xd7)")
     {
         EepromImage image = loadSetImage('G');
@@ -345,12 +345,12 @@ SCENARIO("W-14 with the update flag the answer for the logic object is taken", "
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
-// 4.15 R telegram rate limit (R-01 is dropped in the catalogue)
+// R telegram rate limit (R-01 is dropped)
 // ---------------------------------------------------------------------------------------------------------------------
 
 SCENARIO("R-02 without the limitation of telegrams every edge is sent", "[in16][katalog][r]")
 {
-    // Source: P "Limitation of telegrams" inactive (0x48D4 = 00); catalogue 4.15 R-02
+    // Source: P "Limitation of telegrams" inactive (0x48D4 = 00)
     GIVEN("set A")
     {
         In16Device dev('A');

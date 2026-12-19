@@ -10,18 +10,18 @@
 #include "catch.hpp"
 
 // Source H: MDT technical manual binary inputs BE, 7/2013 (MDT_THB_Binaereingang_01.pdf), pages as given per scenario.
-// Set B (catalogue 3.2): A to E short/long with (short, long) A (ON, OFF), B (toggle, toggle), C (value 50, scene 5),
+// Set B: A to E short/long with (short, long) A (ON, OFF), B (toggle, toggle), C (value 50, scene 5),
 // D (nothing, ON), E (OFF, nothing); F scene 3 without, G scene 10 and H scene 64 with the save function; time of the
-// long press T_L = 1 s. Decision F5: the long action when T_L is reached, the short action on release. Time 0 is the
+// long press T_L = 1 s. Assumption: the long action when T_L is reached, the short action on release. Time 0 is the
 // moment the rising edge is valid after the debounce time.
 
 // ---------------------------------------------------------------------------------------------------------------------
-// 4.7 KL switch short/long
+// KL switch short/long
 // ---------------------------------------------------------------------------------------------------------------------
 
 SCENARIO("KL-01 a short press of A sends ON on release", "[in16][katalog][kl]")
 {
-    // Source: H p. 36-37, decision F5; catalogue 4.7 KL-01
+    // Source: H p. 36-37; assumption: the long action when T_L is reached, the short action on release
     GIVEN("set B")
     {
         In16Device dev('B');
@@ -46,7 +46,7 @@ SCENARIO("KL-01 a short press of A sends ON on release", "[in16][katalog][kl]")
 
 SCENARIO("KL-02 a long press of A sends OFF on the long object when T_L is reached", "[in16][katalog][kl]")
 {
-    // Source: H p. 37, decision F5; catalogue 4.7 KL-02
+    // Source: H p. 37; assumption: the long action when T_L is reached, the short action on release
     GIVEN("set B")
     {
         In16Device dev('B');
@@ -73,7 +73,7 @@ SCENARIO("KL-02 a long press of A sends OFF on the long object when T_L is reach
 
 SCENARIO("KL-03 a short press of B toggles with the value for toggling", "[in16][katalog][kl]")
 {
-    // Source: H p. 37, p. 25; catalogue 4.7 KL-03
+    // Source: H p. 37, p. 25
     GIVEN("set B and object 6 = 1 from the bus")
     {
         In16Device dev('B');
@@ -94,7 +94,7 @@ SCENARIO("KL-03 a short press of B toggles with the value for toggling", "[in16]
 
 SCENARIO("KL-04 a long press of B toggles with the value for toggling long", "[in16][katalog][kl]")
 {
-    // Source: H p. 37; catalogue 4.7 KL-04
+    // Source: H p. 37
     GIVEN("set B and object 8 = 0 from the bus")
     {
         In16Device dev('B');
@@ -120,7 +120,7 @@ SCENARIO("KL-04 a long press of B toggles with the value for toggling long", "[i
 
 SCENARIO("KL-05 C sends a byte value short and a scene long", "[in16][katalog][kl]")
 {
-    // Source: H p. 38, table 33; catalogue 4.7 KL-05
+    // Source: H p. 38, table 33
     GIVEN("set B")
     {
         In16Device dev('B');
@@ -143,7 +143,7 @@ SCENARIO("KL-05 C sends a byte value short and a scene long", "[in16][katalog][k
 
 SCENARIO("KL-06 D does nothing short and sends ON long", "[in16][katalog][kl]")
 {
-    // Source: H p. 36 ("Nichts"); catalogue 4.7 KL-06
+    // Source: H p. 36 ("Nichts")
     GIVEN("set B")
     {
         In16Device dev('B');
@@ -179,7 +179,7 @@ SCENARIO("KL-06 D does nothing short and sends ON long", "[in16][katalog][kl]")
 
 SCENARIO("KL-07 a long press of E with the long action nothing sends nothing", "[in16][katalog][kl]")
 {
-    // Source: H p. 36, decision F6 (short/long: nothing); catalogue 4.7 KL-07
+    // Source: H p. 36; assumption: short/long: nothing
     GIVEN("set B")
     {
         In16Device dev('B');
@@ -198,12 +198,12 @@ SCENARIO("KL-07 a long press of E with the long action nothing sends nothing", "
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
-// 4.8 SZ scene
+// SZ scene
 // ---------------------------------------------------------------------------------------------------------------------
 
 SCENARIO("SZ-01 a short press of F recalls scene 3 on release", "[in16][katalog][sz]")
 {
-    // Source: H p. 32-33, table 28; catalogue 4.8 SZ-01
+    // Source: H p. 32-33, table 28
     GIVEN("set B")
     {
         In16Device dev('B');
@@ -228,7 +228,7 @@ SCENARIO("SZ-01 a short press of F recalls scene 3 on release", "[in16][katalog]
 SCENARIO("SZ-02 a long press of F without the save function recalls the scene on release",
          "[in16][katalog][sz]")
 {
-    // Source: H p. 32, decision F6 (scene: recall on release); catalogue 4.8 SZ-02
+    // Source: H p. 32; assumption: scene: recall on release
     GIVEN("set B")
     {
         In16Device dev('B');
@@ -252,7 +252,7 @@ SCENARIO("SZ-02 a long press of F without the save function recalls the scene on
 
 SCENARIO("SZ-03 a short press of G recalls scene 10", "[in16][katalog][sz]")
 {
-    // Source: H p. 33; catalogue 4.8 SZ-03
+    // Source: H p. 33
     GIVEN("set B")
     {
         In16Device dev('B');
@@ -272,7 +272,7 @@ SCENARIO("SZ-03 a short press of G recalls scene 10", "[in16][katalog][sz]")
 
 SCENARIO("SZ-04 a long press of G saves scene 10 when T_L is reached", "[in16][katalog][sz]")
 {
-    // Source: H p. 32-33, decision F5; catalogue 4.8 SZ-04
+    // Source: H p. 32-33; assumption: the long action when T_L is reached, the short action on release
     GIVEN("set B")
     {
         In16Device dev('B');
@@ -298,7 +298,7 @@ SCENARIO("SZ-04 a long press of G saves scene 10 when T_L is reached", "[in16][k
 
 SCENARIO("SZ-05 H recalls and saves scene 64", "[in16][katalog][sz]")
 {
-    // Source: H p. 32 (1-64), p. 33 (coding); catalogue 4.8 SZ-05
+    // Source: H p. 32 (1-64), p. 33 (coding)
     GIVEN("set B")
     {
         In16Device dev('B');

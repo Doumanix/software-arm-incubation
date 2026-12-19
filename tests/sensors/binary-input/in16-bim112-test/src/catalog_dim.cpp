@@ -11,9 +11,9 @@
 
 // Source H: MDT technical manual binary inputs BE, 7/2013 (MDT_THB_Binaereingang_01.pdf), pages as given per scenario.
 // Source P: ETS product database MDT_KP_BE_01_Binary_Input_V20a.knxprod, application M-0083_A-0030-20.
-// Set C (catalogue 3.2): A/B grouped brighter/darker on objects 0 and 1, C/D grouped darker/brighter on objects 10 and
+// Set C: A/B grouped brighter/darker on objects 0 and 1, C/D grouped darker/brighter on objects 10 and
 // 11, E one-button 100 % without repetition (objects 20, 21, value for toggling 22), F one-button 25 % with repetition
-// every 500 ms (objects 25, 26, 27). T_L = 1 s; decision F5: dimming when T_L is reached, switching on release. A dim
+// every 500 ms (objects 25, 26, 27). T_L = 1 s; assumption: dimming when T_L is reached, switching on release. A dim
 // stop is 0x00 or 0x08 (H p. 50). Time 0 is the moment the rising edge is valid after the debounce time.
 
 namespace
@@ -32,7 +32,7 @@ namespace
 
 SCENARIO("DI-01 short presses of the pair A/B switch ON and OFF", "[in16][katalog][di]")
 {
-    // Source: H p. 18-19, table 10; catalogue 4.9 DI-01. Object 5 has no group address in set C; no other telegram is
+    // Source: H p. 18-19, table 10. Object 5 has no group address in set C; no other telegram is
     // sent.
     GIVEN("set C")
     {
@@ -55,7 +55,7 @@ SCENARIO("DI-01 short presses of the pair A/B switch ON and OFF", "[in16][katalo
 
 SCENARIO("DI-02 a long press of A dims brighter until release", "[in16][katalog][di]")
 {
-    // Source: H p. 18 (100 %, start-stop); catalogue 4.9 DI-02
+    // Source: H p. 18 (100 %, start-stop)
     GIVEN("set C")
     {
         In16Device dev('C');
@@ -84,7 +84,7 @@ SCENARIO("DI-02 a long press of A dims brighter until release", "[in16][katalog]
 
 SCENARIO("DI-03 a long press of B dims darker until release", "[in16][katalog][di]")
 {
-    // Source: H p. 18-19; catalogue 4.9 DI-03
+    // Source: H p. 18-19
     GIVEN("set C")
     {
         In16Device dev('C');
@@ -113,7 +113,7 @@ SCENARIO("DI-03 a long press of B dims darker until release", "[in16][katalog][d
 
 SCENARIO("DI-04 the pair C/D works the other way round", "[in16][katalog][di]")
 {
-    // Source: H p. 19, table 10; catalogue 4.9 DI-04
+    // Source: H p. 19, table 10
     GIVEN("set C")
     {
         In16Device dev('C');
@@ -145,7 +145,7 @@ SCENARIO("DI-04 the pair C/D works the other way round", "[in16][katalog][di]")
 
 SCENARIO("DI-05 one-button dimming switches with the value for toggling from the bus", "[in16][katalog][di]")
 {
-    // Source: H p. 39; catalogue 4.9 DI-05
+    // Source: H p. 39
     GIVEN("set C and object 22 = 0 from the bus")
     {
         In16Device dev('C');
@@ -169,7 +169,7 @@ SCENARIO("DI-05 one-button dimming switches with the value for toggling from the
 
 SCENARIO("DI-06 one-button dimming changes its direction with every long press", "[in16][katalog][di]")
 {
-    // Source: H p. 39, decision F9 (the first direction after the start is brighter); catalogue 4.9 DI-06
+    // Source: H p. 39; assumption: the first direction after the start is brighter
     GIVEN("set C")
     {
         In16Device dev('C');
@@ -204,7 +204,8 @@ SCENARIO("DI-06 one-button dimming changes its direction with every long press",
 
 SCENARIO("DI-07 one-button dimming with steps repeats the step until release", "[in16][katalog][di]")
 {
-    // Source: P dim steps and repetition, H p. 9, decisions F9 and F10; catalogue 4.9 DI-07
+    // Source: P dim steps and repetition, H p. 9; assumption: the first direction after the start is brighter, the
+    // step and the repetition follow P until release, then stop
     GIVEN("set C")
     {
         In16Device dev('C');
@@ -238,7 +239,7 @@ SCENARIO("DI-07 one-button dimming with steps repeats the step until release", "
 SCENARIO("DI-08 own switching does not change the value for toggling of one-button dimming",
          "[in16][katalog][di]")
 {
-    // Source: H p. 39, decision F8 (only over the bus); catalogue 4.9 DI-08
+    // Source: H p. 39; assumption: the value changes only over the bus, not by own sending
     GIVEN("set C, never a telegram on object 22")
     {
         In16Device dev('C');

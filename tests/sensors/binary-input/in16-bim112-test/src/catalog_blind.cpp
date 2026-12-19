@@ -11,14 +11,14 @@
 
 // Source H: MDT technical manual binary inputs BE, 7/2013 (MDT_THB_Binaereingang_01.pdf), pages as given per scenario.
 // Source P: ETS product database MDT_KP_BE_01_Binary_Input_V20a.knxprod, application M-0083_A-0030-20.
-// Set D (catalogue 3.2): A/B grouped "Up, Down", long = move (objects 0 move, 1 slat/stop); C/D grouped "Down, Up",
+// Set D: A/B grouped "Up, Down", long = move (objects 0 move, 1 slat/stop); C/D grouped "Down, Up",
 // short = move (objects 10, 11); E one-button (objects 20, 21, value for change of direction 22); F one-button, short =
-// move (objects 25, 26, 27). T_L = 1 s; decision F11: bits from P, meaning DPT 1.008 (0 = up). Time 0 is the moment
+// move (objects 25, 26, 27). T_L = 1 s; assumption: bits from P, meaning DPT 1.008 (0 = up). Time 0 is the moment
 // the rising edge is valid after the debounce time.
 
 SCENARIO("J-01 a long press of A moves up", "[in16][katalog][j]")
 {
-    // Source: H p. 20, tables 11/12, P d_ConfigShutter, decision F11; catalogue 4.10 J-01
+    // Source: H p. 20, tables 11/12, P d_ConfigShutter; assumption: bits from P, meaning DPT 1.008
     GIVEN("set D")
     {
         In16Device dev('D');
@@ -44,7 +44,7 @@ SCENARIO("J-01 a long press of A moves up", "[in16][katalog][j]")
 
 SCENARIO("J-02 a long press of B moves down", "[in16][katalog][j]")
 {
-    // Source: H p. 20, tables 11/12, P d_ConfigShutter, decision F11; catalogue 4.10 J-02
+    // Source: H p. 20, tables 11/12, P d_ConfigShutter; assumption: bits from P, meaning DPT 1.008
     GIVEN("set D")
     {
         In16Device dev('D');
@@ -69,7 +69,7 @@ SCENARIO("J-02 a long press of B moves down", "[in16][katalog][j]")
 
 SCENARIO("J-03 short presses of A and B send slat/stop", "[in16][katalog][j]")
 {
-    // Source: H p. 20, decision F11; catalogue 4.10 J-03
+    // Source: H p. 20; assumption: bits from P, meaning DPT 1.008 (0 = up)
     GIVEN("set D")
     {
         In16Device dev('D');
@@ -91,7 +91,7 @@ SCENARIO("J-03 short presses of A and B send slat/stop", "[in16][katalog][j]")
 
 SCENARIO("J-04 short presses of C and D move", "[in16][katalog][j]")
 {
-    // Source: H p. 20 (exchange), P "Operating function"; catalogue 4.10 J-04
+    // Source: H p. 20 (exchange), P "Operating function"
     GIVEN("set D")
     {
         In16Device dev('D');
@@ -113,7 +113,7 @@ SCENARIO("J-04 short presses of C and D move", "[in16][katalog][j]")
 
 SCENARIO("J-05 a long press of C sends slat/stop", "[in16][katalog][j]")
 {
-    // Source: H p. 20 (exchange), P "Operating function"; catalogue 4.10 J-05
+    // Source: H p. 20 (exchange), P "Operating function"
     GIVEN("set D")
     {
         In16Device dev('D');
@@ -138,7 +138,7 @@ SCENARIO("J-05 a long press of C sends slat/stop", "[in16][katalog][j]")
 
 SCENARIO("J-06 one-button blind moves against the value for change of direction", "[in16][katalog][j]")
 {
-    // Source: H p. 40 (complementary); catalogue 4.10 J-06
+    // Source: H p. 40 (complementary)
     GIVEN("set D and object 22 = 1 from the bus")
     {
         In16Device dev('D');
@@ -165,8 +165,7 @@ SCENARIO("J-06 one-button blind moves against the value for change of direction"
 SCENARIO("J-07 a short press of the one-button blind sends the complement on slat/stop",
          "[in16][katalog][j]")
 {
-    // Source: H p. 40, decision F12 (complement of the value for change of direction, as when moving); catalogue
-    // 4.10 J-07
+    // Source: H p. 40; assumption: complement of the value for change of direction, as when moving
     GIVEN("set D and object 22 = 0 from the bus")
     {
         In16Device dev('D');
@@ -195,7 +194,7 @@ SCENARIO("J-07 a short press of the one-button blind sends the complement on sla
 
 SCENARIO("J-08 a short press of the one-button blind F moves", "[in16][katalog][j]")
 {
-    // Source: H p. 40; catalogue 4.10 J-08
+    // Source: H p. 40
     GIVEN("set D and object 27 = 1 from the bus")
     {
         In16Device dev('D');
@@ -217,7 +216,7 @@ SCENARIO("J-08 a short press of the one-button blind F moves", "[in16][katalog][
 SCENARIO("J-09 a long press of the one-button blind F sends the complement on slat/stop",
          "[in16][katalog][j]")
 {
-    // Source: H p. 40, decision F12 by analogy (complement of the value for change of direction); catalogue 4.10 J-09
+    // Source: H p. 40; assumption by analogy: complement of the value for change of direction
     GIVEN("set D and object 27 = 1 from the bus")
     {
         In16Device dev('D');
