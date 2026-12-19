@@ -38,7 +38,7 @@ namespace
 
 SCENARIO("J-01 SLS: a short press sends only the step", "[in8][katalog][j]")
 {
-    // Source: D p. 110 (SLS, time between short and long); catalogue 4.9 J-01
+    // Source: D p. 110 (SLS, time between short and long)
     GIVEN("set C")
     {
         In8Device dev(In8Config::setC());
@@ -60,7 +60,7 @@ SCENARIO("J-01 SLS: a short press sends only the step", "[in8][katalog][j]")
 
 SCENARIO("J-02 SLS: a long press moves, the release within the slat time stops", "[in8][katalog][j]")
 {
-    // Source: D p. 110; catalogue 4.9 J-02
+    // Source: D p. 110
     GIVEN("set C")
     {
         In8Device dev(In8Config::setC());
@@ -85,7 +85,7 @@ SCENARIO("J-02 SLS: a long press moves, the release within the slat time stops",
 
 SCENARIO("J-03 SLS: a release after the slat time sends nothing", "[in8][katalog][j]")
 {
-    // Source: D p. 110 (slat time); catalogue 4.9 J-03. T1 + T2 = 3.12 s.
+    // Source: D p. 110 (slat time). T1 + T2 = 3.12 s.
     GIVEN("set C")
     {
         In8Device dev(In8Config::setC());
@@ -111,7 +111,7 @@ SCENARIO("J-03 SLS: a release after the slat time sends nothing", "[in8][katalog
 
 SCENARIO("J-04 SLS UP sends 0 on both objects", "[in8][katalog][j]")
 {
-    // Source: V 162220, DPT 1.008; catalogue 4.9 J-04
+    // Source: V 162220, DPT 1.008
     GIVEN("set C")
     {
         In8Device dev(In8Config::setC());
@@ -136,7 +136,7 @@ SCENARIO("J-04 SLS UP sends 0 on both objects", "[in8][katalog][j]")
 
 SCENARIO("J-05 SLS TOGGLE changes the direction against the long time object", "[in8][katalog][j]")
 {
-    // Source: V 162220 (TOGGLE); catalogue 4.9 J-05
+    // Source: V 162220 (TOGGLE)
     GIVEN("set C and object 10 is 1")
     {
         In8Device dev(In8Config::setC());
@@ -166,7 +166,7 @@ SCENARIO("J-05 SLS TOGGLE changes the direction against the long time object", "
 
 SCENARIO("J-06 LS: the rising edge moves, the release within the slat time stops", "[in8][katalog][j]")
 {
-    // Source: D p. 110 (LS, slat time); catalogue 4.9 J-06
+    // Source: D p. 110 (LS, slat time)
     GIVEN("set C")
     {
         In8Device dev(In8Config::setC());
@@ -189,7 +189,7 @@ SCENARIO("J-06 LS: the rising edge moves, the release within the slat time stops
 
 SCENARIO("J-07 LS: a release after the slat time sends nothing", "[in8][katalog][j]")
 {
-    // Source: D p. 110; catalogue 4.9 J-07
+    // Source: D p. 110
     GIVEN("set C")
     {
         In8Device dev(In8Config::setC());
@@ -212,7 +212,7 @@ SCENARIO("J-07 LS: a release after the slat time sends nothing", "[in8][katalog]
 
 SCENARIO("J-08 LS TOGGLE changes the direction at every press", "[in8][katalog][j]")
 {
-    // Source: V 162220; catalogue 4.9 J-08
+    // Source: V 162220
     GIVEN("set C and object 12 is 0")
     {
         In8Device dev(In8Config::setC());
@@ -244,7 +244,7 @@ SCENARIO("J-08 LS TOGGLE changes the direction at every press", "[in8][katalog][
 
 SCENARIO("JS-01 lock begin moves DOWN and the input ignores its edges", "[in8][katalog][js][.][in8-abweichung]")
 {
-    // Source: D p. 115, V 163328; catalogue 4.10 JS-01
+    // Source: D p. 115, V 163328
     // Deviation of the product: jaloLock() sends 1 for UP and 0 for DOWN at the lock begin (jalo.cpp:121); object 13 is
     // 0.
     GIVEN("set C")
@@ -271,7 +271,7 @@ SCENARIO("JS-01 lock begin moves DOWN and the input ignores its edges", "[in8][k
 
 SCENARIO("JS-02 lock end moves UP", "[in8][katalog][js][.][in8-abweichung]")
 {
-    // Source: D p. 115, V 163329; catalogue 4.10 JS-02
+    // Source: D p. 115, V 163329
     // Deviation of the product: jaloLock() sends 1 for UP at the lock end (jalo.cpp:140); object 13 is 1.
     GIVEN("set C after JS-01")
     {
@@ -293,7 +293,7 @@ SCENARIO("JS-02 lock end moves UP", "[in8][katalog][js][.][in8-abweichung]")
 
 SCENARIO("JS-03 lock = 0: lock begin toggles, lock end sends nothing", "[in8][katalog][js]")
 {
-    // Source: D p. 115; catalogue 4.10 JS-03
+    // Source: D p. 115
     GIVEN("set C and object 14 is 0")
     {
         In8Device dev(In8Config::setC());
@@ -317,7 +317,7 @@ SCENARIO("JS-03 lock = 0: lock begin toggles, lock end sends nothing", "[in8][ka
 
 SCENARIO("JS-04 a lock without reaction lets the running step end", "[in8][katalog][js][.][in8-abweichung]")
 {
-    // Source: D p. 115 ("no response"); catalogue 4.10 JS-04
+    // Source: D p. 115 ("no response")
     // Deviation of the product: with a lock without reaction the edge of the input is skipped (app_in8.cpp:50); the
     // falling edge sends no stop on object 7.
     GIVEN("set C and input 8 rises (object 15 is 1)")

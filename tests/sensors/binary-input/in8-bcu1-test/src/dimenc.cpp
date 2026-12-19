@@ -446,7 +446,7 @@ static Test_Case input_as_dim_encoder_locking_tc =
 };
 
 #if 1
-// Deviation of the product (catalogue in8, section 8): input 3 is locked = 0; channelLockChanged() inverts the lock
+// Deviation of the product: input 3 is locked = 0; channelLockChanged() inverts the lock
 // (app_in8.cpp:82), inputChanged() checks the raw value (app_in8.cpp:50), so the locked input sends in step 41.
 TEST_CASE_METHOD(In8TestFixture, "IN8 - Dim Encoder Locking","[APP][IN8][DIMENC][DIMENC_LOCK][.][in8-abweichung]")
 {

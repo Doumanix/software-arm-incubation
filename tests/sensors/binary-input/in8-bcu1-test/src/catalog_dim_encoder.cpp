@@ -18,7 +18,7 @@
 
 namespace
 {
-    constexpr unsigned ChangeStartMs = 5000;           //!< decision F7: value change starts after 5 s
+    constexpr unsigned ChangeStartMs = 5000;           //!< assumption: value change starts after 5 s
     constexpr unsigned ChangeStepMs = catalogTime(2, 3); //!< 0x1F8 = 02 (520 ms), factor 3 (P3 = 03)
     constexpr int ChangeStep = 5;                      //!< P0 bits 7..4 of input 4
     constexpr unsigned ShortPressMs = 300;
@@ -63,7 +63,7 @@ namespace
 
 SCENARIO("DW-01 the value is sent once on the rising edge", "[in8][katalog][dw]")
 {
-    // Source: D p. 110, V 164088; catalogue 4.11 DW-01
+    // Source: D p. 110, V 164088
     GIVEN("set D")
     {
         In8Device dev(In8Config::setD());
@@ -84,9 +84,9 @@ SCENARIO("DW-01 the value is sent once on the rising edge", "[in8][katalog][dw]"
 
 SCENARIO("DW-02 a normally closed contact sends its value on the falling edge", "[in8][katalog][dw][.][in8-abweichung]")
 {
-    // Source: D p. 110 ("normally-closed"), V 164085; catalogue 4.11 DW-02
+    // Source: D p. 110 ("normally-closed"), V 164085
     // Deviation of the product: dimEncChannelChanged() reads the kind of sending from P1 bits 7..6 (dimEncoder.cpp:33);
-    // the ETS sets only P1.7 (catalogue section 2), kind 2 sends on no edge, object 1 sends nothing.
+    // the ETS sets only P1.7, kind 2 sends on no edge, object 1 sends nothing.
     GIVEN("set D")
     {
         In8Device dev(In8Config::setD());
@@ -107,7 +107,7 @@ SCENARIO("DW-02 a normally closed contact sends its value on the falling edge", 
 
 SCENARIO("DW-03 a switch sends one value per edge", "[in8][katalog][dw][.][in8-abweichung]")
 {
-    // Source: D p. 110 ("switch"), V 164069/164072; catalogue 4.11 DW-03
+    // Source: D p. 110 ("switch"), V 164069/164072
     // Deviation of the product: dimEncChannelChanged() reads the kind of sending from P1 bits 7..6 (dimEncoder.cpp:33);
     // the ETS sets only P1.7, kind 2 sends on no edge, object 2 sends nothing.
     GIVEN("set D")
@@ -129,7 +129,7 @@ SCENARIO("DW-03 a switch sends one value per edge", "[in8][katalog][dw][.][in8-a
 
 SCENARIO("DW-04 a long press changes the value after 5 s, the direction alternates", "[in8][katalog][dw]")
 {
-    // Source: D p. 110, V 166343/166340, decision F7 (5 s, alternating direction); catalogue 4.11 DW-04
+    // Source: D p. 110, V 166343/166340, assumption: 5 s, alternating direction
     GIVEN("set D")
     {
         In8Device dev(In8Config::setD());
@@ -154,7 +154,7 @@ SCENARIO("DW-04 a long press changes the value after 5 s, the direction alternat
 
 SCENARIO("DW-05 after a value change a short press sends the changed value", "[in8][katalog][dw]")
 {
-    // Source: D p. 110 ("value changing"); catalogue 4.11 DW-05
+    // Source: D p. 110 ("value changing")
     GIVEN("set D and input 4 changed its value to x")
     {
         In8Device dev(In8Config::setD());
@@ -181,7 +181,7 @@ SCENARIO("DW-05 after a value change a short press sends the changed value", "[i
 
 SCENARIO("DW-06 the value change stops at the limit", "[in8][katalog][dw]")
 {
-    // Source: none in D or V; catalogue 4.11 DW-06
+    // Source: none in D or V
     GIVEN("set D")
     {
         In8Device dev(In8Config::setD());
@@ -210,7 +210,7 @@ SCENARIO("DW-06 the value change stops at the limit", "[in8][katalog][dw]")
 
 SCENARIO("DW-07 every short press sends the value", "[in8][katalog][dw]")
 {
-    // Source: D p. 110; catalogue 4.11 DW-07
+    // Source: D p. 110
     GIVEN("set D")
     {
         In8Device dev(In8Config::setD());
@@ -236,7 +236,7 @@ SCENARIO("DW-07 every short press sends the value", "[in8][katalog][dw]")
 
 SCENARIO("DWS-01 lock begin sends the value of the rising edge", "[in8][katalog][dws]")
 {
-    // Source: D p. 115, V 166415; catalogue 4.12 DWS-01
+    // Source: D p. 115, V 166415
     GIVEN("set D")
     {
         In8Device dev(In8Config::setD());
@@ -255,7 +255,7 @@ SCENARIO("DWS-01 lock begin sends the value of the rising edge", "[in8][katalog]
 
 SCENARIO("DWS-02 a locked input ignores its edges, lock end without action sends nothing", "[in8][katalog][dws]")
 {
-    // Source: D p. 115; catalogue 4.12 DWS-02
+    // Source: D p. 115
     GIVEN("set D after DWS-01")
     {
         In8Device dev(In8Config::setD());
@@ -280,7 +280,7 @@ SCENARIO("DWS-02 a locked input ignores its edges, lock end without action sends
 SCENARIO("DWS-03 lock = 0: lock begin sends the value of the rising edge, the edge is ignored",
          "[in8][katalog][dws][.][in8-abweichung]")
 {
-    // Source: D p. 115, V 166089; catalogue 4.12 DWS-03
+    // Source: D p. 115, V 166089
     // Deviation of the product: the lock begin calls dimEncChannelChanged() with kind 2 from P1 bits 7..6
     // (dimEncoder.cpp:33), which sends on no edge; object 5 sends nothing.
     GIVEN("set D")
@@ -306,7 +306,7 @@ SCENARIO("DWS-03 lock = 0: lock begin sends the value of the rising edge, the ed
 
 SCENARIO("DWS-04 lock end sends the value of the current state", "[in8][katalog][dws][.][in8-abweichung]")
 {
-    // Source: V wording; catalogue 4.12 DWS-04
+    // Source: V wording
     // Deviation of the product: the lock end calls dimEncChannelChanged() with kind 2 from P1 bits 7..6
     // (dimEncoder.cpp:33), which sends on no edge; object 5 sends nothing.
     GIVEN("set D after DWS-03, input 6 is 1")

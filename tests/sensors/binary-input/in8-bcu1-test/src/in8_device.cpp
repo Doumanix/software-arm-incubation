@@ -43,7 +43,7 @@ namespace
     constexpr uint8_t ObjectType4Bit = 3;
     constexpr uint8_t ObjectType1Byte = 7;
 
-    // Parameter locations of the catalogue, section 2
+    // Parameter locations used by the scenarios
     constexpr unsigned RateLimitByte = 0x110;      //!< bit 3: 0 rate limit enabled, 1 disabled
     constexpr unsigned RateLimitBit = 3;
     constexpr unsigned FunctionBytes = 0x1CE;     //!< function of input n at 0x1CE + c / 2
@@ -54,11 +54,11 @@ namespace
     constexpr unsigned FirstTimeBase = 0x1F6;
     constexpr unsigned LastTimeBase = 0x1FE;      //!< upper half: base of the delay after bus voltage return
 
-    // Function of an input (catalogue section 2)
+    // Function of an input
     constexpr unsigned FunctionDim = 2;
     constexpr unsigned FunctionDimEncoder = 4;
 
-    // Values of section 3 for all parameter sets
+    // Values common to all parameter sets
     constexpr uint8_t CatalogDebounceFactor = 0x0A;
     constexpr uint8_t CatalogTelegramsPer17s = 0x1E;
     constexpr uint8_t CatalogReturnDelayFactor = 0x03;
@@ -185,7 +185,7 @@ std::vector<uint8_t> In8Config::eepromImage() const
 {
     std::vector<uint8_t> image(image_);
 
-    // Every object has its group address of section 3; the addresses are sorted by object number already
+    // Every object has its group address of the scenarios; the addresses are sorted by object number already
     REQUIRE(In8Objects + 1 <= MaxAddresses);
     REQUIRE(In8Objects <= MaxAssociations);
     std::memset(&image[AddrTableCount - EepromStart], 0, AddrTableSize);
@@ -222,7 +222,7 @@ std::vector<uint8_t> In8Config::eepromImage() const
 
 In8Config In8Config::setA()
 {
-    // Catalogue section 3, set A (switching)
+    // Set A (switching)
     In8Config config;
     config.functions(0x11, 0x11, 0x11, 0x01);
     config.input(1, 0x00, 0x00, 0x96, 0x00);
@@ -241,7 +241,7 @@ In8Config In8Config::setA()
 
 In8Config In8Config::setB()
 {
-    // Catalogue section 3, set B (dimming), all time bases 0
+    // Set B (dimming), all time bases 0
     In8Config config;
     config.functions(0x22, 0x22, 0x22, 0x00);
     config.input(1, 0x08, 0x13, 0x04, 0x00);
@@ -255,7 +255,7 @@ In8Config In8Config::setB()
 
 In8Config In8Config::setC()
 {
-    // Catalogue section 3, set C (blind), all time bases 0
+    // Set C (blind), all time bases 0
     In8Config config;
     config.functions(0x33, 0x33, 0x33, 0x33);
     config.input(1, 0x00, 0x04, 0x14, 0x20);
@@ -271,7 +271,7 @@ In8Config In8Config::setC()
 
 In8Config In8Config::setD()
 {
-    // Catalogue section 3, set D (dim encoder)
+    // Set D (dim encoder)
     In8Config config;
     config.functions(0x44, 0x44, 0x44, 0x00);
     config.input(1, 0xAC, 0x04, 0x64, 0x03);
@@ -286,7 +286,7 @@ In8Config In8Config::setD()
 
 In8Config In8Config::setE()
 {
-    // Catalogue section 3, set E (lock of switching)
+    // Set E (lock of switching)
     In8Config config;
     config.functions(0x11, 0x11, 0x00, 0x00);
     config.input(1, 0x1D, 0x03, 0x96, 0x02);
@@ -302,7 +302,7 @@ In8Config In8Config::setE()
 
 In8Config In8Config::setF()
 {
-    // Catalogue section 3, set F (power-up): delay 1.04 s * 3, rate limit 30 per 17 s enabled
+    // Set F (power-up): delay 1.04 s * 3, rate limit 30 per 17 s enabled
     In8Config config;
     config.functions(0x11, 0x01, 0x00, 0x00);
     config.input(1, 0xC0, 0x00, 0x96, 0x00);

@@ -50,7 +50,7 @@ namespace
 
 SCENARIO("DI-01 a short press switches on the falling edge", "[in8][katalog][di]")
 {
-    // Source: D p. 110 (time between switching and dimming); catalogue 4.7 DI-01
+    // Source: D p. 110 (time between switching and dimming)
     GIVEN("set B and object 0 is 0")
     {
         In8Device dev(In8Config::setB());
@@ -73,7 +73,7 @@ SCENARIO("DI-01 a short press switches on the falling edge", "[in8][katalog][di]
 SCENARIO("DI-02 one-hand dimming alternates the direction, the first after the power-up is brighter",
          "[in8][katalog][di]")
 {
-    // Source: decision F5 (alternating, the first after the power-up brighter); catalogue 4.7 DI-02
+    // Source: assumption: alternating, the first after the power-up brighter
     GIVEN("set B")
     {
         In8Device dev(In8Config::setB());
@@ -101,7 +101,7 @@ SCENARIO("DI-02 one-hand dimming alternates the direction, the first after the p
 
 SCENARIO("DI-03 the falling edge after dimming sends stop", "[in8][katalog][di]")
 {
-    // Source: D p. 110, V 161909; catalogue 4.7 DI-03
+    // Source: D p. 110, V 161909
     GIVEN("set B and input 1 is pressed for more than 520 ms")
     {
         In8Device dev(In8Config::setB());
@@ -129,7 +129,7 @@ SCENARIO("DI-03 the falling edge after dimming sends stop", "[in8][katalog][di]"
 
 SCENARIO("DI-04 brighter (ON) switches on at every short press", "[in8][katalog][di]")
 {
-    // Source: D p. 110, V 161882; catalogue 4.7 DI-04
+    // Source: D p. 110, V 161882
     GIVEN("set B")
     {
         In8Device dev(In8Config::setB());
@@ -153,7 +153,7 @@ SCENARIO("DI-04 brighter (ON) switches on at every short press", "[in8][katalog]
 
 SCENARIO("DI-05 brighter with repetition and stop", "[in8][katalog][di]")
 {
-    // Source: D p. 110 (repetition, stop), V 162359/162360; catalogue 4.7 DI-05
+    // Source: D p. 110 (repetition, stop), V 162359/162360
     GIVEN("set B")
     {
         In8Device dev(In8Config::setB());
@@ -184,7 +184,7 @@ SCENARIO("DI-05 brighter with repetition and stop", "[in8][katalog][di]")
 
 SCENARIO("DI-06 darker (OFF) without repetition and without stop", "[in8][katalog][di]")
 {
-    // Source: D p. 110, V 161909; catalogue 4.7 DI-06
+    // Source: D p. 110, V 161909
     GIVEN("set B")
     {
         In8Device dev(In8Config::setB());
@@ -213,7 +213,7 @@ SCENARIO("DI-06 darker (OFF) without repetition and without stop", "[in8][katalo
 
 SCENARIO("DI-07 brighter (TOGGLE) toggles and dims brighter by 12.5 %", "[in8][katalog][di]")
 {
-    // Source: V wording ("heller (UM)"); catalogue 4.7 DI-07
+    // Source: V wording ("heller (UM)")
     GIVEN("set B and object 3 is 0")
     {
         In8Device dev(In8Config::setB());
@@ -242,7 +242,7 @@ SCENARIO("DI-07 brighter (TOGGLE) toggles and dims brighter by 12.5 %", "[in8][k
 
 SCENARIO("DI-08 darker (TOGGLE) dims darker by 50 %", "[in8][katalog][di]")
 {
-    // Source: V wording; catalogue 4.7 DI-08
+    // Source: V wording
     GIVEN("set B")
     {
         In8Device dev(In8Config::setB());
@@ -270,7 +270,7 @@ SCENARIO("DI-08 darker (TOGGLE) dims darker by 50 %", "[in8][katalog][di]")
 
 SCENARIO("DS-01 lock begin toggles the switching object and the input ignores its edges", "[in8][katalog][ds]")
 {
-    // Source: D p. 115, V 162392; catalogue 4.8 DS-01
+    // Source: D p. 115, V 162392
     GIVEN("set B and object 3 is 0")
     {
         In8Device dev(In8Config::setB());
@@ -297,7 +297,7 @@ SCENARIO("DS-01 lock begin toggles the switching object and the input ignores it
 
 SCENARIO("DS-02 lock end sends OFF", "[in8][katalog][ds]")
 {
-    // Source: D p. 115, V 162395; catalogue 4.8 DS-02
+    // Source: D p. 115, V 162395
     GIVEN("set B after DS-01")
     {
         In8Device dev(In8Config::setB());
@@ -318,7 +318,7 @@ SCENARIO("DS-02 lock end sends OFF", "[in8][katalog][ds]")
 
 SCENARIO("DS-03 lock = 0: lock begin sends ON, lock end sends nothing", "[in8][katalog][ds]")
 {
-    // Source: D p. 115; catalogue 4.8 DS-03
+    // Source: D p. 115
     GIVEN("set B")
     {
         In8Device dev(In8Config::setB());
@@ -342,7 +342,7 @@ SCENARIO("DS-03 lock = 0: lock begin sends ON, lock end sends nothing", "[in8][k
 
 SCENARIO("DS-04 a lock without reaction lets running dimming end", "[in8][katalog][ds][.][in8-abweichung]")
 {
-    // Source: D p. 115 ("no response": the operation runs to its end); catalogue 4.8 DS-04
+    // Source: D p. 115 ("no response": the operation runs to its end)
     // Deviation of the product: with a lock without reaction the edge and the periodic function of the input are
     // skipped (app_in8.cpp:50, 114): no repetition and no stop, the dimming object sends only 0x0A at 520 ms.
     GIVEN("set B, input 6 is pressed since 600 ms and dims")
@@ -377,8 +377,7 @@ SCENARIO("DS-04 a lock without reaction lets running dimming end", "[in8][katalo
 
 SCENARIO("DS-05 a lock with an action stops running dimming without a stop telegram", "[in8][katalog][ds]")
 {
-    // Source: D p. 115, decision F6 (abort without stop telegram, send only the lock command);
-    // catalogue 4.8 DS-05
+    // Source: D p. 115; assumption: abort without stop telegram, send only the lock command
     GIVEN("set B, input 4 is pressed since 600 ms and dims")
     {
         In8Device dev(In8Config::setB());

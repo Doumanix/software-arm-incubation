@@ -28,7 +28,7 @@ namespace
 
 SCENARIO("EP-01 a pulse shorter than the debounce time sends nothing", "[in8][katalog][ep]")
 {
-    // Source: D p. 110, V 161506 (10 * 0.5 ms = 5 ms); catalogue 4.1 EP-01
+    // Source: D p. 110, V 161506 (10 * 0.5 ms = 5 ms)
     GIVEN("set A and input 1 is 0")
     {
         In8Device dev(In8Config::setA());
@@ -50,7 +50,7 @@ SCENARIO("EP-01 a pulse shorter than the debounce time sends nothing", "[in8][ka
 
 SCENARIO("EP-02 an input that stays sends after the debounce time", "[in8][katalog][ep]")
 {
-    // Source: D p. 110, V 161506; catalogue 4.1 EP-02
+    // Source: D p. 110, V 161506
     GIVEN("set A and input 1 is 0")
     {
         In8Device dev(In8Config::setA());
@@ -80,7 +80,7 @@ SCENARIO("EP-02 an input that stays sends after the debounce time", "[in8][katal
 
 SCENARIO("S-01 rising edge at input 1 sends ON on x.1 and OFF on x.2", "[in8][katalog][s]")
 {
-    // Source: D p. 110 (two objects, command per edge), V 161680/161676; catalogue 4.2 S-01
+    // Source: D p. 110 (two objects, command per edge), V 161680/161676
     GIVEN("set A and input 1 is 0")
     {
         In8Device dev(In8Config::setA());
@@ -101,7 +101,7 @@ SCENARIO("S-01 rising edge at input 1 sends ON on x.1 and OFF on x.2", "[in8][ka
 
 SCENARIO("S-02 falling edge at input 1 sends OFF on x.1 and ON on x.2", "[in8][katalog][s]")
 {
-    // Source: D p. 110, V 162271/162259; catalogue 4.2 S-02
+    // Source: D p. 110, V 162271/162259
     GIVEN("set A after S-01")
     {
         In8Device dev(In8Config::setA());
@@ -124,7 +124,7 @@ SCENARIO("S-02 falling edge at input 1 sends OFF on x.1 and ON on x.2", "[in8][k
 
 SCENARIO("S-03 input 2 toggles on the rising edge and ignores the falling edge", "[in8][katalog][s]")
 {
-    // Source: D p. 110 (TOGGLE, no reaction); catalogue 4.2 S-03
+    // Source: D p. 110 (TOGGLE, no reaction)
     GIVEN("set A and object 1 is 0")
     {
         In8Device dev(In8Config::setA());
@@ -151,7 +151,7 @@ SCENARIO("S-03 input 2 toggles on the rising edge and ignores the falling edge",
 
 SCENARIO("S-04 toggle refers to the object value written from the bus", "[in8][katalog][s]")
 {
-    // Source: D p. 112 (flag S), V wording; catalogue 4.2 S-04
+    // Source: D p. 112 (flag S), V wording
     GIVEN("set A and object 1 is 0")
     {
         In8Device dev(In8Config::setA());
@@ -171,7 +171,7 @@ SCENARIO("S-04 toggle refers to the object value written from the bus", "[in8][k
 
 SCENARIO("S-05 input 8 without function sends nothing", "[in8][katalog][s]")
 {
-    // Source: V wording ("keine Funktion"); catalogue 4.2 S-05
+    // Source: V wording ("keine Funktion")
     GIVEN("set A")
     {
         In8Device dev(In8Config::setA());
@@ -197,8 +197,8 @@ SCENARIO("S-05 input 8 without function sends nothing", "[in8][katalog][s]")
 
 SCENARIO("Z-01 input 3 repeats x.1 every 3.12 s and x.2 every 6.24 s", "[in8][katalog][z]")
 {
-    // Source: D p. 110, V 161922/162593/162573; catalogue 4.3 Z-01. The cycle runs freely from the end of the
-    // power-up (F3); the edge comes right after it.
+    // Source: D p. 110, V 161922/162593/162573. The cycle runs freely from the end of the
+    // power-up (assumption); the edge comes right after it.
     GIVEN("set A and input 3 rises at time 0")
     {
         In8Device dev(In8Config::setA());
@@ -231,7 +231,7 @@ SCENARIO("Z-01 input 3 repeats x.1 every 3.12 s and x.2 every 6.24 s", "[in8][ka
 
 SCENARIO("Z-02 input 4 repeats only ON", "[in8][katalog][z]")
 {
-    // Source: D p. 110, V wording ("bei EIN"); catalogue 4.3 Z-02
+    // Source: D p. 110, V wording ("bei EIN")
     GIVEN("set A, input 4 rises at time 0")
     {
         In8Device dev(In8Config::setA());
@@ -259,7 +259,7 @@ SCENARIO("Z-02 input 4 repeats only ON", "[in8][katalog][z]")
 
 SCENARIO("Z-03 edges send at once and the cycle stays on its raster from the power-up", "[in8][katalog][z]")
 {
-    // Source: decision F3: the cycle runs freely from the power-up; catalogue 4.3 Z-03
+    // Source: assumption: the cycle runs freely from the power-up
     GIVEN("set A, input 3 rises at time 0")
     {
         In8Device dev(In8Config::setA());
@@ -290,7 +290,7 @@ SCENARIO("Z-03 edges send at once and the cycle stays on its raster from the pow
 
 SCENARIO("Z-04 the repetition follows the object value written from the bus", "[in8][katalog][z]")
 {
-    // Source: D p. 110 ("object value"); catalogue 4.3 Z-04
+    // Source: D p. 110 ("object value")
     GIVEN("set A, input 4 is 1 and the cycle runs")
     {
         In8Device dev(In8Config::setA());

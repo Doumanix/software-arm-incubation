@@ -29,7 +29,7 @@ namespace
 
 SCENARIO("SP-01 lock begin sends ON on both objects", "[in8][katalog][sp]")
 {
-    // Source: D p. 115, V 162255; catalogue 4.6 SP-01
+    // Source: D p. 115, V 162255
     GIVEN("set E and object 0 is 0")
     {
         In8Device dev(In8Config::setE());
@@ -49,7 +49,7 @@ SCENARIO("SP-01 lock begin sends ON on both objects", "[in8][katalog][sp]")
 
 SCENARIO("SP-02 a locked input ignores its edges", "[in8][katalog][sp]")
 {
-    // Source: D p. 115 ("edges ... not accepted"); catalogue 4.6 SP-02
+    // Source: D p. 115 ("edges ... not accepted")
     GIVEN("set E after SP-01")
     {
         In8Device dev(In8Config::setE());
@@ -73,7 +73,7 @@ SCENARIO("SP-02 a locked input ignores its edges", "[in8][katalog][sp]")
 
 SCENARIO("SP-03 lock end sends OFF on both objects", "[in8][katalog][sp]")
 {
-    // Source: D p. 115, V 162251; catalogue 4.6 SP-03
+    // Source: D p. 115, V 162251
     GIVEN("set E after SP-02")
     {
         In8Device dev(In8Config::setE());
@@ -99,7 +99,7 @@ SCENARIO("SP-03 lock end sends OFF on both objects", "[in8][katalog][sp]")
 
 SCENARIO("SP-04 every lock telegram 1 sends the begin action", "[in8][katalog][sp][.][in8-abweichung]")
 {
-    // Source: D p. 115 ("each time"); catalogue 4.6 SP-04
+    // Source: D p. 115 ("each time")
     // Deviation of the product: objectUpdated() reacts only when the value of the lock object changes
     // (app_in8.cpp:100); the second 1 sends nothing.
     GIVEN("set E")
@@ -122,7 +122,7 @@ SCENARIO("SP-04 every lock telegram 1 sends the begin action", "[in8][katalog][s
 
 SCENARIO("SP-05 every lock telegram 0 sends the end action", "[in8][katalog][sp][.][in8-abweichung]")
 {
-    // Source: D p. 115; catalogue 4.6 SP-05
+    // Source: D p. 115
     // Deviation of the product: objectUpdated() reacts only when the value of the lock object changes
     // (app_in8.cpp:100); the second 0 sends nothing.
     GIVEN("set E after SP-04")
@@ -148,7 +148,7 @@ SCENARIO("SP-05 every lock telegram 0 sends the end action", "[in8][katalog][sp]
 
 SCENARIO("SP-06 lock begin with lock = 0 toggles both objects", "[in8][katalog][sp]")
 {
-    // Source: D p. 115, V 162254; catalogue 4.6 SP-06
+    // Source: D p. 115, V 162254
     GIVEN("set E, object 1 is 0 and object 9 is 0")
     {
         In8Device dev(In8Config::setE());
@@ -168,7 +168,7 @@ SCENARIO("SP-06 lock begin with lock = 0 toggles both objects", "[in8][katalog][
 
 SCENARIO("SP-07 an input locked with lock = 0 ignores its edges", "[in8][katalog][sp][.][in8-abweichung]")
 {
-    // Source: D p. 115; catalogue 4.6 SP-07
+    // Source: D p. 115
     // Deviation of the product: inputChanged() checks the raw value of the lock object (app_in8.cpp:50); with lock = 0
     // the locked input is taken as free and sends object 1 = 1, object 9 = 0.
     GIVEN("set E after SP-06 (input 2 locked)")
@@ -192,7 +192,7 @@ SCENARIO("SP-07 an input locked with lock = 0 ignores its edges", "[in8][katalog
 
 SCENARIO("SP-08 lock end sends the commands of the current edge", "[in8][katalog][sp]")
 {
-    // Source: V 162251, decision F2 (command of the matching edge per object); catalogue 4.6 SP-08.
+    // Source: V 162251; assumption: command of the matching edge per object.
     // Input 2 is 1: x.1 rising edge ON, x.2 rising edge OFF.
     GIVEN("set E after SP-07, input 2 is 1")
     {
@@ -217,7 +217,7 @@ SCENARIO("SP-08 lock end sends the commands of the current edge", "[in8][katalog
 
 SCENARIO("SP-09 an input with lock = 0 is free while its lock object is 1", "[in8][katalog][sp][.][in8-abweichung]")
 {
-    // Source: D p. 115, V 162254; catalogue 4.6 SP-09
+    // Source: D p. 115, V 162254
     // Deviation of the product: inputChanged() checks the raw value of the lock object (app_in8.cpp:50); with lock = 0
     // the free input is taken as locked and sends nothing.
     GIVEN("set E and object 17 is 1 (free)")
@@ -241,7 +241,7 @@ SCENARIO("SP-09 an input with lock = 0 is free while its lock object is 1", "[in
 
 SCENARIO("SP-10 a locked input sends no cyclic telegrams", "[in8][katalog][sp]")
 {
-    // Source: D p. 115; catalogue 4.6 SP-10
+    // Source: D p. 115
     GIVEN("set E, input 3 is 1 and the cycle runs")
     {
         In8Device dev(In8Config::setE());
@@ -266,7 +266,7 @@ SCENARIO("SP-10 a locked input sends no cyclic telegrams", "[in8][katalog][sp]")
 SCENARIO("SP-11 after a lock without end action the input sends only after its next edge",
          "[in8][katalog][sp][.][in8-abweichung]")
 {
-    // Source: D p. 115 ("no telegram", then only after an update); catalogue 4.6 SP-11
+    // Source: D p. 115 ("no telegram", then only after an update)
     // Deviation of the product: handlePeriodic() skips the locked input (app_in8.cpp:114), its cycle timer runs out,
     // and after the lock switchPeriodic() sends again at once and then cyclically (switch.cpp:106) without an edge.
     GIVEN("set E after SP-10")
@@ -310,7 +310,7 @@ SCENARIO("SP-11 after a lock without end action the input sends only after its n
 
 SCENARIO("SP-12 lock end sends at once and the cycle repeats the object value", "[in8][katalog][sp]")
 {
-    // Source: D p. 115 ("in any other cases"); catalogue 4.6 SP-12
+    // Source: D p. 115 ("in any other cases")
     GIVEN("set E, input 1 is 1, the cycle runs and object 16 is 1")
     {
         In8Device dev(In8Config::setE());
@@ -328,7 +328,8 @@ SCENARIO("SP-12 lock end sends at once and the cycle repeats the object value", 
 
             THEN("object 0 is 0 and object 8 is 0 at once, then object 0 repeats 0 in the cycle")
             {
-                // The cycle runs on its raster from the power-up (F3): repetition k comes k * 3.12 s after the power-up
+                // The cycle runs on its raster from the power-up (assumption): repetition k comes k * 3.12 s after
+                // the power-up
                 const std::vector<unsigned> values = dev.sentOn(primaryObject(1));
                 const std::vector<unsigned> times = dev.sentTimesOn(primaryObject(1));
                 REQUIRE(values.size() >= 3);
@@ -353,7 +354,7 @@ SCENARIO("SP-12 lock end sends at once and the cycle repeats the object value", 
 
 SCENARIO("SP-13 with the lock function off the lock object has no effect", "[in8][katalog][sp][.][in8-abweichung]")
 {
-    // Source: V 161674 ("Sperrfunktion gesperrt"), D p. 112; catalogue 4.6 SP-13
+    // Source: V 161674 ("Sperrfunktion gesperrt"), D p. 112
     // Deviation of the product: inputChanged() checks the raw value of the lock object also with the lock function off
     // (app_in8.cpp:50); input 4 sends nothing.
     GIVEN("set E")
@@ -378,7 +379,7 @@ SCENARIO("SP-13 with the lock function off the lock object has no effect", "[in8
 SCENARIO("SP-14 an input with lock = 0 is free after the power-up until its lock object receives a telegram",
          "[in8][katalog][sp]")
 {
-    // Source: decision F8 (free until the first telegram on the lock object); catalogue 4.6 SP-14
+    // Source: assumption: free until the first telegram on the lock object
     GIVEN("set E (input 2 locked = 0) after the power-up")
     {
         In8Device dev(In8Config::setE());
