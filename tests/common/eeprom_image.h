@@ -68,10 +68,10 @@ uint16_t bcu1GroupAddressOfObject(const EepromImage& image, unsigned object);
  * @brief Group address of a communication object of a MASK0701 (BIM112) image, as the device sends it.
  * @details The counterpart of bcu1GroupAddressOfObject(): the same search as ComObjects::firstObjectAddr()
  *          (sblib/src/eib/com_objects.cpp:331), but the tables lie where the system fields of the image point to.
- *          The user EEPROM starts at 0x3f00 (sblib/inc/sblib/eib/userEepromMASK0701.h:25), its system fields are those of
- *          the BCU2 moved down by 0x300 (userEepromMASK0701.h:40, userEepromBCU2.h:181): 0x3f78 address of the address
- *          table, 0x3f7a address of the association table (userEepromBCU2.h:260, 261), 2 bytes each with the low byte
- *          first (UserEeprom::field16(), sblib/src/eib/userEeprom.cpp:234). Both tables are laid out as at the BCU1:
+ *          The user EEPROM starts at 0x3f00 (sblib/inc/sblib/eib/userEepromMASK0701.h:25), its system fields are those
+ *          of the BCU2 moved down by 0x300 (userEepromMASK0701.h:40, userEepromBCU2.h:181): 0x3f78 address of the
+ *          address table, 0x3f7a address of the association table (userEepromBCU2.h:260, 261), 2 bytes each with the
+ *          low byte first (UserEeprom::field16(), sblib/src/eib/userEeprom.cpp:234). Both tables are laid out as at the BCU1:
  *          MASK0701 uses AddrTablesMASK0701 (sblib/src/eib/mask0701.cpp:16), that is AddrTablesBCU2 with the layout of
  *          AddrTables() (sblib/inc/sblib/eib/addr_tablesMASK0701.h:21, addr_tablesBCU2.h:20, addr_tables.h:71): 1 octet
  *          number of entries, the first entry of the address table is the own individual address.

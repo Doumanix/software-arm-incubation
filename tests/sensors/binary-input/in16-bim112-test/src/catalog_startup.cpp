@@ -1,6 +1,6 @@
 /*
- *  catalog_startup.cpp - Scenario catalogue in16, groups W (start-up, bus voltage return) and R (telegram rate), sets A,
- *  C and G
+ *  catalog_startup.cpp - Scenario catalogue in16, groups W (start-up, bus voltage return) and R (telegram rate),
+ *  sets A, C and G
  *
  *  This program is free software; you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License version 3 as
@@ -48,7 +48,8 @@ SCENARIO("W-01 nothing is sent during the device start-up time", "[in16][katalog
                 REQUIRE(!times.empty());
                 for (const unsigned time : times)
                 {
-                    REQUIRE((time >= CATALOG_STARTUP_SET_G_MS || withinCatalogTolerance(time, CATALOG_STARTUP_SET_G_MS)));
+                    REQUIRE((time >= CATALOG_STARTUP_SET_G_MS ||
+                             withinCatalogTolerance(time, CATALOG_STARTUP_SET_G_MS)));
                 }
             }
         }

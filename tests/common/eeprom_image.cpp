@@ -181,7 +181,9 @@ uint16_t mask0701GroupAddressOfObject(const EepromImage& image, unsigned object)
         throw std::runtime_error("the MASK0701 EEPROM image does not start at 0x3f00");
     }
 
-    const unsigned addressTable = byteAt(image, MASK0701_ADDR_TAB_PTR) | (byteAt(image, MASK0701_ADDR_TAB_PTR + 1) << 8);
-    const unsigned assocTable = byteAt(image, MASK0701_ASSOC_TAB_PTR) | (byteAt(image, MASK0701_ASSOC_TAB_PTR + 1) << 8);
+    const unsigned addressTable =
+            byteAt(image, MASK0701_ADDR_TAB_PTR) | (byteAt(image, MASK0701_ADDR_TAB_PTR + 1) << 8);
+    const unsigned assocTable =
+            byteAt(image, MASK0701_ASSOC_TAB_PTR) | (byteAt(image, MASK0701_ASSOC_TAB_PTR + 1) << 8);
     return groupAddressOfObject(image, addressTable, assocTable, object);
 }

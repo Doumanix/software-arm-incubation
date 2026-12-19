@@ -189,7 +189,8 @@ SCENARIO("DW-06 the value change stops at the limit", "[in8][katalog][dw]")
         WHEN("input 4 is held until the value reaches its limit and 10 s longer")
         {
             // From 100 by 5: at most (255 - 100) / 5 = 31 changes after the start of 5 s
-            const unsigned limitReachedMs = CHANGE_START_MS + 31 * CHANGE_STEP_MS * (100 + CATALOG_TOLERANCE_PERCENT) / 100;
+            const unsigned limitReachedMs =
+                    CHANGE_START_MS + 31 * CHANGE_STEP_MS * (100 + CATALOG_TOLERANCE_PERCENT) / 100;
             dev.setInput(4, true);
             dev.resetClock();
             dev.runUntil(limitReachedMs + 10000);

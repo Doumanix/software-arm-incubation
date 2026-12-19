@@ -151,8 +151,8 @@ SCENARIO_METHOD(In16TestFixture, "Set F of the ETS images runs with the group ad
         THEN("the application runs and the 21 linked objects have their group addresses 5/5/(k+1)")
         {
             CHECK(wrongGroupAddresses("setF.eep.txt", 5,
-                                      {0, 4, 5, 9, 10, 14, 15, 19, 20, 24, 25, 29, 30, 34, 80, 82, 84, 85, 86, 88, 91}) ==
-                  std::vector<std::string>{});
+                                      {0, 4, 5, 9, 10, 14, 15, 19, 20, 24, 25, 29, 30, 34, 80, 82, 84, 85, 86, 88,
+                                       91}) == std::vector<std::string>{});
         }
 
         THEN("logic 3 has its external input 3A inverted and the tables hold 21 group addresses and 21 links")

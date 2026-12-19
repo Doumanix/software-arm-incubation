@@ -22,7 +22,7 @@ namespace
 
     // Layout of the default image of the ETS product database (ets2.vd_, SHA-256
     // C6EE38BC956F25D36E98E62CF0A46D1F1658C05FC5073906086A8A6AAC0C20BD), program "Schalten RM, VK, ZF 206001":
-    constexpr unsigned ADDR_TABLE_COUNT = 0x116; //!< number of addresses incl. the own address, then 2 bytes per address
+    constexpr unsigned ADDR_TABLE_COUNT = 0x116; //!< number of addresses incl. the own address, then 2 bytes each
     constexpr unsigned ASSOC_TABLE = 0x159;     //!< number of associations, then (address index, object) pairs
     constexpr unsigned OBJECT_TABLE = 0x19A;    //!< number of objects, RAM pointer, then 3 bytes per object
     constexpr unsigned OBJECT_TYPE_OFFSET = 2;   //!< type byte inside the 3 bytes of an object

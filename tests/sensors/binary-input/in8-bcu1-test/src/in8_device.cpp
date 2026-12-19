@@ -28,7 +28,7 @@ namespace
     // Layout of the default image of the ETS product database (ets2.vd_, SHA-256
     // 65B8BD379F00B4B07D0493C7218FCB2B938EA5D9B909B7FCC75FFB8D3B27C029), program "Universal Eingang 705402":
     // ADDRESS_TAB_SIZE 55, ASSOCTAB_ADDRESS 0x14D, ASSOCTAB_SIZE 55, COMMSTAB_ADDRESS 0x184
-    constexpr unsigned ADDR_TABLE_COUNT = 0x116;  //!< number of addresses incl. the own address, then 2 bytes per address
+    constexpr unsigned ADDR_TABLE_COUNT = 0x116;  //!< number of addresses incl. the own address, then 2 bytes each
     constexpr unsigned ADDR_TABLE_SIZE = 55;
     constexpr unsigned ASSOC_TABLE = 0x14D;      //!< number of associations, then (address index, object) pairs
     constexpr unsigned ASSOC_TABLE_SIZE = 55;
@@ -200,7 +200,8 @@ std::vector<uint8_t> In8Config::eepromImage() const
         const uint16_t address = in8ObjectAddress(object);
         result[ADDR_TABLE_COUNT - EEPROM_IMAGE_START + 3 + 2 * object] = address >> 8;
         result[ADDR_TABLE_COUNT - EEPROM_IMAGE_START + 4 + 2 * object] = address & 0xFF;
-        result[ASSOC_TABLE - EEPROM_IMAGE_START + 1 + 2 * object] = static_cast<uint8_t>(object + 1); // index 0 = own address
+        // Address index 0 is the own address
+        result[ASSOC_TABLE - EEPROM_IMAGE_START + 1 + 2 * object] = static_cast<uint8_t>(object + 1);
         result[ASSOC_TABLE - EEPROM_IMAGE_START + 2 + 2 * object] = static_cast<uint8_t>(object);
     }
 
@@ -210,11 +211,13 @@ std::vector<uint8_t> In8Config::eepromImage() const
         const unsigned function = functionOf(n);
         if (function == FUNCTION_DIM)
         {
-            result[OBJECT_TABLE - EEPROM_IMAGE_START + 2 + 3 * secondaryObject(n) + OBJECT_TYPE_OFFSET] = OBJECT_TYPE_4_BIT;
+            result[OBJECT_TABLE - EEPROM_IMAGE_START + 2 + 3 * secondaryObject(n) + OBJECT_TYPE_OFFSET] =
+                    OBJECT_TYPE_4_BIT;
         }
         if (function == FUNCTION_DIM_ENCODER)
         {
-            result[OBJECT_TABLE - EEPROM_IMAGE_START + 2 + 3 * primaryObject(n) + OBJECT_TYPE_OFFSET] = OBJECT_TYPE_1_BYTE;
+            result[OBJECT_TABLE - EEPROM_IMAGE_START + 2 + 3 * primaryObject(n) + OBJECT_TYPE_OFFSET] =
+                    OBJECT_TYPE_1_BYTE;
         }
     }
     return result;
