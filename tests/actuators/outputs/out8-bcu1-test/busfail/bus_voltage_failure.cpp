@@ -350,7 +350,7 @@ TEST_CASE_METHOD(Out8TestFixture, "OUT8 BUSFAIL - Late main loop", "[BUSFAIL]")
     CHECK(device.contacts() == Output1);
 }
 
-TEST_CASE_METHOD(Out8TestFixture, "OUT8 BUSFAIL - Feedback at the cold start", "[.][BUSFAIL]")
+TEST_CASE_METHOD(Out8TestFixture, "OUT8 BUSFAIL - Feedback at the cold start", "[BUSFAIL]")
 {
     // As without BUSFAIL: the start reports the state of every output once, with the inversion of its feedback
     // object, after the interrupts are unmasked again; the next passes of the main loop send nothing more
@@ -375,7 +375,7 @@ TEST_CASE_METHOD(Out8TestFixture, "OUT8 BUSFAIL - Feedback at the cold start", "
     device.checkFeedbackSentOnce(FEEDBACK_VALUES);
 }
 
-TEST_CASE_METHOD(Out8TestFixture, "OUT8 BUSFAIL - Feedback after the return", "[.][BUSFAIL]")
+TEST_CASE_METHOD(Out8TestFixture, "OUT8 BUSFAIL - Feedback after the return", "[BUSFAIL]")
 {
     // The start after the return reports every output once, also when a failure comes at the relay release and waits
     // for the end of the masked section (the next return starts again); the next passes send nothing more
@@ -408,7 +408,7 @@ TEST_CASE_METHOD(Out8TestFixture, "OUT8 BUSFAIL - Feedback after the return", "[
     device.checkFeedbackSentOnce(Output1);
 }
 
-TEST_CASE_METHOD(Out8TestFixture, "OUT8 BUSFAIL - Failure before the relay release sends no feedback", "[.][BUSFAIL]")
+TEST_CASE_METHOD(Out8TestFixture, "OUT8 BUSFAIL - Failure before the relay release sends no feedback", "[BUSFAIL]")
 {
     // A failure just before the relays are released ends the start without relays and without feedback; the next
     // return reports every output once

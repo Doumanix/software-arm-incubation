@@ -170,4 +170,7 @@ host_test_add_cases(${TARGET_BUSFAIL} out8_busfail
     "OUT8 BUSFAIL - Short dips"
     "OUT8 BUSFAIL - Damaged stored relay state"
     "OUT8 BUSFAIL - Late main loop"
+    "OUT8 BUSFAIL - Feedback at the cold start"
+    "OUT8 BUSFAIL - Feedback after the return"
+    "OUT8 BUSFAIL - Failure before the relay release sends no feedback"
 )
