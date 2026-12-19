@@ -16,22 +16,22 @@
 
 namespace
 {
-    constexpr unsigned DELAY_SETS_A_TO_E = catalogTime(0, 3); //!< 0x1FE upper half 0, 0x1D4 = 03
-    constexpr unsigned DELAY_SET_F = catalogTime(3, 3);     //!< 0x1FE = 30, 0x1D4 = 03
-    constexpr unsigned EDGE_DISTANCE_MS = 200;              //!< R-02, R-03: 40 edges 200 ms apart
-    constexpr unsigned EDGE_COUNT = 40;
-    constexpr unsigned RATE_LIMIT_PER_17_S = 30;              //!< set F: 0x1D3 = 1E
+    constexpr uint32_t DELAY_SETS_A_TO_E = catalogTime(0, 3); //!< 0x1FE upper half 0, 0x1D4 = 03
+    constexpr uint32_t DELAY_SET_F = catalogTime(3, 3);     //!< 0x1FE = 30, 0x1D4 = 03
+    constexpr uint32_t EDGE_DISTANCE_MS = 200;              //!< R-02, R-03: 40 edges 200 ms apart
+    constexpr uint32_t EDGE_COUNT = 40;
+    constexpr uint32_t RATE_LIMIT_PER_17_S = 30;              //!< set F: 0x1D3 = 1E
 
     /** Bit of input n in PowerUpInputs::highMask. */
-    constexpr unsigned inputHigh(unsigned input)
+    constexpr uint32_t inputHigh(uint32_t input)
     {
         return 1u << (input - 1);
     }
 
     /** 40 edges at the input, the first one rising at the given clock time. */
-    void toggleInput(In8Device& dev, unsigned input, unsigned firstEdgeMs)
+    void toggleInput(In8Device& dev, uint32_t input, uint32_t firstEdgeMs)
     {
-        for (unsigned k = 0; k < EDGE_COUNT; k++)
+        for (uint32_t k = 0; k < EDGE_COUNT; k++)
         {
             dev.edgeAt(input, (k % 2) == 0, firstEdgeMs + k * EDGE_DISTANCE_MS);
         }
@@ -53,9 +53,9 @@ SCENARIO("W-01 input 5 sends ON on both objects after the power-up delay", "[in8
 
             THEN("after 390 ms object 4 is 1 and object 12 is 1")
             {
-                REQUIRE(dev.sentOn(primaryObject(5)) == std::vector<unsigned>{1});
-                REQUIRE(dev.sentOn(secondaryObject(5)) == std::vector<unsigned>{1});
-                const unsigned time = dev.sentTimesOn(primaryObject(5))[0];
+                REQUIRE(dev.sentOn(primaryObject(5)) == std::vector<uint32_t>{1});
+                REQUIRE(dev.sentOn(secondaryObject(5)) == std::vector<uint32_t>{1});
+                const uint32_t time = dev.sentTimesOn(primaryObject(5))[0];
                 CAPTURE(time);
                 REQUIRE(withinCatalogTolerance(time, DELAY_SETS_A_TO_E));
                 REQUIRE(dev.sentTimesOn(secondaryObject(5))[0] == time);
@@ -75,8 +75,8 @@ SCENARIO("W-02 input 6 sends OFF on both objects after the power-up delay", "[in
 
             THEN("object 5 is 0 and object 13 is 0")
             {
-                REQUIRE(dev.sentOn(primaryObject(6)) == std::vector<unsigned>{0});
-                REQUIRE(dev.sentOn(secondaryObject(6)) == std::vector<unsigned>{0});
+                REQUIRE(dev.sentOn(primaryObject(6)) == std::vector<uint32_t>{0});
+                REQUIRE(dev.sentOn(secondaryObject(6)) == std::vector<uint32_t>{0});
             }
         }
     }
@@ -97,8 +97,8 @@ SCENARIO("W-03 input 7 sends the commands of its current edge after the power-up
 
             THEN("object 6 is 1 and object 14 is 0")
             {
-                REQUIRE(dev.sentOn(primaryObject(7)) == std::vector<unsigned>{1});
-                REQUIRE(dev.sentOn(secondaryObject(7)) == std::vector<unsigned>{0});
+                REQUIRE(dev.sentOn(primaryObject(7)) == std::vector<uint32_t>{1});
+                REQUIRE(dev.sentOn(secondaryObject(7)) == std::vector<uint32_t>{0});
             }
         }
     }
@@ -134,10 +134,10 @@ SCENARIO("W-05 no telegram before the power-up delay of 3.12 s", "[in8][katalog]
 
             THEN("the first telegram comes after 3.12 s, object 1 is 1")
             {
-                const unsigned first = dev.firstSentTime();
+                const uint32_t first = dev.firstSentTime();
                 CAPTURE(first);
                 REQUIRE(withinCatalogTolerance(first, DELAY_SET_F));
-                REQUIRE(dev.sentOn(primaryObject(2)) == std::vector<unsigned>{1});
+                REQUIRE(dev.sentOn(primaryObject(2)) == std::vector<uint32_t>{1});
                 REQUIRE(dev.sentTimesOn(primaryObject(2))[0] == first);
             }
         }
@@ -184,8 +184,8 @@ SCENARIO("W-07 an input that is 1 at the power-up sends its state exactly once",
 
             THEN("object 0 is 1 and object 8 is 0 exactly once, no further edge reaction")
             {
-                REQUIRE(dev.sentOn(primaryObject(1)) == std::vector<unsigned>{1});
-                REQUIRE(dev.sentOn(secondaryObject(1)) == std::vector<unsigned>{0});
+                REQUIRE(dev.sentOn(primaryObject(1)) == std::vector<uint32_t>{1});
+                REQUIRE(dev.sentOn(secondaryObject(1)) == std::vector<uint32_t>{0});
             }
         }
     }
@@ -204,7 +204,7 @@ SCENARIO("W-08 dimming input 2 sends ON after the power-up", "[in8][katalog][w][
 
             THEN("object 1 is 1")
             {
-                REQUIRE(dev.sentOn(primaryObject(2)) == std::vector<unsigned>{1});
+                REQUIRE(dev.sentOn(primaryObject(2)) == std::vector<uint32_t>{1});
             }
         }
     }
@@ -222,7 +222,7 @@ SCENARIO("W-09 dimming input 3 sends OFF after the power-up", "[in8][katalog][w]
 
             THEN("object 2 is 0")
             {
-                REQUIRE(dev.sentOn(primaryObject(3)) == std::vector<unsigned>{0});
+                REQUIRE(dev.sentOn(primaryObject(3)) == std::vector<uint32_t>{0});
             }
         }
     }
@@ -240,7 +240,7 @@ SCENARIO("W-10 blind input 2 sends UP after the power-up", "[in8][katalog][w][.]
 
             THEN("object 9 is 0 (UP)")
             {
-                REQUIRE(dev.sentOn(secondaryObject(2)) == std::vector<unsigned>{0});
+                REQUIRE(dev.sentOn(secondaryObject(2)) == std::vector<uint32_t>{0});
             }
         }
     }
@@ -258,7 +258,7 @@ SCENARIO("W-11 blind input 3 sends DOWN after the power-up", "[in8][katalog][w][
 
             THEN("object 10 is 1 (DOWN)")
             {
-                REQUIRE(dev.sentOn(secondaryObject(3)) == std::vector<unsigned>{1});
+                REQUIRE(dev.sentOn(secondaryObject(3)) == std::vector<uint32_t>{1});
             }
         }
     }
@@ -275,7 +275,7 @@ SCENARIO("W-12 dim encoder input 1 sends the value of the rising edge after the 
 
             THEN("object 0 is 100")
             {
-                REQUIRE(dev.sentOn(primaryObject(1)) == std::vector<unsigned>{100});
+                REQUIRE(dev.sentOn(primaryObject(1)) == std::vector<uint32_t>{100});
             }
         }
     }
@@ -295,7 +295,7 @@ SCENARIO("W-13 dim encoder input 3 sends the value of its current state after th
 
             THEN("object 2 is 20")
             {
-                REQUIRE(dev.sentOn(primaryObject(3)) == std::vector<unsigned>{20});
+                REQUIRE(dev.sentOn(primaryObject(3)) == std::vector<uint32_t>{20});
             }
         }
     }
@@ -316,7 +316,7 @@ SCENARIO("W-14 dim encoder input 4 sends its value once and does not change it w
 
             THEN("object 3 is 100 once, then nothing")
             {
-                REQUIRE(dev.sentOn(primaryObject(4)) == std::vector<unsigned>{100});
+                REQUIRE(dev.sentOn(primaryObject(4)) == std::vector<uint32_t>{100});
             }
         }
     }
@@ -343,8 +343,8 @@ SCENARIO("R-01 an edge within the first 17 s is sent while the limit is not reac
 
             THEN("object 2 is 1 and object 10 is 0")
             {
-                REQUIRE(dev.sentOn(primaryObject(3)) == std::vector<unsigned>{1});
-                REQUIRE(dev.sentOn(secondaryObject(3)) == std::vector<unsigned>{0});
+                REQUIRE(dev.sentOn(primaryObject(3)) == std::vector<uint32_t>{1});
+                REQUIRE(dev.sentOn(secondaryObject(3)) == std::vector<uint32_t>{0});
                 REQUIRE(dev.sentCount() == powerUpTelegrams + 2);
             }
         }

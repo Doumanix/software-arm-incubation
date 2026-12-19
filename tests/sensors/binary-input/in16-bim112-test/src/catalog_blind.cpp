@@ -32,8 +32,8 @@ SCENARIO("J-01 a long press of A moves up", "[in16][katalog][j]")
 
             THEN("object 0 is 0 at 1 s, nothing on release")
             {
-                REQUIRE(dev.sentOn(0) == std::vector<unsigned>{0});
-                const unsigned time = dev.sentTimesOn(0)[0];
+                REQUIRE(dev.sentOn(0) == std::vector<uint32_t>{0});
+                const uint32_t time = dev.sentTimesOn(0)[0];
                 CAPTURE(time);
                 REQUIRE(withinCatalogTolerance(time, CATALOG_LONG_PRESS_MS));
                 REQUIRE(dev.sentCount() == 1);
@@ -57,8 +57,8 @@ SCENARIO("J-02 a long press of B moves down", "[in16][katalog][j]")
 
             THEN("object 0 is 1 at 1 s")
             {
-                REQUIRE(dev.sentOn(0) == std::vector<unsigned>{1});
-                const unsigned time = dev.sentTimesOn(0)[0];
+                REQUIRE(dev.sentOn(0) == std::vector<uint32_t>{1});
+                const uint32_t time = dev.sentTimesOn(0)[0];
                 CAPTURE(time);
                 REQUIRE(withinCatalogTolerance(time, CATALOG_LONG_PRESS_MS));
                 REQUIRE(dev.sentCount() == 1);
@@ -82,7 +82,7 @@ SCENARIO("J-03 short presses of A and B send slat/stop", "[in16][katalog][j]")
 
             THEN("object 1 is 0, then 1, each on release")
             {
-                REQUIRE(dev.sentOn(1) == std::vector<unsigned>{0, 1});
+                REQUIRE(dev.sentOn(1) == std::vector<uint32_t>{0, 1});
                 REQUIRE(dev.sentCount() == 2);
             }
         }
@@ -104,7 +104,7 @@ SCENARIO("J-04 short presses of C and D move", "[in16][katalog][j]")
 
             THEN("object 10 is 1, then 0")
             {
-                REQUIRE(dev.sentOn(10) == std::vector<unsigned>{1, 0});
+                REQUIRE(dev.sentOn(10) == std::vector<uint32_t>{1, 0});
                 REQUIRE(dev.sentCount() == 2);
             }
         }
@@ -126,8 +126,8 @@ SCENARIO("J-05 a long press of C sends slat/stop", "[in16][katalog][j]")
 
             THEN("object 11 is 1 at 1 s")
             {
-                REQUIRE(dev.sentOn(11) == std::vector<unsigned>{1});
-                const unsigned time = dev.sentTimesOn(11)[0];
+                REQUIRE(dev.sentOn(11) == std::vector<uint32_t>{1});
+                const uint32_t time = dev.sentTimesOn(11)[0];
                 CAPTURE(time);
                 REQUIRE(withinCatalogTolerance(time, CATALOG_LONG_PRESS_MS));
                 REQUIRE(dev.sentCount() == 1);
@@ -152,8 +152,8 @@ SCENARIO("J-06 one-button blind moves against the value for change of direction"
 
             THEN("object 20 is 0 at 1 s")
             {
-                REQUIRE(dev.sentOn(20) == std::vector<unsigned>{0});
-                const unsigned time = dev.sentTimesOn(20)[0];
+                REQUIRE(dev.sentOn(20) == std::vector<uint32_t>{0});
+                const uint32_t time = dev.sentTimesOn(20)[0];
                 CAPTURE(time);
                 REQUIRE(withinCatalogTolerance(time, CATALOG_LONG_PRESS_MS));
                 REQUIRE(dev.sentCount() == 1);
@@ -181,11 +181,11 @@ SCENARIO("J-07 a short press of the one-button blind sends the complement on sla
 
             THEN("object 20 is 1 at 1 s; on the short press object 21 is 1")
             {
-                REQUIRE(dev.sentOn(20) == std::vector<unsigned>{1});
-                const unsigned time = dev.sentTimesOn(20)[0];
+                REQUIRE(dev.sentOn(20) == std::vector<uint32_t>{1});
+                const uint32_t time = dev.sentTimesOn(20)[0];
                 CAPTURE(time);
                 REQUIRE(withinCatalogTolerance(time, CATALOG_LONG_PRESS_MS));
-                REQUIRE(dev.sentOn(21) == std::vector<unsigned>{1});
+                REQUIRE(dev.sentOn(21) == std::vector<uint32_t>{1});
                 REQUIRE(dev.sentCount() == 2);
             }
         }
@@ -206,7 +206,7 @@ SCENARIO("J-08 a short press of the one-button blind F moves", "[in16][katalog][
 
             THEN("object 25 is 0")
             {
-                REQUIRE(dev.sentOn(25) == std::vector<unsigned>{0});
+                REQUIRE(dev.sentOn(25) == std::vector<uint32_t>{0});
                 REQUIRE(dev.sentCount() == 1);
             }
         }
@@ -230,8 +230,8 @@ SCENARIO("J-09 a long press of the one-button blind F sends the complement on sl
 
             THEN("object 26 is 0 at 1 s")
             {
-                REQUIRE(dev.sentOn(26) == std::vector<unsigned>{0});
-                const unsigned time = dev.sentTimesOn(26)[0];
+                REQUIRE(dev.sentOn(26) == std::vector<uint32_t>{0});
+                const uint32_t time = dev.sentTimesOn(26)[0];
                 CAPTURE(time);
                 REQUIRE(withinCatalogTolerance(time, CATALOG_LONG_PRESS_MS));
                 REQUIRE(dev.sentCount() == 1);

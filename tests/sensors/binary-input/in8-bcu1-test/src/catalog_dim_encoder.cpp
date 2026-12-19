@@ -18,14 +18,14 @@
 
 namespace
 {
-    constexpr unsigned CHANGE_START_MS = 5000;           //!< assumption: value change starts after 5 s
-    constexpr unsigned CHANGE_STEP_MS = catalogTime(2, 3); //!< 0x1F8 = 02 (520 ms), factor 3 (P3 = 03)
-    constexpr int CHANGE_STEP = 5;                      //!< P0 bits 7..4 of input 4
-    constexpr unsigned SHORT_PRESS_MS = 300;
-    constexpr unsigned PAUSE_MS = 500;
+    constexpr uint32_t CHANGE_START_MS = 5000;           //!< assumption: value change starts after 5 s
+    constexpr uint32_t CHANGE_STEP_MS = catalogTime(2, 3); //!< 0x1F8 = 02 (520 ms), factor 3 (P3 = 03)
+    constexpr int32_t CHANGE_STEP = 5;                      //!< P0 bits 7..4 of input 4
+    constexpr uint32_t SHORT_PRESS_MS = 300;
+    constexpr uint32_t PAUSE_MS = 500;
 
     /** Input n rises and falls after the given time; the clock shows 0 at the rising edge. */
-    void press(In8Device& dev, unsigned input, unsigned durationMs)
+    void press(In8Device& dev, uint32_t input, uint32_t durationMs)
     {
         dev.setInput(input, true);
         dev.resetClock();
@@ -37,20 +37,20 @@ namespace
      *        change by 5 every 1.56 s in one direction.
      * @return the direction of the change, +5 or -5
      */
-    int requireValueChange(const In8Device& dev)
+    int32_t requireValueChange(const In8Device& dev)
     {
-        const std::vector<unsigned> values = dev.sentOn(primaryObject(4));
-        const std::vector<unsigned> times = dev.sentTimesOn(primaryObject(4));
+        const std::vector<uint32_t> values = dev.sentOn(primaryObject(4));
+        const std::vector<uint32_t> times = dev.sentTimesOn(primaryObject(4));
         REQUIRE(values.size() >= 3);
         REQUIRE(times[0] == 0);
         CAPTURE(times[1]);
         REQUIRE(withinCatalogTolerance(times[1], CHANGE_START_MS));
-        const int step = static_cast<int>(values[1]) - static_cast<int>(values[0]);
+        const int32_t step = static_cast<int32_t>(values[1]) - static_cast<int32_t>(values[0]);
         REQUIRE(((step == CHANGE_STEP) || (step == -CHANGE_STEP)));
         for (size_t k = 2; k < values.size(); k++)
         {
             CAPTURE(k, values[k - 1], values[k], times[k - 1], times[k]);
-            REQUIRE(static_cast<int>(values[k]) - static_cast<int>(values[k - 1]) == step);
+            REQUIRE(static_cast<int32_t>(values[k]) - static_cast<int32_t>(values[k - 1]) == step);
             REQUIRE(withinCatalogTolerance(times[k] - times[k - 1], CHANGE_STEP_MS));
         }
         return step;
@@ -75,8 +75,8 @@ SCENARIO("DW-01 the value is sent once on the rising edge", "[in8][katalog][dw]"
 
             THEN("object 0 is 100 once at the rising edge")
             {
-                REQUIRE(dev.sentOn(primaryObject(1)) == std::vector<unsigned>{100});
-                REQUIRE(dev.sentTimesOn(primaryObject(1)) == std::vector<unsigned>{0});
+                REQUIRE(dev.sentOn(primaryObject(1)) == std::vector<uint32_t>{100});
+                REQUIRE(dev.sentTimesOn(primaryObject(1)) == std::vector<uint32_t>{0});
             }
         }
     }
@@ -98,8 +98,8 @@ SCENARIO("DW-02 a normally closed contact sends its value on the falling edge", 
 
             THEN("only on the falling edge object 1 is 50")
             {
-                REQUIRE(dev.sentOn(primaryObject(2)) == std::vector<unsigned>{50});
-                REQUIRE(dev.sentTimesOn(primaryObject(2)) == std::vector<unsigned>{SHORT_PRESS_MS});
+                REQUIRE(dev.sentOn(primaryObject(2)) == std::vector<uint32_t>{50});
+                REQUIRE(dev.sentTimesOn(primaryObject(2)) == std::vector<uint32_t>{SHORT_PRESS_MS});
             }
         }
     }
@@ -121,7 +121,7 @@ SCENARIO("DW-03 a switch sends one value per edge", "[in8][katalog][dw][.][in8-a
 
             THEN("object 2 is 200, then 20")
             {
-                REQUIRE(dev.sentOn(primaryObject(3)) == (std::vector<unsigned>{200, 20}));
+                REQUIRE(dev.sentOn(primaryObject(3)) == (std::vector<uint32_t>{200, 20}));
             }
         }
     }
@@ -138,11 +138,11 @@ SCENARIO("DW-04 a long press changes the value after 5 s, the direction alternat
         {
             press(dev, 4, 20000);
             dev.runFor(PAUSE_MS);
-            const int first = requireValueChange(dev);
+            const int32_t first = requireValueChange(dev);
             dev.clearSent();
             press(dev, 4, 20000);
             dev.runFor(PAUSE_MS);
-            const int second = requireValueChange(dev);
+            const int32_t second = requireValueChange(dev);
 
             THEN("the value changes by 5 every 1.56 s from 5 s on, the second time in the other direction")
             {
@@ -160,9 +160,9 @@ SCENARIO("DW-05 after a value change a short press sends the changed value", "[i
         In8Device dev(In8Config::setD());
         press(dev, 4, CHANGE_START_MS + 2 * CHANGE_STEP_MS + 100);
         dev.runFor(PAUSE_MS);
-        const std::vector<unsigned> values = dev.sentOn(primaryObject(4));
+        const std::vector<uint32_t> values = dev.sentOn(primaryObject(4));
         REQUIRE(values.size() >= 3);
-        const unsigned x = values.back();
+        const uint32_t x = values.back();
         REQUIRE(x != 100);
         dev.clearSent();
 
@@ -173,7 +173,7 @@ SCENARIO("DW-05 after a value change a short press sends the changed value", "[i
 
             THEN("object 3 is x")
             {
-                REQUIRE(dev.sentOn(primaryObject(4)) == std::vector<unsigned>{x});
+                REQUIRE(dev.sentOn(primaryObject(4)) == std::vector<uint32_t>{x});
             }
         }
     }
@@ -189,7 +189,7 @@ SCENARIO("DW-06 the value change stops at the limit", "[in8][katalog][dw]")
         WHEN("input 4 is held until the value reaches its limit and 10 s longer")
         {
             // From 100 by 5: at most (255 - 100) / 5 = 31 changes after the start of 5 s
-            const unsigned limitReachedMs =
+            const uint32_t limitReachedMs =
                     CHANGE_START_MS + 31 * CHANGE_STEP_MS * (100 + CATALOG_TOLERANCE_PERCENT) / 100;
             dev.setInput(4, true);
             dev.resetClock();
@@ -197,10 +197,10 @@ SCENARIO("DW-06 the value change stops at the limit", "[in8][katalog][dw]")
 
             THEN("the value stays at 0 or 255 and no further telegrams are sent")
             {
-                const std::vector<unsigned> values = dev.sentOn(primaryObject(4));
-                const std::vector<unsigned> times = dev.sentTimesOn(primaryObject(4));
+                const std::vector<uint32_t> values = dev.sentOn(primaryObject(4));
+                const std::vector<uint32_t> times = dev.sentTimesOn(primaryObject(4));
                 REQUIRE(values.size() >= 2);
-                const unsigned last = values.back();
+                const uint32_t last = values.back();
                 REQUIRE(((last == 0) || (last == 255)));
                 REQUIRE(values[values.size() - 2] != last);
                 REQUIRE(times.back() <= limitReachedMs);
@@ -225,7 +225,7 @@ SCENARIO("DW-07 every short press sends the value", "[in8][katalog][dw]")
 
             THEN("object 0 is 100 twice")
             {
-                REQUIRE(dev.sentOn(primaryObject(1)) == (std::vector<unsigned>{100, 100}));
+                REQUIRE(dev.sentOn(primaryObject(1)) == (std::vector<uint32_t>{100, 100}));
             }
         }
     }
@@ -248,7 +248,7 @@ SCENARIO("DWS-01 lock begin sends the value of the rising edge", "[in8][katalog]
 
             THEN("object 4 is 100")
             {
-                REQUIRE(dev.sentOn(primaryObject(5)) == std::vector<unsigned>{100});
+                REQUIRE(dev.sentOn(primaryObject(5)) == std::vector<uint32_t>{100});
             }
         }
     }
@@ -291,14 +291,14 @@ SCENARIO("DWS-03 lock = 0: lock begin sends the value of the rising edge, the ed
         WHEN("object 21 receives 0, then input 6 rises")
         {
             dev.receiveObject(lockObject(6), 0);
-            const std::vector<unsigned> atLock = dev.sentOn(primaryObject(6));
+            const std::vector<uint32_t> atLock = dev.sentOn(primaryObject(6));
             dev.clearSent();
             dev.setInput(6, true);
             dev.runFor(PAUSE_MS);
 
             THEN("object 5 is 200 at the lock begin, the edge sends nothing")
             {
-                REQUIRE(atLock == std::vector<unsigned>{200});
+                REQUIRE(atLock == std::vector<uint32_t>{200});
                 REQUIRE(dev.sentOn(primaryObject(6)).empty());
             }
         }
@@ -324,7 +324,7 @@ SCENARIO("DWS-04 lock end sends the value of the current state", "[in8][katalog]
 
             THEN("object 5 is 200 (current state: rising)")
             {
-                REQUIRE(dev.sentOn(primaryObject(6)) == std::vector<unsigned>{200});
+                REQUIRE(dev.sentOn(primaryObject(6)) == std::vector<uint32_t>{200});
             }
         }
     }

@@ -125,7 +125,7 @@ SCENARIO("A-05 feedback 2 is sent with the new state after the bus voltage retur
             THEN("the contact of output 2 is closed and feedback 2 sends 1")
             {
                 REQUIRE(dev.contactClosed(2));
-                const std::vector<unsigned> feedback = dev.sentFeedback(2);
+                const std::vector<uint32_t> feedback = dev.sentFeedback(2);
                 REQUIRE_FALSE(feedback.empty());
                 REQUIRE(feedback.back() == 1);
             }

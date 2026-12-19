@@ -23,33 +23,33 @@ namespace
 {
     // User EEPROM of MASK0701 from 0x3f00 (sblib/inc/sblib/eib/userEepromMASK0701.h:25); the images end with the
     // parameter segment of the application M-0083_A-0030-20-78A0 (0x4400, 1286 bytes)
-    constexpr unsigned EEPROM_IMAGE_START = 0x3F00;
-    constexpr unsigned EEPROM_IMAGE_END = 0x4400 + 1286 - 1;
+    constexpr uint32_t EEPROM_IMAGE_START = 0x3F00;
+    constexpr uint32_t EEPROM_IMAGE_END = 0x4400 + 1286 - 1;
 
     // Application ID 00 83 00 30 20 of the ETS download: manufacturer 0x0083 (MDT), device type 0x0030, version 0x20
-    constexpr int MANUFACTURER_ID = 0x0083;
-    constexpr int DEVICE_TYPE = 0x0030;
-    constexpr int APPLICATION_VERSION = 0x20;
+    constexpr int32_t MANUFACTURER_ID = 0x0083;
+    constexpr int32_t DEVICE_TYPE = 0x0030;
+    constexpr int32_t APPLICATION_VERSION = 0x20;
 
-    constexpr unsigned GROUP_MAIN = 5;
+    constexpr uint32_t GROUP_MAIN = 5;
 
     // Set F: parameter "Logical object 3 A (external)" of logic 3 (P-6626, 0x4400 + offset 0x4B5) and its value
     // "inverted active" (ETS product database M-0083_A-0030-20)
-    constexpr unsigned LOGIC_3_EXTERNAL_3A = 0x48B5;
+    constexpr uint32_t LOGIC_3_EXTERNAL_3A = 0x48B5;
     constexpr uint8_t EXTERNAL_3A_INVERTED = 0x02;
 
     // Address and association table of the ETS images, as pointed to by 0x3f78 and 0x3f7a
     // (sblib/inc/sblib/eib/userEepromBCU2.h:260-261, 0x378/0x37A from 0x3f00); byte 0 is the number of entries, the
     // address table counts the own address (sblib/src/eib/com_objects.cpp:331, firstObjectAddr())
-    constexpr unsigned ADDRESS_TABLE = 0x4000;
-    constexpr unsigned ASSOCIATION_TABLE = 0x4201;
+    constexpr uint32_t ADDRESS_TABLE = 0x4000;
+    constexpr uint32_t ASSOCIATION_TABLE = 0x4201;
 
     /**
      * Starts the application on the image of the set and returns the linked objects whose group address in the image
      * is not 5/middle/(object + 1), one text per object. The application has to run after the start.
      */
-    std::vector<std::string> wrongGroupAddresses(const std::string& imageFile, unsigned middle,
-                                                 const std::vector<unsigned>& objects)
+    std::vector<std::string> wrongGroupAddresses(const std::string& imageFile, uint32_t middle,
+                                                 const std::vector<uint32_t>& objects)
     {
         const EepromImage image = loadEepromImage(HOST_TEST_SOURCE_DIR "/images/" + imageFile);
         REQUIRE(image.startAddress == EEPROM_IMAGE_START);
@@ -60,7 +60,7 @@ namespace
         CHECK(bcu.applicationRunning());
 
         std::vector<std::string> wrong;
-        for (const unsigned object : objects)
+        for (const uint32_t object : objects)
         {
             const uint16_t expected = groupAddress(GROUP_MAIN, middle, object + 1);
             const uint16_t actual = mask0701GroupAddressOfObject(image, object);

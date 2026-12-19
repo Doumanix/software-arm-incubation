@@ -17,26 +17,26 @@
 #include <vector>
 
 /** Channels A to P of the BE-16000.01 (config.h:42). */
-constexpr unsigned IN16_CHANNELS = 16;
+constexpr uint32_t IN16_CHANNELS = 16;
 /** Objects 5c to 5c + 4 of the 16 channels and 80 to 91 of the four logic blocks. */
-constexpr unsigned IN16_OBJECTS = 92;
+constexpr uint32_t IN16_OBJECTS = 92;
 
 // Times of the scenarios and their tolerance (assumption): nominal time = parameter value,
 // stage 1 +-2 %, at least +-2 ms. One place for all scenarios.
-constexpr unsigned CATALOG_TOLERANCE_PERCENT = 2;
-constexpr unsigned CATALOG_MIN_TOLERANCE_MS = 2;
-constexpr unsigned CATALOG_DEBOUNCE_MS = 30;      //!< 0x4574 = 001E in all sets
-constexpr unsigned CATALOG_LONG_PRESS_MS = 1000;   //!< T_L, 0x4576 = 03E8 in all sets
-constexpr unsigned CATALOG_SHORT_HOLD_MS = 300;    //!< "kurz"
-constexpr unsigned CATALOG_LONG_HOLD_MS = 2000;    //!< "lang"
-constexpr unsigned CATALOG_STARTUP_MS = 1000;     //!< device start-up time 0x48DE = 0001, sets A to F
-constexpr unsigned CATALOG_STARTUP_SET_G_MS = 5000; //!< 0x48DE = 0005, set G
-constexpr unsigned CATALOG_CYCLE_MS = 10000;      //!< K+0x1E = 000A s, set A channel F, set G channel H
-constexpr unsigned CATALOG_DELAY_MS = 5000;       //!< K+0x1E = 0005 s, set A channels G and H
-constexpr unsigned CATALOG_DIM_REPEAT_MS = 500;    //!< K+0x1E = 01F4 ms, set C channel F
+constexpr uint32_t CATALOG_TOLERANCE_PERCENT = 2;
+constexpr uint32_t CATALOG_MIN_TOLERANCE_MS = 2;
+constexpr uint32_t CATALOG_DEBOUNCE_MS = 30;      //!< 0x4574 = 001E in all sets
+constexpr uint32_t CATALOG_LONG_PRESS_MS = 1000;   //!< T_L, 0x4576 = 03E8 in all sets
+constexpr uint32_t CATALOG_SHORT_HOLD_MS = 300;    //!< "kurz"
+constexpr uint32_t CATALOG_LONG_HOLD_MS = 2000;    //!< "lang"
+constexpr uint32_t CATALOG_STARTUP_MS = 1000;     //!< device start-up time 0x48DE = 0001, sets A to F
+constexpr uint32_t CATALOG_STARTUP_SET_G_MS = 5000; //!< 0x48DE = 0005, set G
+constexpr uint32_t CATALOG_CYCLE_MS = 10000;      //!< K+0x1E = 000A s, set A channel F, set G channel H
+constexpr uint32_t CATALOG_DELAY_MS = 5000;       //!< K+0x1E = 0005 s, set A channels G and H
+constexpr uint32_t CATALOG_DIM_REPEAT_MS = 500;    //!< K+0x1E = 01F4 ms, set C channel F
 
 /** True if a measured time lies within the tolerance (2 %, at least 2 ms) around the nominal time. */
-bool withinCatalogTolerance(unsigned measuredMs, unsigned nominalMs);
+bool withinCatalogTolerance(uint32_t measuredMs, uint32_t nominalMs);
 
 /** The 4 data bytes of a counter value, DPT 12.001 big-endian (assumption). */
 std::vector<uint8_t> counterData(uint32_t value);
@@ -53,7 +53,7 @@ EepromImage loadSetImage(char set);
  *          octets pointer to the RAM flags and then 4 octets per object: data pointer (2), config byte, type
  *          (entryOffset(), com_objectsBCU2.cpp:17; ComConfigBCU2, sblib/inc/sblib/eib/typesBCU2.h:18).
  */
-unsigned objectConfigAddress(const EepromImage& image, unsigned object);
+uint32_t objectConfigAddress(const EepromImage& image, uint32_t object);
 
 /** Telegrams kept or discarded at the start of an In16Device. */
 enum class PowerUpTelegrams
@@ -65,9 +65,9 @@ enum class PowerUpTelegrams
 /** State of the inputs at the begin of the power-up and one change of an input during the start-up time. */
 struct PowerUpInputs
 {
-    unsigned highMask = 0;  //!< bit c set: channel c (A = 0) is 1 already at the begin of the power-up
+    uint32_t highMask = 0;  //!< bit c set: channel c (A = 0) is 1 already at the begin of the power-up
     char changeChannel = 0; //!< channel that changes during the start-up time, 0 = none
-    unsigned changeAtMs = 0; //!< time of the change after the begin of the power-up
+    uint32_t changeAtMs = 0; //!< time of the change after the begin of the power-up
 };
 
 /**
@@ -96,43 +96,43 @@ public:
     /** Channel changes, without waiting for the debounce time (for the debouncing scenarios). */
     void setInputPin(char channel, bool value);
     /** Channel changes so that the edge is valid at the given clock time. */
-    void edgeAt(char channel, bool value, unsigned clockMs);
+    void edgeAt(char channel, bool value, uint32_t clockMs);
     /** Rising edge now, falling edge valid holdMs later; returns at the falling edge. */
-    void press(char channel, unsigned holdMs);
+    void press(char channel, uint32_t holdMs);
     /** Object k receives a group write telegram with a 6 bit value on its group address. */
-    void receiveObject(unsigned object, unsigned value);
+    void receiveObject(uint32_t object, uint32_t value);
     /** Object k receives a group response with a 6 bit value on its group address, e.g. the answer to a query. */
-    void receiveObjectResponse(unsigned object, unsigned value);
+    void receiveObjectResponse(uint32_t object, uint32_t value);
     /** A group read request arrives on the group address of object k. */
-    void readObject(unsigned object);
+    void readObject(uint32_t object);
     /** Lets the time pass in steps of 1 ms. */
-    void runFor(unsigned milliseconds);
+    void runFor(uint32_t milliseconds);
     /** Lets the time pass until the clock shows the given time. */
-    void runUntil(unsigned clockMs);
+    void runUntil(uint32_t clockMs);
     /** The clock shows 0 from now on. */
     void resetClock();
 
     // --- observations ---
     /** Time on the clock. */
-    unsigned clock() const;
+    uint32_t clock() const;
     /** Group address of object k in the image; the case fails if the object has none. */
-    uint16_t addressOf(unsigned object) const;
+    uint16_t addressOf(uint32_t object) const;
     /** Values (6 bit value or first data byte) of the group writes on the address of object k. */
-    std::vector<unsigned> sentOn(unsigned object) const;
+    std::vector<uint32_t> sentOn(uint32_t object) const;
     /** Data bytes of these group writes, e.g. the 4 bytes of a counter. */
-    std::vector<std::vector<uint8_t>> sentDataOn(unsigned object) const;
+    std::vector<std::vector<uint8_t>> sentDataOn(uint32_t object) const;
     /** Clock times of these group writes; resetClock() also moves the times of the telegrams sent before. */
-    std::vector<unsigned> sentTimesOn(unsigned object) const;
+    std::vector<uint32_t> sentTimesOn(uint32_t object) const;
     /** Number of the group read requests the device has sent on the address of object k. */
-    size_t readRequestsOn(unsigned object) const;
+    size_t readRequestsOn(uint32_t object) const;
     /** Number of all group read requests the device has sent. */
     size_t readRequests() const;
     /** Value of object k in the device (ComObjects::objectRead()). */
-    unsigned objectValue(unsigned object) const;
+    uint32_t objectValue(uint32_t object) const;
     /** Values of the group responses on the address of object k. */
-    std::vector<unsigned> responsesOn(unsigned object) const;
+    std::vector<uint32_t> responsesOn(uint32_t object) const;
     /** Clock times of all sent telegrams, in sending order. */
-    std::vector<unsigned> sentTimes() const;
+    std::vector<uint32_t> sentTimes() const;
     /** Forgets the sent telegrams and their times. */
     void clearSent();
 
@@ -141,8 +141,8 @@ private:
 
     In16TestFixture fixture;
     EepromImage image;
-    unsigned clockStart;
-    std::vector<unsigned> times; //!< system time of each telegram in sentTelegrams()
+    uint32_t clockStart;
+    std::vector<uint32_t> times; //!< system time of each telegram in sentTelegrams()
 };
 
 #endif /* IN16_DEVICE_H_ */

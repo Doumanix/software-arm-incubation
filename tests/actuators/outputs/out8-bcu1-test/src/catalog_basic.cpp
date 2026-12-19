@@ -175,7 +175,7 @@ SCENARIO("R-01 feedback 1 reports 1 on ON and 0 on OFF", "[out8][katalog][R]")
 
             THEN("feedback 1 sends 1")
             {
-                REQUIRE(dev.sentFeedback(1) == std::vector<unsigned>{1});
+                REQUIRE(dev.sentFeedback(1) == std::vector<uint32_t>{1});
             }
 
             AND_WHEN("switching object 1 then receives OFF")
@@ -185,7 +185,7 @@ SCENARIO("R-01 feedback 1 reports 1 on ON and 0 on OFF", "[out8][katalog][R]")
 
                 THEN("feedback 1 sends 0")
                 {
-                    REQUIRE(dev.sentFeedback(1) == std::vector<unsigned>{0});
+                    REQUIRE(dev.sentFeedback(1) == std::vector<uint32_t>{0});
                 }
             }
         }
@@ -205,7 +205,7 @@ SCENARIO("R-02 inverted feedback 3 reports 0 on ON and 1 on OFF", "[out8][katalo
 
             THEN("feedback 3 sends 0")
             {
-                REQUIRE(dev.sentFeedback(3) == std::vector<unsigned>{0});
+                REQUIRE(dev.sentFeedback(3) == std::vector<uint32_t>{0});
             }
 
             AND_WHEN("switching object 3 then receives OFF")
@@ -215,7 +215,7 @@ SCENARIO("R-02 inverted feedback 3 reports 0 on ON and 1 on OFF", "[out8][katalo
 
                 THEN("feedback 3 sends 1")
                 {
-                    REQUIRE(dev.sentFeedback(3) == std::vector<unsigned>{1});
+                    REQUIRE(dev.sentFeedback(3) == std::vector<uint32_t>{1});
                 }
             }
         }

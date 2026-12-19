@@ -40,8 +40,8 @@ void ScenarioDevice::start(const std::vector<uint8_t>& eepromImage, const int ma
     clearSent();
 }
 
-void ScenarioDevice::startKeepingSent(const std::vector<uint8_t>& eepromImage, const int manufacturer,
-                                      const int deviceType, const int version)
+void ScenarioDevice::startKeepingSent(const std::vector<uint8_t>& eepromImage, const int32_t manufacturer,
+                                      const int32_t deviceType, const int32_t version)
 {
     // Same steps as executeTestOnBcu() of the sblib test framework up to the first test step
     bcuUnderTest = currentBcu;
@@ -150,7 +150,7 @@ void ScenarioDevice::receiveWriteData(const uint16_t address, const std::vector<
     receiveTelegram(address, APCI_GROUP_VALUE_WRITE_PDU, data);
 }
 
-void ScenarioDevice::receiveResponse(const uint16_t address, const unsigned value)
+void ScenarioDevice::receiveResponse(const uint16_t address, const uint32_t value)
 {
     // Group value response with the value in the six lower bits
     receiveTelegram(address, static_cast<uint8_t>(APCI_GROUP_VALUE_RESPONSE_PDU | (value & 0x3F)), {});

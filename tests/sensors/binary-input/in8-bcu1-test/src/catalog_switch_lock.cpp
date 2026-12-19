@@ -17,11 +17,11 @@
 
 namespace
 {
-    constexpr unsigned CYCLE_INPUT_1_AND_3 = catalogTime(3, 3); //!< 0x1F6 = 30, 0x1F7 = 30, factor 3
+    constexpr uint32_t CYCLE_INPUT_1_AND_3 = catalogTime(3, 3); //!< 0x1F6 = 30, 0x1F7 = 30, factor 3
 
     /** Telegrams of input n on x.1 and x.2. Inputs 1 and 3 of set E also send cyclically, so "no telegram" of a
      *  scenario means none of the input it is about. */
-    size_t inputTelegrams(const In8Device& dev, unsigned input)
+    size_t inputTelegrams(const In8Device& dev, uint32_t input)
     {
         return dev.sentOn(primaryObject(input)).size() + dev.sentOn(secondaryObject(input)).size();
     }
@@ -40,8 +40,8 @@ SCENARIO("SP-01 lock begin sends ON on both objects", "[in8][katalog][sp]")
 
             THEN("object 0 is 1 and object 8 is 1")
             {
-                REQUIRE(dev.sentOn(primaryObject(1)) == std::vector<unsigned>{1});
-                REQUIRE(dev.sentOn(secondaryObject(1)) == std::vector<unsigned>{1});
+                REQUIRE(dev.sentOn(primaryObject(1)) == std::vector<uint32_t>{1});
+                REQUIRE(dev.sentOn(secondaryObject(1)) == std::vector<uint32_t>{1});
             }
         }
     }
@@ -90,8 +90,8 @@ SCENARIO("SP-03 lock end sends OFF on both objects", "[in8][katalog][sp]")
 
             THEN("object 0 is 0 and object 8 is 0")
             {
-                REQUIRE(dev.sentOn(primaryObject(1)) == std::vector<unsigned>{0});
-                REQUIRE(dev.sentOn(secondaryObject(1)) == std::vector<unsigned>{0});
+                REQUIRE(dev.sentOn(primaryObject(1)) == std::vector<uint32_t>{0});
+                REQUIRE(dev.sentOn(secondaryObject(1)) == std::vector<uint32_t>{0});
             }
         }
     }
@@ -113,8 +113,8 @@ SCENARIO("SP-04 every lock telegram 1 sends the begin action", "[in8][katalog][s
 
             THEN("both times object 0 is 1 and object 8 is 1")
             {
-                REQUIRE(dev.sentOn(primaryObject(1)) == (std::vector<unsigned>{1, 1}));
-                REQUIRE(dev.sentOn(secondaryObject(1)) == (std::vector<unsigned>{1, 1}));
+                REQUIRE(dev.sentOn(primaryObject(1)) == (std::vector<uint32_t>{1, 1}));
+                REQUIRE(dev.sentOn(secondaryObject(1)) == (std::vector<uint32_t>{1, 1}));
             }
         }
     }
@@ -139,8 +139,8 @@ SCENARIO("SP-05 every lock telegram 0 sends the end action", "[in8][katalog][sp]
 
             THEN("both times object 0 is 0 and object 8 is 0")
             {
-                REQUIRE(dev.sentOn(primaryObject(1)) == (std::vector<unsigned>{0, 0}));
-                REQUIRE(dev.sentOn(secondaryObject(1)) == (std::vector<unsigned>{0, 0}));
+                REQUIRE(dev.sentOn(primaryObject(1)) == (std::vector<uint32_t>{0, 0}));
+                REQUIRE(dev.sentOn(secondaryObject(1)) == (std::vector<uint32_t>{0, 0}));
             }
         }
     }
@@ -159,8 +159,8 @@ SCENARIO("SP-06 lock begin with lock = 0 toggles both objects", "[in8][katalog][
 
             THEN("object 1 is 1 and object 9 is 1")
             {
-                REQUIRE(dev.sentOn(primaryObject(2)) == std::vector<unsigned>{1});
-                REQUIRE(dev.sentOn(secondaryObject(2)) == std::vector<unsigned>{1});
+                REQUIRE(dev.sentOn(primaryObject(2)) == std::vector<uint32_t>{1});
+                REQUIRE(dev.sentOn(secondaryObject(2)) == std::vector<uint32_t>{1});
             }
         }
     }
@@ -208,8 +208,8 @@ SCENARIO("SP-08 lock end sends the commands of the current edge", "[in8][katalog
 
             THEN("object 1 is 1 and object 9 is 0")
             {
-                REQUIRE(dev.sentOn(primaryObject(2)) == std::vector<unsigned>{1});
-                REQUIRE(dev.sentOn(secondaryObject(2)) == std::vector<unsigned>{0});
+                REQUIRE(dev.sentOn(primaryObject(2)) == std::vector<uint32_t>{1});
+                REQUIRE(dev.sentOn(secondaryObject(2)) == std::vector<uint32_t>{0});
             }
         }
     }
@@ -232,8 +232,8 @@ SCENARIO("SP-09 an input with lock = 0 is free while its lock object is 1", "[in
 
             THEN("object 1 is 1 and object 9 is 0")
             {
-                REQUIRE(dev.sentOn(primaryObject(2)) == std::vector<unsigned>{1});
-                REQUIRE(dev.sentOn(secondaryObject(2)) == std::vector<unsigned>{0});
+                REQUIRE(dev.sentOn(primaryObject(2)) == std::vector<uint32_t>{1});
+                REQUIRE(dev.sentOn(secondaryObject(2)) == std::vector<uint32_t>{0});
             }
         }
     }
@@ -290,8 +290,8 @@ SCENARIO("SP-11 after a lock without end action the input sends only after its n
             THEN("no telegram until the edge, then object 2 is 0 and the cycle runs every 3.12 s again")
             {
                 REQUIRE(beforeEdge == 0);
-                const std::vector<unsigned> values = dev.sentOn(primaryObject(3));
-                const std::vector<unsigned> times = dev.sentTimesOn(primaryObject(3));
+                const std::vector<uint32_t> values = dev.sentOn(primaryObject(3));
+                const std::vector<uint32_t> times = dev.sentTimesOn(primaryObject(3));
                 REQUIRE(values.size() >= 3);
                 REQUIRE(times[0] == 0);
                 for (size_t k = 0; k < values.size(); k++)
@@ -318,7 +318,7 @@ SCENARIO("SP-12 lock end sends at once and the cycle repeats the object value", 
         dev.runFor(100);
         dev.receiveObject(lockObject(1), 1);
         dev.clearSent();
-        const unsigned sincePowerUp = dev.clock(); // the clock of In8Device starts at the end of the power-up
+        const uint32_t sincePowerUp = dev.clock(); // the clock of In8Device starts at the end of the power-up
         dev.resetClock();
 
         WHEN("object 16 receives 0 and 7 s pass")
@@ -330,8 +330,8 @@ SCENARIO("SP-12 lock end sends at once and the cycle repeats the object value", 
             {
                 // The cycle runs on its raster from the power-up (assumption): repetition k comes k * 3.12 s after
                 // the power-up
-                const std::vector<unsigned> values = dev.sentOn(primaryObject(1));
-                const std::vector<unsigned> times = dev.sentTimesOn(primaryObject(1));
+                const std::vector<uint32_t> values = dev.sentOn(primaryObject(1));
+                const std::vector<uint32_t> times = dev.sentTimesOn(primaryObject(1));
                 REQUIRE(values.size() >= 3);
                 REQUIRE(times[0] == 0);
                 REQUIRE(times[1] > 0);
@@ -341,7 +341,7 @@ SCENARIO("SP-12 lock end sends at once and the cycle repeats the object value", 
                 }
                 for (size_t k = 1; k < times.size(); k++)
                 {
-                    const unsigned nominal = static_cast<unsigned>(k) * CYCLE_INPUT_1_AND_3;
+                    const uint32_t nominal = static_cast<uint32_t>(k) * CYCLE_INPUT_1_AND_3;
                     CAPTURE(k, sincePowerUp, times[k]);
                     REQUIRE(withinCatalogTolerance(sincePowerUp + times[k], nominal));
                 }
@@ -369,8 +369,8 @@ SCENARIO("SP-13 with the lock function off the lock object has no effect", "[in8
             THEN("no telegram on the lock object, object 3 is 1 and object 11 is 0")
             {
                 REQUIRE(dev.sentOn(lockObject(4)).empty());
-                REQUIRE(dev.sentOn(primaryObject(4)) == std::vector<unsigned>{1});
-                REQUIRE(dev.sentOn(secondaryObject(4)) == std::vector<unsigned>{0});
+                REQUIRE(dev.sentOn(primaryObject(4)) == std::vector<uint32_t>{1});
+                REQUIRE(dev.sentOn(secondaryObject(4)) == std::vector<uint32_t>{0});
             }
         }
     }
@@ -390,8 +390,8 @@ SCENARIO("SP-14 an input with lock = 0 is free after the power-up until its lock
 
             THEN("object 1 is 1 and object 9 is 0")
             {
-                REQUIRE(dev.sentOn(primaryObject(2)) == std::vector<unsigned>{1});
-                REQUIRE(dev.sentOn(secondaryObject(2)) == std::vector<unsigned>{0});
+                REQUIRE(dev.sentOn(primaryObject(2)) == std::vector<uint32_t>{1});
+                REQUIRE(dev.sentOn(secondaryObject(2)) == std::vector<uint32_t>{0});
             }
         }
     }

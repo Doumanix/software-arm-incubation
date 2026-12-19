@@ -35,7 +35,7 @@ SCENARIO("Z-01 forced positioning 11 switches output 3 on", "[out8][katalog][Z]"
             THEN("output 3 is on and feedback 3 reports 1")
             {
                 REQUIRE(dev.on(3));
-                REQUIRE(dev.sentFeedback(3) == std::vector<unsigned>{1});
+                REQUIRE(dev.sentFeedback(3) == std::vector<uint32_t>{1});
             }
         }
     }
@@ -58,7 +58,7 @@ SCENARIO("Z-02 forced positioning 10 switches output 3 off", "[out8][katalog][Z]
             THEN("output 3 is off and feedback 3 reports 0")
             {
                 REQUIRE_FALSE(dev.on(3));
-                REQUIRE(dev.sentFeedback(3) == std::vector<unsigned>{0});
+                REQUIRE(dev.sentFeedback(3) == std::vector<uint32_t>{0});
             }
         }
     }
@@ -105,7 +105,7 @@ SCENARIO("Z-04 end of the forced positioning switches output 3 to the internal s
             THEN("output 3 is on and feedback 3 reports 1")
             {
                 REQUIRE(dev.on(3));
-                REQUIRE(dev.sentFeedback(3) == std::vector<unsigned>{1});
+                REQUIRE(dev.sentFeedback(3) == std::vector<uint32_t>{1});
             }
         }
     }
@@ -175,7 +175,7 @@ SCENARIO("Z-08 forced positioning of output 3 leaves the other outputs unchanged
         dev.receiveSwitching(2, 1);
         dev.receiveSwitching(5, 1);
         dev.receiveSwitching(8, 1);
-        const unsigned before = dev.onMask();
+        const uint32_t before = dev.onMask();
         // Opener output 4 starts on after download (0x1F6)
         REQUIRE(before == 0x9A);
 
@@ -187,7 +187,7 @@ SCENARIO("Z-08 forced positioning of output 3 leaves the other outputs unchanged
             THEN("only output 3 changes and only feedback 3 is sent")
             {
                 REQUIRE(dev.onMask() == (before | 0x04));
-                REQUIRE(dev.sentFeedback(3) == std::vector<unsigned>{1});
+                REQUIRE(dev.sentFeedback(3) == std::vector<uint32_t>{1});
             }
         }
     }

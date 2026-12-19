@@ -203,7 +203,7 @@ SCENARIO("T-11 feedback 1 follows the switching of the output not the telegram",
 
                 THEN("feedback 1 sends 1")
                 {
-                    REQUIRE(dev.sentFeedback(1) == std::vector<unsigned>{1});
+                    REQUIRE(dev.sentFeedback(1) == std::vector<uint32_t>{1});
                 }
             }
         }

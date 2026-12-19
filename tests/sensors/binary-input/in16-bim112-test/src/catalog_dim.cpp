@@ -19,12 +19,12 @@
 namespace
 {
     // DPT 3.007: bit 3 direction, bits 2..0 step code; step code 0 = stop (H p. 50)
-    constexpr unsigned DIM_STEP_MASK = 0x07;
-    constexpr unsigned DIM_BRIGHTER_100 = 0x09;
-    constexpr unsigned DIM_DARKER_100 = 0x01;
-    constexpr unsigned DIM_BRIGHTER_25 = 0x0B;
+    constexpr uint32_t DIM_STEP_MASK = 0x07;
+    constexpr uint32_t DIM_BRIGHTER_100 = 0x09;
+    constexpr uint32_t DIM_DARKER_100 = 0x01;
+    constexpr uint32_t DIM_BRIGHTER_25 = 0x0B;
 
-    bool isDimStop(unsigned value)
+    bool isDimStop(uint32_t value)
     {
         return (value & DIM_STEP_MASK) == 0;
     }
@@ -46,7 +46,7 @@ SCENARIO("DI-01 short presses of the pair A/B switch ON and OFF", "[in16][katalo
 
             THEN("object 0 is 1, then 0, object 5 never")
             {
-                REQUIRE(dev.sentOn(0) == std::vector<unsigned>{1, 0});
+                REQUIRE(dev.sentOn(0) == std::vector<uint32_t>{1, 0});
                 REQUIRE(dev.sentCount() == 2);
             }
         }
@@ -68,11 +68,11 @@ SCENARIO("DI-02 a long press of A dims brighter until release", "[in16][katalog]
 
             THEN("object 1 is 0x09 at 1 s, nothing until release, then stop")
             {
-                const std::vector<unsigned> values = dev.sentOn(1);
+                const std::vector<uint32_t> values = dev.sentOn(1);
                 REQUIRE(values.size() == 2);
                 REQUIRE(values[0] == DIM_BRIGHTER_100);
                 REQUIRE(isDimStop(values[1]));
-                const std::vector<unsigned> times = dev.sentTimesOn(1);
+                const std::vector<uint32_t> times = dev.sentTimesOn(1);
                 CAPTURE(times);
                 REQUIRE(withinCatalogTolerance(times[0], CATALOG_LONG_PRESS_MS));
                 REQUIRE(withinCatalogTolerance(times[1], 3000));
@@ -97,11 +97,11 @@ SCENARIO("DI-03 a long press of B dims darker until release", "[in16][katalog][d
 
             THEN("object 1 is 0x01 at 1 s, stop on release")
             {
-                const std::vector<unsigned> values = dev.sentOn(1);
+                const std::vector<uint32_t> values = dev.sentOn(1);
                 REQUIRE(values.size() == 2);
                 REQUIRE(values[0] == DIM_DARKER_100);
                 REQUIRE(isDimStop(values[1]));
-                const std::vector<unsigned> times = dev.sentTimesOn(1);
+                const std::vector<uint32_t> times = dev.sentTimesOn(1);
                 CAPTURE(times);
                 REQUIRE(withinCatalogTolerance(times[0], CATALOG_LONG_PRESS_MS));
                 REQUIRE(withinCatalogTolerance(times[1], 3000));
@@ -130,8 +130,8 @@ SCENARIO("DI-04 the pair C/D works the other way round", "[in16][katalog][di]")
 
             THEN("object 10 is 0, then 1; object 11 is 0x01 and stop, then 0x09 and stop")
             {
-                REQUIRE(dev.sentOn(10) == std::vector<unsigned>{0, 1});
-                const std::vector<unsigned> values = dev.sentOn(11);
+                REQUIRE(dev.sentOn(10) == std::vector<uint32_t>{0, 1});
+                const std::vector<uint32_t> values = dev.sentOn(11);
                 REQUIRE(values.size() == 4);
                 REQUIRE(values[0] == DIM_DARKER_100);
                 REQUIRE(isDimStop(values[1]));
@@ -160,7 +160,7 @@ SCENARIO("DI-05 one-button dimming switches with the value for toggling from the
 
             THEN("object 20 is 1, then 0")
             {
-                REQUIRE(dev.sentOn(20) == std::vector<unsigned>{1, 0});
+                REQUIRE(dev.sentOn(20) == std::vector<uint32_t>{1, 0});
                 REQUIRE(dev.sentCount() == 2);
             }
         }
@@ -184,13 +184,13 @@ SCENARIO("DI-06 one-button dimming changes its direction with every long press",
 
             THEN("brighter, then darker, each 100 % at 1 s and stop on release, no repetition")
             {
-                const std::vector<unsigned> values = dev.sentOn(21);
+                const std::vector<uint32_t> values = dev.sentOn(21);
                 REQUIRE(values.size() == 4);
                 REQUIRE(values[0] == DIM_BRIGHTER_100);
                 REQUIRE(isDimStop(values[1]));
                 REQUIRE(values[2] == DIM_DARKER_100);
                 REQUIRE(isDimStop(values[3]));
-                const std::vector<unsigned> times = dev.sentTimesOn(21);
+                const std::vector<uint32_t> times = dev.sentTimesOn(21);
                 CAPTURE(times);
                 REQUIRE(withinCatalogTolerance(times[0], CATALOG_LONG_PRESS_MS));
                 REQUIRE(withinCatalogTolerance(times[1], 3000));
@@ -218,13 +218,13 @@ SCENARIO("DI-07 one-button dimming with steps repeats the step until release", "
 
             THEN("object 26 is 0x0B at 1 s, 1.5 s and 2.0 s, stop at 2.2 s")
             {
-                const std::vector<unsigned> values = dev.sentOn(26);
+                const std::vector<uint32_t> values = dev.sentOn(26);
                 REQUIRE(values.size() == 4);
                 REQUIRE(values[0] == DIM_BRIGHTER_25);
                 REQUIRE(values[1] == DIM_BRIGHTER_25);
                 REQUIRE(values[2] == DIM_BRIGHTER_25);
                 REQUIRE(isDimStop(values[3]));
-                const std::vector<unsigned> times = dev.sentTimesOn(26);
+                const std::vector<uint32_t> times = dev.sentTimesOn(26);
                 CAPTURE(times);
                 REQUIRE(withinCatalogTolerance(times[0], CATALOG_LONG_PRESS_MS));
                 REQUIRE(withinCatalogTolerance(times[1], CATALOG_LONG_PRESS_MS + CATALOG_DIM_REPEAT_MS));
@@ -252,7 +252,7 @@ SCENARIO("DI-08 own switching does not change the value for toggling of one-butt
 
             THEN("twice object 20 is 1")
             {
-                REQUIRE(dev.sentOn(20) == std::vector<unsigned>{1, 1});
+                REQUIRE(dev.sentOn(20) == std::vector<uint32_t>{1, 1});
                 REQUIRE(dev.sentCount() == 2);
             }
         }

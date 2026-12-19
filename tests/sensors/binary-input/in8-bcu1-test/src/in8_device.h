@@ -15,50 +15,50 @@
 #include <vector>
 
 /** Number of inputs and communication objects of the Jung 2118 (objects of V). */
-constexpr unsigned IN8_INPUTS = 8;
-constexpr unsigned IN8_OBJECTS = 24;
+constexpr uint32_t IN8_INPUTS = 8;
+constexpr uint32_t IN8_OBJECTS = 24;
 
 /** Group address of object k: 3/(k div 8)/(k mod 8 + 1), x.1 at 3/0/n, x.2 at 3/1/n, lock at
  *  3/2/n. */
-constexpr uint16_t in8ObjectAddress(unsigned object)
+constexpr uint16_t in8ObjectAddress(uint32_t object)
 {
     return groupAddress(3, object / 8, object % 8 + 1);
 }
 
 /** Object x.1 (switching, short time, value) of input n (object c, c = n - 1). */
-constexpr unsigned primaryObject(unsigned input)
+constexpr uint32_t primaryObject(uint32_t input)
 {
     return input - 1;
 }
 
 /** Object x.2 (1 bit), dimming (4 bit) or long time of input n (object 8 + c). */
-constexpr unsigned secondaryObject(unsigned input)
+constexpr uint32_t secondaryObject(uint32_t input)
 {
     return 8 + input - 1;
 }
 
 /** Lock object of input n (object 16 + c). */
-constexpr unsigned lockObject(unsigned input)
+constexpr uint32_t lockObject(uint32_t input)
 {
     return 16 + input - 1;
 }
 
 // Times of the scenarios, assumption: nominal time = 130 ms * 2^base * factor, in stage 1 a
 // measured time may deviate by 2 % of the nominal time. One place for all scenarios.
-constexpr unsigned CATALOG_BASE_STEP_MS = 130;
-constexpr unsigned CATALOG_TOLERANCE_PERCENT = 2;
+constexpr uint32_t CATALOG_BASE_STEP_MS = 130;
+constexpr uint32_t CATALOG_TOLERANCE_PERCENT = 2;
 
 /** Nominal time of the catalogue in ms for a time base (0 = 130 ms, each step doubles) and a factor. */
-constexpr unsigned catalogTime(unsigned base, unsigned factor)
+constexpr uint32_t catalogTime(uint32_t base, uint32_t factor)
 {
     return (CATALOG_BASE_STEP_MS << base) * factor;
 }
 
 /** True if a measured time lies within the tolerance (2 %) around the nominal time. */
-bool withinCatalogTolerance(unsigned measuredMs, unsigned nominalMs);
+bool withinCatalogTolerance(uint32_t measuredMs, uint32_t nominalMs);
 
 /** Debounce time of all parameter sets: 0x1D2 = 0A, factor * 0.5 ms (V 161506). */
-constexpr unsigned CATALOG_DEBOUNCE_MS = 5;
+constexpr uint32_t CATALOG_DEBOUNCE_MS = 5;
 
 /**
  * @brief EEPROM image of the Jung 2118 application "Universal Eingang 705402" and its group addresses.
@@ -78,9 +78,9 @@ public:
     /** Function bytes 0x1CE..0x1D1 (two inputs per byte, odd input in the lower half). */
     In8Config& functions(uint8_t byte1CE, uint8_t byte1CF, uint8_t byte1D0, uint8_t byte1D1);
     /** Parameter bytes P0..P3 of input n at 0x1D5 + 4 * (n - 1). */
-    In8Config& input(unsigned input, uint8_t p0, uint8_t p1, uint8_t p2, uint8_t p3);
+    In8Config& input(uint32_t input, uint8_t p0, uint8_t p1, uint8_t p2, uint8_t p3);
     /** A single byte of the range 0x1F6..0x1FE (time bases) or 0x1D4 (delay factor), as the parameter set gives it. */
-    In8Config& byteAt(unsigned address, uint8_t value);
+    In8Config& byteAt(uint32_t address, uint8_t value);
     /** Telegram rate limit (0x110 bit 3: 0 enabled, 1 disabled); the other bits of the byte stay. */
     In8Config& rateLimitEnabled(bool enabled);
 
@@ -96,7 +96,7 @@ public:
     static In8Config setF();
 
 private:
-    unsigned functionOf(unsigned input) const;
+    uint32_t functionOf(uint32_t input) const;
 
     std::vector<uint8_t> image; //!< 0x100..0x1FF
 };
@@ -111,9 +111,9 @@ enum class PowerUpTelegrams
 /** State of the inputs at the begin of the power-up and one change of an input during the power-up delay. */
 struct PowerUpInputs
 {
-    unsigned highMask = 0;   //!< bit n - 1 set: input n is 1 already at the begin of the power-up
-    unsigned changeInput = 0; //!< input that changes during the power-up delay, 0 = none
-    unsigned changeAtMs = 0;  //!< time of the change after the begin of the power-up
+    uint32_t highMask = 0;   //!< bit n - 1 set: input n is 1 already at the begin of the power-up
+    uint32_t changeInput = 0; //!< input that changes during the power-up delay, 0 = none
+    uint32_t changeAtMs = 0;  //!< time of the change after the begin of the power-up
 };
 
 /**
@@ -131,31 +131,31 @@ public:
 
     // --- steps ---
     /** Input n changes and stays; returns when the edge is valid after the debounce time (time 0 of the catalogue). */
-    void setInput(unsigned input, bool value);
+    void setInput(uint32_t input, bool value);
     /** Input n changes, without waiting for the debounce time (for the debouncing scenarios). */
-    void setInputPin(unsigned input, bool value);
+    void setInputPin(uint32_t input, bool value);
     /** Input n changes so that the edge is valid at the given clock time. */
-    void edgeAt(unsigned input, bool value, unsigned clockMs);
+    void edgeAt(uint32_t input, bool value, uint32_t clockMs);
     /** Object k receives a group write telegram with a 1 bit value on its group address. */
-    void receiveObject(unsigned object, unsigned value);
+    void receiveObject(uint32_t object, uint32_t value);
     /** Lets the time pass in steps of 1 ms. */
-    void runFor(unsigned milliseconds);
+    void runFor(uint32_t milliseconds);
     /** Lets the time pass until the clock shows the given time. */
-    void runUntil(unsigned clockMs);
+    void runUntil(uint32_t clockMs);
     /** The clock shows 0 from now on. */
     void resetClock();
 
     // --- observations ---
     /** Time on the clock. */
-    unsigned clock() const;
+    uint32_t clock() const;
     /** Values of the group write telegrams sent on the address of object k since the last clearSent(). */
-    std::vector<unsigned> sentOn(unsigned object) const;
+    std::vector<uint32_t> sentOn(uint32_t object) const;
     /** Clock times of these telegrams; resetClock() also moves the times of the telegrams sent before. */
-    std::vector<unsigned> sentTimesOn(unsigned object) const;
+    std::vector<uint32_t> sentTimesOn(uint32_t object) const;
     /** Number of all telegrams sent on the addresses of objects first..last since the last clearSent(). */
-    size_t sentCountOn(unsigned firstObject, unsigned lastObject) const;
+    size_t sentCountOn(uint32_t firstObject, uint32_t lastObject) const;
     /** Clock time of the first telegram sent since the last clearSent(); the case fails if there is none. */
-    unsigned firstSentTime() const;
+    uint32_t firstSentTime() const;
     /** Forgets the sent telegrams and their times. */
     void clearSent();
 
@@ -163,8 +163,8 @@ private:
     void stampSent();
 
     In8TestFixture fixture;
-    unsigned clockStart;
-    std::vector<unsigned> sentTimes; //!< system time of each telegram in sentTelegrams()
+    uint32_t clockStart;
+    std::vector<uint32_t> sentTimes; //!< system time of each telegram in sentTelegrams()
 };
 
 #endif /* IN8_DEVICE_H_ */

@@ -56,7 +56,7 @@ SCENARIO("SP-02 object 4 = 0 ends the lock", "[in16][katalog][sp]")
 
             THEN("object 0 is 1")
             {
-                REQUIRE(dev.sentOn(0) == std::vector<unsigned>{1});
+                REQUIRE(dev.sentOn(0) == std::vector<uint32_t>{1});
                 REQUIRE(dev.sentCount() == 1);
             }
         }
@@ -106,7 +106,7 @@ SCENARIO("SP-04 a repeated lock telegram keeps the lock until object 4 = 0", "[i
 
             THEN("locked until the 0, then object 0 is 1")
             {
-                REQUIRE(dev.sentOn(0) == std::vector<unsigned>{1});
+                REQUIRE(dev.sentOn(0) == std::vector<uint32_t>{1});
                 REQUIRE(dev.sentCount() == 1);
             }
         }
@@ -128,7 +128,7 @@ SCENARIO("SP-05 a repeated object 4 = 0 leaves the channel free", "[in16][katalo
 
             THEN("object 0 is 1")
             {
-                REQUIRE(dev.sentOn(0) == std::vector<unsigned>{1});
+                REQUIRE(dev.sentOn(0) == std::vector<uint32_t>{1});
                 REQUIRE(dev.sentCount() == 1);
             }
         }
@@ -144,7 +144,7 @@ SCENARIO("SP-06 after the lock the cycle goes on in its old timing", "[in16][kat
         In16Device dev('A');
         dev.setInput('F', true);
         dev.runUntil(12000 - 1);
-        REQUIRE(dev.sentOn(25) == std::vector<unsigned>{0, 0});
+        REQUIRE(dev.sentOn(25) == std::vector<uint32_t>{0, 0});
         dev.clearSent();
 
         WHEN("object 29 = 1 arrives at 12 s, 30 s later object 29 = 0, then 30 s pass")
@@ -152,15 +152,15 @@ SCENARIO("SP-06 after the lock the cycle goes on in its old timing", "[in16][kat
             dev.runUntil(12000);
             dev.receiveObject(29, 1);
             dev.runUntil(42000);
-            const std::vector<unsigned> duringLock = dev.sentOn(25);
+            const std::vector<uint32_t> duringLock = dev.sentOn(25);
             dev.receiveObject(29, 0);
             dev.runUntil(72000);
 
             THEN("nothing during the lock, then object 25 is 0 at 50, 60 and 70 s")
             {
-                REQUIRE(duringLock == std::vector<unsigned>{});
-                REQUIRE(dev.sentOn(25) == std::vector<unsigned>{0, 0, 0});
-                const std::vector<unsigned> times = dev.sentTimesOn(25);
+                REQUIRE(duringLock == std::vector<uint32_t>{});
+                REQUIRE(dev.sentOn(25) == std::vector<uint32_t>{0, 0, 0});
+                const std::vector<uint32_t> times = dev.sentTimesOn(25);
                 CAPTURE(times);
                 REQUIRE(withinCatalogTolerance(times[0], 5 * CATALOG_CYCLE_MS));
                 REQUIRE(withinCatalogTolerance(times[1], 6 * CATALOG_CYCLE_MS));
@@ -187,7 +187,7 @@ SCENARIO("SP-07 a change during the lock is not sent afterwards", "[in16][katalo
 
             THEN("no telegram is sent")
             {
-                REQUIRE(dev.sentOn(20) == std::vector<unsigned>{});
+                REQUIRE(dev.sentOn(20) == std::vector<uint32_t>{});
                 REQUIRE(dev.sentCount() == 0);
             }
         }
@@ -214,7 +214,7 @@ SCENARIO("SP-08 the lock ends a running switch-on delay", "[in16][katalog][sp]")
             THEN("object 30 is never 1")
             {
                 // F sends its cycle on object 25 meanwhile (Z-06)
-                REQUIRE(dev.sentOn(30) == std::vector<unsigned>{});
+                REQUIRE(dev.sentOn(30) == std::vector<uint32_t>{});
             }
         }
     }
@@ -236,7 +236,7 @@ SCENARIO("SP-09 the lock object of a pair locks both channels", "[in16][katalog]
 
             THEN("no telegram on object 70")
             {
-                REQUIRE(dev.sentOn(70) == std::vector<unsigned>{});
+                REQUIRE(dev.sentOn(70) == std::vector<uint32_t>{});
                 REQUIRE(dev.sentCount() == 0);
             }
         }
@@ -251,7 +251,7 @@ SCENARIO("SP-10 the lock ends dimming without a stop", "[in16][katalog][sp]")
         In16Device dev('C');
         dev.setInput('A', true);
         dev.runFor(1500);
-        REQUIRE(dev.sentOn(1) == std::vector<unsigned>{0x09});
+        REQUIRE(dev.sentOn(1) == std::vector<uint32_t>{0x09});
         dev.clearSent();
 
         WHEN("object 4 = 1 arrives, then A is released")
@@ -277,7 +277,7 @@ SCENARIO("SP-11 after a lock during dimming a short press switches without a sto
         In16Device dev('C');
         dev.setInput('A', true);
         dev.runFor(1500);
-        REQUIRE(dev.sentOn(1) == std::vector<unsigned>{0x09});
+        REQUIRE(dev.sentOn(1) == std::vector<uint32_t>{0x09});
         dev.receiveObject(4, 1);
         dev.setInput('A', false);
         dev.runFor(1000);
@@ -290,8 +290,8 @@ SCENARIO("SP-11 after a lock during dimming a short press switches without a sto
 
             THEN("object 0 is 1, no stop telegram")
             {
-                REQUIRE(dev.sentOn(0) == std::vector<unsigned>{1});
-                REQUIRE(dev.sentOn(1) == std::vector<unsigned>{});
+                REQUIRE(dev.sentOn(0) == std::vector<uint32_t>{1});
+                REQUIRE(dev.sentOn(1) == std::vector<uint32_t>{});
                 REQUIRE(dev.sentCount() == 1);
             }
         }
@@ -329,14 +329,14 @@ SCENARIO("SP-13 a locked counter does not count", "[in16][katalog][sp]")
 
         WHEN("A is operated 5 times, object 4 = 0, A is operated 5 times")
         {
-            for (int i = 0; i < 5; i++)
+            for (int32_t i = 0; i < 5; i++)
             {
                 dev.press('A', 100);
                 dev.runFor(100);
             }
             const size_t duringLock = dev.sentCount();
             dev.receiveObject(4, 0);
-            for (int i = 0; i < 5; i++)
+            for (int32_t i = 0; i < 5; i++)
             {
                 dev.press('A', 100);
                 dev.runFor(100);
@@ -369,8 +369,8 @@ SCENARIO("SP-14 the logic sees a locked input", "[in16][katalog][sp]")
 
             THEN("object 82 is 1, object 0 nothing")
             {
-                REQUIRE(dev.sentOn(82) == std::vector<unsigned>{1});
-                REQUIRE(dev.sentOn(0) == std::vector<unsigned>{});
+                REQUIRE(dev.sentOn(82) == std::vector<uint32_t>{1});
+                REQUIRE(dev.sentOn(0) == std::vector<uint32_t>{});
                 REQUIRE(dev.sentCount() == 1);
             }
         }
@@ -385,7 +385,7 @@ SCENARIO("SP-15 after the lock the cycle sends the input state changed during th
         In16Device dev('A');
         dev.setInput('F', true);
         dev.runUntil(12000 - 1);
-        REQUIRE(dev.sentOn(25) == std::vector<unsigned>{0, 0});
+        REQUIRE(dev.sentOn(25) == std::vector<uint32_t>{0, 0});
         dev.clearSent();
 
         WHEN("object 29 = 1 at 12 s, F falls at 15 s, object 29 = 0 at 22 s, the time runs until 40 s")
@@ -399,8 +399,8 @@ SCENARIO("SP-15 after the lock the cycle sends the input state changed during th
 
             THEN("nothing during the lock and at its end, then object 25 is 1 at 30 and 40 s")
             {
-                REQUIRE(dev.sentOn(25) == std::vector<unsigned>{1, 1});
-                const std::vector<unsigned> times = dev.sentTimesOn(25);
+                REQUIRE(dev.sentOn(25) == std::vector<uint32_t>{1, 1});
+                const std::vector<uint32_t> times = dev.sentTimesOn(25);
                 CAPTURE(times);
                 REQUIRE(withinCatalogTolerance(times[0], 3 * CATALOG_CYCLE_MS));
                 REQUIRE(withinCatalogTolerance(times[1], 4 * CATALOG_CYCLE_MS));

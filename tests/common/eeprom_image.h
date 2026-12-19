@@ -81,6 +81,6 @@ uint16_t bcu1GroupAddressOfObject(const EepromImage& image, unsigned object);
  * @return the group address, 0 if the object has none
  * @throws std::runtime_error if the image does not start at 0x3f00 or a pointer or table lies outside the image
  */
-uint16_t mask0701GroupAddressOfObject(const EepromImage& image, unsigned object);
+uint16_t mask0701GroupAddressOfObject(const EepromImage& image, uint32_t object);
 
 #endif /* EEPROM_IMAGE_H_ */

@@ -58,8 +58,8 @@ SCENARIO("EP-02 an input that stays sends after the debounce time", "[in16][kata
 
             THEN("30 ms after the edge object 0 is 1")
             {
-                REQUIRE(dev.sentOn(0) == std::vector<unsigned>{1});
-                const unsigned time = dev.sentTimesOn(0)[0];
+                REQUIRE(dev.sentOn(0) == std::vector<uint32_t>{1});
+                const uint32_t time = dev.sentTimesOn(0)[0];
                 CAPTURE(time);
                 REQUIRE(withinCatalogTolerance(time, CATALOG_DEBOUNCE_MS));
                 REQUIRE(dev.sentCount() == 1);
@@ -85,7 +85,7 @@ SCENARIO("S-01 A sends ON on the rising edge and nothing on the falling edge", "
 
             THEN("object 0 is 1")
             {
-                REQUIRE(dev.sentOn(0) == std::vector<unsigned>{1});
+                REQUIRE(dev.sentOn(0) == std::vector<uint32_t>{1});
                 REQUIRE(dev.sentCount() == 1);
             }
 
@@ -121,7 +121,7 @@ SCENARIO("S-02 B sends OFF only on the falling edge", "[in16][katalog][s]")
 
             THEN("only on the falling edge object 5 is 0")
             {
-                REQUIRE(dev.sentOn(5) == std::vector<unsigned>{0});
+                REQUIRE(dev.sentOn(5) == std::vector<uint32_t>{0});
                 REQUIRE(dev.sentCount() == 1);
             }
         }
@@ -145,7 +145,7 @@ SCENARIO("S-03 C toggles on the rising edge with value 0 for toggling", "[in16][
 
             THEN("on the rising edge object 10 is 1, nothing else")
             {
-                REQUIRE(dev.sentOn(10) == std::vector<unsigned>{1});
+                REQUIRE(dev.sentOn(10) == std::vector<uint32_t>{1});
                 REQUIRE(dev.sentCount() == 1);
             }
         }
@@ -166,7 +166,7 @@ SCENARIO("S-04 C toggles on the rising edge with value 1 for toggling", "[in16][
 
             THEN("object 10 is 0")
             {
-                REQUIRE(dev.sentOn(10) == std::vector<unsigned>{0});
+                REQUIRE(dev.sentOn(10) == std::vector<uint32_t>{0});
                 REQUIRE(dev.sentCount() == 1);
             }
         }
@@ -182,7 +182,7 @@ SCENARIO("S-05 own sending does not change the value for toggling", "[in16][kata
 
         WHEN("C rises three times")
         {
-            for (int i = 0; i < 3; i++)
+            for (int32_t i = 0; i < 3; i++)
             {
                 dev.press('C', CATALOG_SHORT_HOLD_MS);
                 dev.runFor(300);
@@ -190,7 +190,7 @@ SCENARIO("S-05 own sending does not change the value for toggling", "[in16][kata
 
             THEN("three times object 10 is 1")
             {
-                REQUIRE(dev.sentOn(10) == std::vector<unsigned>{1, 1, 1});
+                REQUIRE(dev.sentOn(10) == std::vector<uint32_t>{1, 1, 1});
                 REQUIRE(dev.sentCount() == 3);
             }
         }
@@ -214,7 +214,7 @@ SCENARIO("S-06 D toggles on the falling edge", "[in16][katalog][s]")
 
             THEN("only on the falling edge object 15 is 1")
             {
-                REQUIRE(dev.sentOn(15) == std::vector<unsigned>{1});
+                REQUIRE(dev.sentOn(15) == std::vector<uint32_t>{1});
                 REQUIRE(dev.sentCount() == 1);
             }
         }
@@ -258,7 +258,7 @@ SCENARIO("Z-01 E sends its state on both edges", "[in16][katalog][z]")
 
             THEN("object 20 is 1, then 0")
             {
-                REQUIRE(dev.sentOn(20) == std::vector<unsigned>{1, 0});
+                REQUIRE(dev.sentOn(20) == std::vector<uint32_t>{1, 0});
                 REQUIRE(dev.sentCount() == 2);
             }
         }
@@ -278,7 +278,7 @@ SCENARIO("Z-02 F sends the values of its parameters on both edges", "[in16][kata
 
             THEN("object 25 is 0, then 1")
             {
-                REQUIRE(dev.sentOn(25) == std::vector<unsigned>{0, 1});
+                REQUIRE(dev.sentOn(25) == std::vector<uint32_t>{0, 1});
                 REQUIRE(dev.sentCount() == 2);
             }
         }
@@ -300,8 +300,8 @@ SCENARIO("Z-03 F repeats its state every 10 s in the cycle since the start", "[i
 
             THEN("object 25 is 0 at 4 s and then at 10, 20 and 30 s")
             {
-                REQUIRE(dev.sentOn(25) == std::vector<unsigned>{0, 0, 0, 0});
-                const std::vector<unsigned> times = dev.sentTimesOn(25);
+                REQUIRE(dev.sentOn(25) == std::vector<uint32_t>{0, 0, 0, 0});
+                const std::vector<uint32_t> times = dev.sentTimesOn(25);
                 CAPTURE(times);
                 REQUIRE(withinCatalogTolerance(times[0], 4000));
                 REQUIRE(withinCatalogTolerance(times[1], CATALOG_CYCLE_MS));
@@ -330,8 +330,8 @@ SCENARIO("Z-04 after the falling edge F repeats the new state in the cycle since
 
             THEN("object 25 is 1 at once and at 20, 30 and 40 s")
             {
-                REQUIRE(dev.sentOn(25) == std::vector<unsigned>{1, 1, 1, 1});
-                const std::vector<unsigned> times = dev.sentTimesOn(25);
+                REQUIRE(dev.sentOn(25) == std::vector<uint32_t>{1, 1, 1, 1});
+                const std::vector<uint32_t> times = dev.sentTimesOn(25);
                 CAPTURE(times);
                 REQUIRE(withinCatalogTolerance(times[0], 15000));
                 REQUIRE(withinCatalogTolerance(times[1], 2 * CATALOG_CYCLE_MS));
@@ -357,7 +357,7 @@ SCENARIO("Z-05 E without cyclic sending does not repeat", "[in16][katalog][z]")
             THEN("only object 20 = 1, no repetition")
             {
                 // F sends its cycle on object 25 meanwhile (Z-06)
-                REQUIRE(dev.sentOn(20) == std::vector<unsigned>{1});
+                REQUIRE(dev.sentOn(20) == std::vector<uint32_t>{1});
             }
         }
     }
@@ -376,8 +376,8 @@ SCENARIO("Z-06 the cycle sends the value of the input state also before the firs
 
             THEN("in the cycle object 25 is 1 (value of the falling edge)")
             {
-                REQUIRE(dev.sentOn(25) == std::vector<unsigned>{1, 1});
-                const std::vector<unsigned> times = dev.sentTimesOn(25);
+                REQUIRE(dev.sentOn(25) == std::vector<uint32_t>{1, 1});
+                const std::vector<uint32_t> times = dev.sentTimesOn(25);
                 CAPTURE(times);
                 REQUIRE(withinCatalogTolerance(times[0], CATALOG_CYCLE_MS));
                 REQUIRE(withinCatalogTolerance(times[1], 2 * CATALOG_CYCLE_MS));
@@ -405,9 +405,9 @@ SCENARIO("V-01 G sends ON after the switch-on delay", "[in16][katalog][v]")
 
             THEN("object 30 is 1 at 5 s, nothing before")
             {
-                REQUIRE(dev.sentOn(30) == std::vector<unsigned>{1});
+                REQUIRE(dev.sentOn(30) == std::vector<uint32_t>{1});
                 REQUIRE(dev.sentCount() == 1);
-                const unsigned time = dev.sentTimesOn(30)[0];
+                const uint32_t time = dev.sentTimesOn(30)[0];
                 CAPTURE(time);
                 REQUIRE(withinCatalogTolerance(time, CATALOG_DELAY_MS));
             }
@@ -432,7 +432,7 @@ SCENARIO("V-02 a switch-on delay ends with the falling edge", "[in16][katalog][v
             THEN("nothing is sent on object 30")
             {
                 // F sends its cycle on object 25 meanwhile (Z-06)
-                REQUIRE(dev.sentOn(30) == std::vector<unsigned>{});
+                REQUIRE(dev.sentOn(30) == std::vector<uint32_t>{});
             }
         }
     }
@@ -446,7 +446,7 @@ SCENARIO("V-03 G sends OFF at once after the switch-on delay", "[in16][katalog][
         In16Device dev('A');
         dev.setInput('G', true);
         dev.runFor(8000);
-        REQUIRE(dev.sentOn(30) == std::vector<unsigned>{1});
+        REQUIRE(dev.sentOn(30) == std::vector<uint32_t>{1});
         dev.clearSent();
 
         WHEN("G falls")
@@ -455,7 +455,7 @@ SCENARIO("V-03 G sends OFF at once after the switch-on delay", "[in16][katalog][
 
             THEN("object 30 is 0 at once")
             {
-                REQUIRE(dev.sentOn(30) == std::vector<unsigned>{0});
+                REQUIRE(dev.sentOn(30) == std::vector<uint32_t>{0});
                 REQUIRE(dev.sentCount() == 1);
             }
         }
@@ -478,9 +478,9 @@ SCENARIO("V-04 H sends OFF after the switch-off delay", "[in16][katalog][v]")
 
             THEN("object 35 is 1 at once and 0 at 6 s")
             {
-                REQUIRE(dev.sentOn(35) == std::vector<unsigned>{1, 0});
+                REQUIRE(dev.sentOn(35) == std::vector<uint32_t>{1, 0});
                 REQUIRE(dev.sentCount() == 2);
-                const std::vector<unsigned> times = dev.sentTimesOn(35);
+                const std::vector<uint32_t> times = dev.sentTimesOn(35);
                 CAPTURE(times);
                 REQUIRE(withinCatalogTolerance(times[0], 0));
                 REQUIRE(withinCatalogTolerance(times[1], 1000 + CATALOG_DELAY_MS));
@@ -507,7 +507,7 @@ SCENARIO("V-05 a switch-off delay ends with the next rising edge", "[in16][katal
             THEN("object 35 is 1 at the first rising edge only, no object 35 = 0")
             {
                 // F sends its cycle on object 25 meanwhile (Z-06)
-                REQUIRE(dev.sentOn(35) == std::vector<unsigned>{1});
+                REQUIRE(dev.sentOn(35) == std::vector<uint32_t>{1});
             }
         }
     }
@@ -528,7 +528,7 @@ SCENARIO("V-06 the switch-on delay sends once", "[in16][katalog][v]")
             THEN("exactly one object 30 = 1")
             {
                 // F sends its cycle on object 25 meanwhile (Z-06)
-                REQUIRE(dev.sentOn(30) == std::vector<unsigned>{1});
+                REQUIRE(dev.sentOn(30) == std::vector<uint32_t>{1});
             }
         }
     }
@@ -551,7 +551,7 @@ SCENARIO("WS-01 I sends the value 10 on the rising edge", "[in16][katalog][ws]")
 
             THEN("object 40 is 10 on the rising edge, nothing else")
             {
-                REQUIRE(dev.sentOn(40) == std::vector<unsigned>{10});
+                REQUIRE(dev.sentOn(40) == std::vector<uint32_t>{10});
                 REQUIRE(dev.sentCount() == 1);
             }
         }
@@ -574,7 +574,7 @@ SCENARIO("WS-02 J sends the value 100 on the falling edge", "[in16][katalog][ws]
 
             THEN("object 45 is 100 on the falling edge")
             {
-                REQUIRE(dev.sentOn(45) == std::vector<unsigned>{100});
+                REQUIRE(dev.sentOn(45) == std::vector<uint32_t>{100});
                 REQUIRE(dev.sentCount() == 1);
             }
         }
@@ -594,7 +594,7 @@ SCENARIO("WS-03 K sends 10 on the rising and 100 on the falling edge", "[in16][k
 
             THEN("object 50 is 10, then 100")
             {
-                REQUIRE(dev.sentOn(50) == std::vector<unsigned>{10, 100});
+                REQUIRE(dev.sentOn(50) == std::vector<uint32_t>{10, 100});
                 REQUIRE(dev.sentCount() == 2);
             }
         }
@@ -614,7 +614,7 @@ SCENARIO("WS-04 L sends forced positioning ON and not active", "[in16][katalog][
 
             THEN("object 55 (2 bit) is 3, then 0")
             {
-                REQUIRE(dev.sentOn(55) == std::vector<unsigned>{3, 0});
+                REQUIRE(dev.sentOn(55) == std::vector<uint32_t>{3, 0});
                 REQUIRE(dev.sentCount() == 2);
             }
         }
@@ -634,7 +634,7 @@ SCENARIO("WS-05 M sends forced positioning OFF", "[in16][katalog][ws]")
 
             THEN("object 60 (2 bit) is 2")
             {
-                REQUIRE(dev.sentOn(60) == std::vector<unsigned>{2});
+                REQUIRE(dev.sentOn(60) == std::vector<uint32_t>{2});
                 REQUIRE(dev.sentCount() == 1);
             }
         }
@@ -656,7 +656,7 @@ SCENARIO("WS-06 I sends its value on every rising edge", "[in16][katalog][ws]")
 
             THEN("twice object 40 is 10")
             {
-                REQUIRE(dev.sentOn(40) == std::vector<unsigned>{10, 10});
+                REQUIRE(dev.sentOn(40) == std::vector<uint32_t>{10, 10});
                 REQUIRE(dev.sentCount() == 2);
             }
         }
@@ -680,7 +680,7 @@ SCENARIO("GS-01 O sends ON on the rising edge on the object of the pair", "[in16
 
             THEN("object 70 is 1 on the rising edge, nothing else")
             {
-                REQUIRE(dev.sentOn(70) == std::vector<unsigned>{1});
+                REQUIRE(dev.sentOn(70) == std::vector<uint32_t>{1});
                 REQUIRE(dev.sentCount() == 1);
             }
         }
@@ -700,7 +700,7 @@ SCENARIO("GS-02 P sends OFF on the object of the pair", "[in16][katalog][gs]")
 
             THEN("object 70 is 0, object 75 never")
             {
-                REQUIRE(dev.sentOn(70) == std::vector<unsigned>{0});
+                REQUIRE(dev.sentOn(70) == std::vector<uint32_t>{0});
                 REQUIRE(dev.sentCount() == 1);
             }
         }
@@ -722,7 +722,7 @@ SCENARIO("GS-03 the pair O/P in set B is turned round", "[in16][katalog][gs]")
 
             THEN("object 70 is 0, then 1")
             {
-                REQUIRE(dev.sentOn(70) == std::vector<unsigned>{0, 1});
+                REQUIRE(dev.sentOn(70) == std::vector<uint32_t>{0, 1});
                 REQUIRE(dev.sentCount() == 2);
             }
         }

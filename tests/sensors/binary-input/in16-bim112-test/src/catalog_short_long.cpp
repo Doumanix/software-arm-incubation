@@ -34,10 +34,10 @@ SCENARIO("KL-01 a short press of A sends ON on release", "[in16][katalog][kl]")
 
             THEN("on release object 0 is 1, object 2 nothing")
             {
-                REQUIRE(dev.sentOn(0) == std::vector<unsigned>{1});
+                REQUIRE(dev.sentOn(0) == std::vector<uint32_t>{1});
                 REQUIRE(dev.sentTimesOn(0).size() == 1);
                 REQUIRE(withinCatalogTolerance(dev.sentTimesOn(0)[0], CATALOG_SHORT_HOLD_MS));
-                REQUIRE(dev.sentOn(2) == std::vector<unsigned>{});
+                REQUIRE(dev.sentOn(2) == std::vector<uint32_t>{});
                 REQUIRE(dev.sentCount() == 1);
             }
         }
@@ -60,11 +60,11 @@ SCENARIO("KL-02 a long press of A sends OFF on the long object when T_L is reach
 
             THEN("object 2 is 0 at 1 s, nothing on release, object 0 never")
             {
-                REQUIRE(dev.sentOn(2) == std::vector<unsigned>{0});
-                const unsigned time = dev.sentTimesOn(2)[0];
+                REQUIRE(dev.sentOn(2) == std::vector<uint32_t>{0});
+                const uint32_t time = dev.sentTimesOn(2)[0];
                 CAPTURE(time);
                 REQUIRE(withinCatalogTolerance(time, CATALOG_LONG_PRESS_MS));
-                REQUIRE(dev.sentOn(0) == std::vector<unsigned>{});
+                REQUIRE(dev.sentOn(0) == std::vector<uint32_t>{});
                 REQUIRE(dev.sentCount() == 1);
             }
         }
@@ -85,7 +85,7 @@ SCENARIO("KL-03 a short press of B toggles with the value for toggling", "[in16]
 
             THEN("object 5 is 0")
             {
-                REQUIRE(dev.sentOn(5) == std::vector<unsigned>{0});
+                REQUIRE(dev.sentOn(5) == std::vector<uint32_t>{0});
                 REQUIRE(dev.sentCount() == 1);
             }
         }
@@ -108,8 +108,8 @@ SCENARIO("KL-04 a long press of B toggles with the value for toggling long", "[i
 
             THEN("object 7 is 1 at 1 s")
             {
-                REQUIRE(dev.sentOn(7) == std::vector<unsigned>{1});
-                const unsigned time = dev.sentTimesOn(7)[0];
+                REQUIRE(dev.sentOn(7) == std::vector<uint32_t>{1});
+                const uint32_t time = dev.sentTimesOn(7)[0];
                 CAPTURE(time);
                 REQUIRE(withinCatalogTolerance(time, CATALOG_LONG_PRESS_MS));
                 REQUIRE(dev.sentCount() == 1);
@@ -133,8 +133,8 @@ SCENARIO("KL-05 C sends a byte value short and a scene long", "[in16][katalog][k
 
             THEN("object 10 is 50 (1 byte), object 12 is 4 (scene 5)")
             {
-                REQUIRE(dev.sentOn(10) == std::vector<unsigned>{50});
-                REQUIRE(dev.sentOn(12) == std::vector<unsigned>{4});
+                REQUIRE(dev.sentOn(10) == std::vector<uint32_t>{50});
+                REQUIRE(dev.sentOn(12) == std::vector<uint32_t>{4});
                 REQUIRE(dev.sentCount() == 2);
             }
         }
@@ -166,8 +166,8 @@ SCENARIO("KL-06 D does nothing short and sends ON long", "[in16][katalog][kl]")
 
                 THEN("object 17 is 1 at 1 s")
                 {
-                    REQUIRE(dev.sentOn(17) == std::vector<unsigned>{1});
-                    const unsigned time = dev.sentTimesOn(17)[0];
+                    REQUIRE(dev.sentOn(17) == std::vector<uint32_t>{1});
+                    const uint32_t time = dev.sentTimesOn(17)[0];
                     CAPTURE(time);
                     REQUIRE(withinCatalogTolerance(time, CATALOG_LONG_PRESS_MS));
                     REQUIRE(dev.sentCount() == 1);
@@ -216,7 +216,7 @@ SCENARIO("SZ-01 a short press of F recalls scene 3 on release", "[in16][katalog]
 
             THEN("on release object 27 is 2")
             {
-                REQUIRE(dev.sentOn(27) == std::vector<unsigned>{2});
+                REQUIRE(dev.sentOn(27) == std::vector<uint32_t>{2});
                 REQUIRE(dev.sentTimesOn(27).size() == 1);
                 REQUIRE(withinCatalogTolerance(dev.sentTimesOn(27)[0], CATALOG_SHORT_HOLD_MS));
                 REQUIRE(dev.sentCount() == 1);
@@ -241,7 +241,7 @@ SCENARIO("SZ-02 a long press of F without the save function recalls the scene on
 
             THEN("on release object 27 is 2")
             {
-                REQUIRE(dev.sentOn(27) == std::vector<unsigned>{2});
+                REQUIRE(dev.sentOn(27) == std::vector<uint32_t>{2});
                 REQUIRE(dev.sentTimesOn(27).size() == 1);
                 REQUIRE(withinCatalogTolerance(dev.sentTimesOn(27)[0], CATALOG_LONG_HOLD_MS));
                 REQUIRE(dev.sentCount() == 1);
@@ -263,7 +263,7 @@ SCENARIO("SZ-03 a short press of G recalls scene 10", "[in16][katalog][sz]")
 
             THEN("object 32 is 9")
             {
-                REQUIRE(dev.sentOn(32) == std::vector<unsigned>{9});
+                REQUIRE(dev.sentOn(32) == std::vector<uint32_t>{9});
                 REQUIRE(dev.sentCount() == 1);
             }
         }
@@ -286,8 +286,8 @@ SCENARIO("SZ-04 a long press of G saves scene 10 when T_L is reached", "[in16][k
 
             THEN("object 32 is 0x89 at 1 s, no recall on release")
             {
-                REQUIRE(dev.sentOn(32) == std::vector<unsigned>{0x89});
-                const unsigned time = dev.sentTimesOn(32)[0];
+                REQUIRE(dev.sentOn(32) == std::vector<uint32_t>{0x89});
+                const uint32_t time = dev.sentTimesOn(32)[0];
                 CAPTURE(time);
                 REQUIRE(withinCatalogTolerance(time, CATALOG_LONG_PRESS_MS));
                 REQUIRE(dev.sentCount() == 1);
@@ -311,7 +311,7 @@ SCENARIO("SZ-05 H recalls and saves scene 64", "[in16][katalog][sz]")
 
             THEN("object 37 is 0x3F, then 0xBF")
             {
-                REQUIRE(dev.sentOn(37) == std::vector<unsigned>{0x3F, 0xBF});
+                REQUIRE(dev.sentOn(37) == std::vector<uint32_t>{0x3F, 0xBF});
                 REQUIRE(dev.sentCount() == 2);
             }
         }

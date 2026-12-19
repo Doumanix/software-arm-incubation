@@ -84,7 +84,8 @@ public:
      * @brief As start(), but the telegrams the application sends while starting stay observable, e.g. the
      *        reaction after bus voltage return.
      */
-    void startKeepingSent(const std::vector<uint8_t>& eepromImage, int manufacturer, int deviceType, int version);
+    void startKeepingSent(const std::vector<uint8_t>& eepromImage, int32_t manufacturer, int32_t deviceType,
+                          int32_t version);
 
     // --- steps ---
     /** A group write telegram with a 6 bit value (DPT 1, 2, 3) on the group address. */
@@ -97,7 +98,7 @@ public:
      * @details The object takes the value only if its update flag is set, a group write needs its write flag
      *          (sblib/src/eib/com_objectsBCU1.cpp:140-150).
      */
-    void receiveResponse(uint16_t address, unsigned value);
+    void receiveResponse(uint16_t address, uint32_t value);
     /** As receiveResponse(), with 1 to 14 data bytes (DPT 5, 7, 9, ...). */
     void receiveResponseData(uint16_t address, const std::vector<uint8_t>& data);
     /** A group read request on the group address. */

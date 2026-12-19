@@ -23,7 +23,7 @@
 namespace
 {
     /** Bit of channel c in PowerUpInputs::highMask. */
-    constexpr unsigned channelBit(char channel)
+    constexpr uint32_t channelBit(char channel)
     {
         return 1u << (channel - 'A');
     }
@@ -43,10 +43,10 @@ SCENARIO("W-01 nothing is sent during the device start-up time", "[in16][katalog
 
             THEN("no telegram and no read request before 5 s")
             {
-                const std::vector<unsigned> times = dev.sentTimes();
+                const std::vector<uint32_t> times = dev.sentTimes();
                 CAPTURE(times);
                 REQUIRE(!times.empty());
-                for (const unsigned time : times)
+                for (const uint32_t time : times)
                 {
                     REQUIRE((time >= CATALOG_STARTUP_SET_G_MS ||
                              withinCatalogTolerance(time, CATALOG_STARTUP_SET_G_MS)));
@@ -109,7 +109,7 @@ SCENARIO("W-04 the answer to the query is the value for toggling", "[in16][katal
 
             THEN("object 0 is 0")
             {
-                REQUIRE(dev.sentOn(0) == std::vector<unsigned>{0});
+                REQUIRE(dev.sentOn(0) == std::vector<uint32_t>{0});
                 REQUIRE(dev.sentCount() == 1);
             }
         }
@@ -130,7 +130,7 @@ SCENARIO("W-05 without the query nothing is queried", "[in16][katalog][w]")
             THEN("no read request, object 10 is 1")
             {
                 REQUIRE(dev.readRequests() == 0);
-                REQUIRE(dev.sentOn(10) == std::vector<unsigned>{1});
+                REQUIRE(dev.sentOn(10) == std::vector<uint32_t>{1});
             }
         }
     }
@@ -149,7 +149,7 @@ SCENARIO("W-06 E sends its state after the start-up time", "[in16][katalog][w]")
 
             THEN("after 5 s object 20 is 1")
             {
-                REQUIRE(dev.sentOn(20) == std::vector<unsigned>{1});
+                REQUIRE(dev.sentOn(20) == std::vector<uint32_t>{1});
                 REQUIRE(withinCatalogTolerance(dev.sentTimesOn(20)[0], CATALOG_STARTUP_SET_G_MS));
             }
         }
@@ -160,7 +160,7 @@ SCENARIO("W-06 E sends its state after the start-up time", "[in16][katalog][w]")
 
             THEN("after 5 s object 20 is 0")
             {
-                REQUIRE(dev.sentOn(20) == std::vector<unsigned>{0});
+                REQUIRE(dev.sentOn(20) == std::vector<uint32_t>{0});
                 REQUIRE(withinCatalogTolerance(dev.sentTimesOn(20)[0], CATALOG_STARTUP_SET_G_MS));
             }
         }
@@ -182,7 +182,7 @@ SCENARIO("W-07 F without bus return action sends nothing", "[in16][katalog][w]")
 
             THEN("no telegram on object 25")
             {
-                REQUIRE(dev.sentOn(25) == std::vector<unsigned>{});
+                REQUIRE(dev.sentOn(25) == std::vector<uint32_t>{});
             }
         }
     }
@@ -201,7 +201,7 @@ SCENARIO("W-08 G sends its value after the start-up time", "[in16][katalog][w]")
 
             THEN("object 30 is 10")
             {
-                REQUIRE(dev.sentOn(30) == std::vector<unsigned>{10});
+                REQUIRE(dev.sentOn(30) == std::vector<uint32_t>{10});
             }
         }
 
@@ -211,7 +211,7 @@ SCENARIO("W-08 G sends its value after the start-up time", "[in16][katalog][w]")
 
             THEN("object 30 is 100")
             {
-                REQUIRE(dev.sentOn(30) == std::vector<unsigned>{100});
+                REQUIRE(dev.sentOn(30) == std::vector<uint32_t>{100});
             }
         }
     }
@@ -229,8 +229,8 @@ SCENARIO("W-09 H sends nothing at the start, then in its cycle", "[in16][katalog
 
             THEN("object 35 is 1 at 15 and 25 s, nothing at the start")
             {
-                REQUIRE(dev.sentOn(35) == std::vector<unsigned>{1, 1});
-                const std::vector<unsigned> times = dev.sentTimesOn(35);
+                REQUIRE(dev.sentOn(35) == std::vector<uint32_t>{1, 1});
+                const std::vector<uint32_t> times = dev.sentTimesOn(35);
                 CAPTURE(times);
                 REQUIRE(withinCatalogTolerance(times[0], CATALOG_STARTUP_SET_G_MS + CATALOG_CYCLE_MS));
                 REQUIRE(withinCatalogTolerance(times[1], CATALOG_STARTUP_SET_G_MS + 2 * CATALOG_CYCLE_MS));
@@ -256,7 +256,7 @@ SCENARIO("W-10 an edge during the start-up time is dropped", "[in16][katalog][w]
 
             THEN("nothing on object 40")
             {
-                REQUIRE(dev.sentOn(40) == std::vector<unsigned>{});
+                REQUIRE(dev.sentOn(40) == std::vector<uint32_t>{});
             }
         }
     }
@@ -327,7 +327,7 @@ SCENARIO("W-14 with the update flag the answer for the logic object is taken", "
     GIVEN("set G, object 80 with U = 1 (0xd7)")
     {
         EepromImage image = loadSetImage('G');
-        const unsigned config = objectConfigAddress(image, 80) - image.startAddress;
+        const uint32_t config = objectConfigAddress(image, 80) - image.startAddress;
         REQUIRE(image.bytes[config] == OBJECT_FLAGS_ETS);
         image.bytes[config] = OBJECT_FLAGS_ETS | COMCONF_UPDATE;
 
@@ -359,7 +359,7 @@ SCENARIO("R-02 without the limitation of telegrams every edge is sent", "[in16][
         WHEN("E has 40 edges 200 ms apart")
         {
             dev.resetClock();
-            for (unsigned i = 0; i < 40; i++)
+            for (uint32_t i = 0; i < 40; i++)
             {
                 dev.edgeAt('E', (i % 2) == 0, 100 + 200 * i);
             }

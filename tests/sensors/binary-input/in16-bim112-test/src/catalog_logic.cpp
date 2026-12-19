@@ -29,12 +29,12 @@ SCENARIO("L-01 logic 1 sends ON once when the last input is true", "[in16][katal
         {
             dev.setInput('A', true);
             dev.setInput('B', true);
-            REQUIRE(dev.sentOn(82) == std::vector<unsigned>{});
+            REQUIRE(dev.sentOn(82) == std::vector<uint32_t>{});
             dev.receiveObject(80, 1);
 
             THEN("object 82 is 1 exactly once")
             {
-                REQUIRE(dev.sentOn(82) == std::vector<unsigned>{1});
+                REQUIRE(dev.sentOn(82) == std::vector<uint32_t>{1});
             }
         }
     }
@@ -49,7 +49,7 @@ SCENARIO("L-02 logic 1 follows its inverted input C", "[in16][katalog][l]")
         dev.setInput('A', true);
         dev.setInput('B', true);
         dev.receiveObject(80, 1);
-        REQUIRE(dev.sentOn(82) == std::vector<unsigned>{1});
+        REQUIRE(dev.sentOn(82) == std::vector<uint32_t>{1});
         dev.clearSent();
 
         WHEN("C = 1, then C = 0")
@@ -60,7 +60,7 @@ SCENARIO("L-02 logic 1 follows its inverted input C", "[in16][katalog][l]")
 
             THEN("object 82 is 0, then 1")
             {
-                REQUIRE(dev.sentOn(82) == std::vector<unsigned>{0, 1});
+                REQUIRE(dev.sentOn(82) == std::vector<uint32_t>{0, 1});
             }
         }
     }
@@ -81,7 +81,7 @@ SCENARIO("L-04 logic 2 sends on every change of an input", "[in16][katalog][l]")
 
             THEN("both times object 85 is 0")
             {
-                REQUIRE(dev.sentOn(85) == std::vector<unsigned>{0, 0});
+                REQUIRE(dev.sentOn(85) == std::vector<uint32_t>{0, 0});
             }
         }
     }
@@ -100,7 +100,7 @@ SCENARIO("L-05 logic 2 follows its inverted external input", "[in16][katalog][l]
 
             THEN("object 85 is 1")
             {
-                REQUIRE(dev.sentOn(85) == std::vector<unsigned>{1});
+                REQUIRE(dev.sentOn(85) == std::vector<uint32_t>{1});
                 REQUIRE(dev.sentCount() == 1);
             }
         }
@@ -121,7 +121,7 @@ SCENARIO("L-06 logic 3 recalls scene 7 once", "[in16][katalog][l]")
 
             THEN("object 88 is 6 once")
             {
-                REQUIRE(dev.sentOn(88) == std::vector<unsigned>{6});
+                REQUIRE(dev.sentOn(88) == std::vector<uint32_t>{6});
             }
         }
     }
@@ -138,7 +138,7 @@ SCENARIO("L-07 logic 3 recalls the scene only when the condition becomes true",
         In16Device dev('F');
         dev.setInput('E', true);
         dev.setInput('F', true);
-        REQUIRE(dev.sentOn(88) == std::vector<unsigned>{6});
+        REQUIRE(dev.sentOn(88) == std::vector<uint32_t>{6});
         dev.clearSent();
 
         WHEN("E = 0")
@@ -147,7 +147,7 @@ SCENARIO("L-07 logic 3 recalls the scene only when the condition becomes true",
 
             THEN("nothing on object 88")
             {
-                REQUIRE(dev.sentOn(88) == std::vector<unsigned>{});
+                REQUIRE(dev.sentOn(88) == std::vector<uint32_t>{});
             }
 
             AND_WHEN("E = 1")
@@ -157,7 +157,7 @@ SCENARIO("L-07 logic 3 recalls the scene only when the condition becomes true",
 
                 THEN("object 88 is 6 once")
                 {
-                    REQUIRE(dev.sentOn(88) == std::vector<unsigned>{6});
+                    REQUIRE(dev.sentOn(88) == std::vector<uint32_t>{6});
                 }
 
                 AND_WHEN("object 86 = 0 arrives")
@@ -168,7 +168,7 @@ SCENARIO("L-07 logic 3 recalls the scene only when the condition becomes true",
 
                     THEN("nothing on object 88")
                     {
-                        REQUIRE(dev.sentOn(88) == std::vector<unsigned>{});
+                        REQUIRE(dev.sentOn(88) == std::vector<uint32_t>{});
                     }
                 }
             }
@@ -189,7 +189,7 @@ SCENARIO("L-08 logic 4 answers a read request with its output", "[in16][katalog]
 
             THEN("nothing on object 91")
             {
-                REQUIRE(dev.sentOn(91) == std::vector<unsigned>{});
+                REQUIRE(dev.sentOn(91) == std::vector<uint32_t>{});
             }
 
             AND_WHEN("a read request on object 91 arrives")
@@ -198,7 +198,7 @@ SCENARIO("L-08 logic 4 answers a read request with its output", "[in16][katalog]
 
                 THEN("the answer is object 91 = 1")
                 {
-                    REQUIRE(dev.responsesOn(91) == std::vector<unsigned>{1});
+                    REQUIRE(dev.responsesOn(91) == std::vector<uint32_t>{1});
                 }
             }
         }
@@ -220,7 +220,7 @@ SCENARIO("L-09 logic 3 knows the level of an input from the start-up", "[in16][k
 
             THEN("object 88 is 6 once")
             {
-                REQUIRE(dev.sentOn(88) == std::vector<unsigned>{6});
+                REQUIRE(dev.sentOn(88) == std::vector<uint32_t>{6});
             }
         }
     }
@@ -239,7 +239,7 @@ SCENARIO("L-10 logic 3 evaluates its inputs at the start-up without sending", "[
 
         THEN("nothing on object 88 at the start-up")
         {
-            REQUIRE(dev.sentOn(88) == std::vector<unsigned>{});
+            REQUIRE(dev.sentOn(88) == std::vector<uint32_t>{});
         }
 
         WHEN("E = 0")
@@ -249,7 +249,7 @@ SCENARIO("L-10 logic 3 evaluates its inputs at the start-up without sending", "[
 
             THEN("nothing on object 88")
             {
-                REQUIRE(dev.sentOn(88) == std::vector<unsigned>{});
+                REQUIRE(dev.sentOn(88) == std::vector<uint32_t>{});
             }
 
             AND_WHEN("E = 1")
@@ -259,7 +259,7 @@ SCENARIO("L-10 logic 3 evaluates its inputs at the start-up without sending", "[
 
                 THEN("object 88 is 6 once")
                 {
-                    REQUIRE(dev.sentOn(88) == std::vector<unsigned>{6});
+                    REQUIRE(dev.sentOn(88) == std::vector<uint32_t>{6});
                 }
             }
         }
@@ -279,7 +279,7 @@ SCENARIO("L-11 logic 4 answers a read request with the value from the start-up",
 
         THEN("nothing on object 91 at the start-up")
         {
-            REQUIRE(dev.sentOn(91) == std::vector<unsigned>{});
+            REQUIRE(dev.sentOn(91) == std::vector<uint32_t>{});
         }
 
         WHEN("a read request on object 91 arrives")
@@ -288,7 +288,7 @@ SCENARIO("L-11 logic 4 answers a read request with the value from the start-up",
 
             THEN("the answer is object 91 = 1")
             {
-                REQUIRE(dev.responsesOn(91) == std::vector<unsigned>{1});
+                REQUIRE(dev.responsesOn(91) == std::vector<uint32_t>{1});
             }
         }
     }
@@ -307,7 +307,7 @@ SCENARIO("L-12 logic 1 sends on a change of its output after the start-up", "[in
 
         THEN("nothing on object 82 at the start-up")
         {
-            REQUIRE(dev.sentOn(82) == std::vector<unsigned>{});
+            REQUIRE(dev.sentOn(82) == std::vector<uint32_t>{});
         }
 
         WHEN("object 80 = 0 arrives")
@@ -317,7 +317,7 @@ SCENARIO("L-12 logic 1 sends on a change of its output after the start-up", "[in
 
             THEN("nothing on object 82")
             {
-                REQUIRE(dev.sentOn(82) == std::vector<unsigned>{});
+                REQUIRE(dev.sentOn(82) == std::vector<uint32_t>{});
             }
 
             AND_WHEN("object 80 = 1 arrives")
@@ -326,7 +326,7 @@ SCENARIO("L-12 logic 1 sends on a change of its output after the start-up", "[in
 
                 THEN("object 82 is 1 once")
                 {
-                    REQUIRE(dev.sentOn(82) == std::vector<unsigned>{1});
+                    REQUIRE(dev.sentOn(82) == std::vector<uint32_t>{1});
                 }
 
                 AND_WHEN("object 80 = 1 arrives again")
@@ -336,7 +336,7 @@ SCENARIO("L-12 logic 1 sends on a change of its output after the start-up", "[in
 
                     THEN("nothing on object 82")
                     {
-                        REQUIRE(dev.sentOn(82) == std::vector<unsigned>{});
+                        REQUIRE(dev.sentOn(82) == std::vector<uint32_t>{});
                     }
                 }
             }

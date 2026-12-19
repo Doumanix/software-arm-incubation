@@ -19,7 +19,7 @@
 
 namespace
 {
-    constexpr unsigned EEPROM_IMAGE_START = 0x100;
+    constexpr uint32_t EEPROM_IMAGE_START = 0x100;
 
     /** The bits of an EEPROM byte that the parameters of the set determine. */
     struct ParameterBits

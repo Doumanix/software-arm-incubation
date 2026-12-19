@@ -16,12 +16,12 @@
 
 namespace
 {
-    constexpr unsigned PRESS_MS = 100; //!< one operation: 100 ms pressed, then 100 ms released
-    constexpr unsigned RELEASE_MS = 100;
+    constexpr uint32_t PRESS_MS = 100; //!< one operation: 100 ms pressed, then 100 ms released
+    constexpr uint32_t RELEASE_MS = 100;
 
-    void operate(In16Device& dev, char channel, unsigned times)
+    void operate(In16Device& dev, char channel, uint32_t times)
     {
-        for (unsigned i = 0; i < times; i++)
+        for (uint32_t i = 0; i < times; i++)
         {
             dev.press(channel, PRESS_MS);
             dev.runFor(RELEASE_MS);
@@ -89,7 +89,7 @@ SCENARIO("ZA-03 B counts on the falling edge", "[in16][katalog][za]")
         WHEN("B is operated 3 times")
         {
             std::vector<size_t> afterRising;
-            for (int i = 0; i < 3; i++)
+            for (int32_t i = 0; i < 3; i++)
             {
                 dev.setInput('B', true);
                 afterRising.push_back(dev.sentCount());

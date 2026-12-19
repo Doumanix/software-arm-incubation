@@ -17,9 +17,9 @@
 
 namespace
 {
-    constexpr unsigned DEBOUNCE_MS = CATALOG_DEBOUNCE_MS;
-    constexpr unsigned CYCLE_INPUT_3_X1 = catalogTime(3, 3); //!< 3 * 1.04 s, set A input 3 and 4
-    constexpr unsigned CYCLE_INPUT_3_X2 = catalogTime(4, 3); //!< 3 * 2.08 s, set A input 3
+    constexpr uint32_t DEBOUNCE_MS = CATALOG_DEBOUNCE_MS;
+    constexpr uint32_t CYCLE_INPUT_3_X1 = catalogTime(3, 3); //!< 3 * 1.04 s, set A input 3 and 4
+    constexpr uint32_t CYCLE_INPUT_3_X2 = catalogTime(4, 3); //!< 3 * 2.08 s, set A input 3
 } // namespace
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -65,10 +65,10 @@ SCENARIO("EP-02 an input that stays sends after the debounce time", "[in8][katal
 
             THEN("5 ms after the edge object 0 is 1 and object 8 is 0")
             {
-                REQUIRE(dev.sentOn(primaryObject(1)) == std::vector<unsigned>{1});
-                REQUIRE(dev.sentTimesOn(primaryObject(1)) == std::vector<unsigned>{DEBOUNCE_MS});
-                REQUIRE(dev.sentOn(secondaryObject(1)) == std::vector<unsigned>{0});
-                REQUIRE(dev.sentTimesOn(secondaryObject(1)) == std::vector<unsigned>{DEBOUNCE_MS});
+                REQUIRE(dev.sentOn(primaryObject(1)) == std::vector<uint32_t>{1});
+                REQUIRE(dev.sentTimesOn(primaryObject(1)) == std::vector<uint32_t>{DEBOUNCE_MS});
+                REQUIRE(dev.sentOn(secondaryObject(1)) == std::vector<uint32_t>{0});
+                REQUIRE(dev.sentTimesOn(secondaryObject(1)) == std::vector<uint32_t>{DEBOUNCE_MS});
             }
         }
     }
@@ -91,8 +91,8 @@ SCENARIO("S-01 rising edge at input 1 sends ON on x.1 and OFF on x.2", "[in8][ka
 
             THEN("object 0 is 1 and object 8 is 0")
             {
-                REQUIRE(dev.sentOn(primaryObject(1)) == std::vector<unsigned>{1});
-                REQUIRE(dev.sentOn(secondaryObject(1)) == std::vector<unsigned>{0});
+                REQUIRE(dev.sentOn(primaryObject(1)) == std::vector<uint32_t>{1});
+                REQUIRE(dev.sentOn(secondaryObject(1)) == std::vector<uint32_t>{0});
                 REQUIRE(dev.sentCount() == 2);
             }
         }
@@ -114,8 +114,8 @@ SCENARIO("S-02 falling edge at input 1 sends OFF on x.1 and ON on x.2", "[in8][k
 
             THEN("object 0 is 0 and object 8 is 1")
             {
-                REQUIRE(dev.sentOn(primaryObject(1)) == std::vector<unsigned>{0});
-                REQUIRE(dev.sentOn(secondaryObject(1)) == std::vector<unsigned>{1});
+                REQUIRE(dev.sentOn(primaryObject(1)) == std::vector<uint32_t>{0});
+                REQUIRE(dev.sentOn(secondaryObject(1)) == std::vector<uint32_t>{1});
                 REQUIRE(dev.sentCount() == 2);
             }
         }
@@ -132,16 +132,16 @@ SCENARIO("S-03 input 2 toggles on the rising edge and ignores the falling edge",
         WHEN("input 2 rises, falls and rises")
         {
             dev.setInput(2, true);
-            REQUIRE(dev.sentOn(primaryObject(2)) == std::vector<unsigned>{1});
+            REQUIRE(dev.sentOn(primaryObject(2)) == std::vector<uint32_t>{1});
             dev.runFor(100);
             dev.setInput(2, false);
-            REQUIRE(dev.sentOn(primaryObject(2)) == std::vector<unsigned>{1});
+            REQUIRE(dev.sentOn(primaryObject(2)) == std::vector<uint32_t>{1});
             dev.runFor(100);
             dev.setInput(2, true);
 
             THEN("object 1 is 1, nothing on the falling edge, then object 1 is 0; object 9 never")
             {
-                REQUIRE(dev.sentOn(primaryObject(2)) == (std::vector<unsigned>{1, 0}));
+                REQUIRE(dev.sentOn(primaryObject(2)) == (std::vector<uint32_t>{1, 0}));
                 REQUIRE(dev.sentOn(secondaryObject(2)).empty());
                 REQUIRE(dev.sentCount() == 2);
             }
@@ -163,7 +163,7 @@ SCENARIO("S-04 toggle refers to the object value written from the bus", "[in8][k
 
             THEN("object 1 is 0")
             {
-                REQUIRE(dev.sentOn(primaryObject(2)) == std::vector<unsigned>{0});
+                REQUIRE(dev.sentOn(primaryObject(2)) == std::vector<uint32_t>{0});
             }
         }
     }
@@ -211,16 +211,16 @@ SCENARIO("Z-01 input 3 repeats x.1 every 3.12 s and x.2 every 6.24 s", "[in8][ka
 
             THEN("object 2 is 1 at 0, 3.12, 6.24, 9.36 s and object 10 is 0 at 0 and 6.24 s")
             {
-                REQUIRE(dev.sentOn(primaryObject(3)) == (std::vector<unsigned>{1, 1, 1, 1}));
-                const std::vector<unsigned> times = dev.sentTimesOn(primaryObject(3));
+                REQUIRE(dev.sentOn(primaryObject(3)) == (std::vector<uint32_t>{1, 1, 1, 1}));
+                const std::vector<uint32_t> times = dev.sentTimesOn(primaryObject(3));
                 REQUIRE(times[0] == 0);
-                for (unsigned k = 1; k < 4; k++)
+                for (uint32_t k = 1; k < 4; k++)
                 {
                     CAPTURE(k, times[k]);
                     REQUIRE(withinCatalogTolerance(times[k], k * CYCLE_INPUT_3_X1));
                 }
-                REQUIRE(dev.sentOn(secondaryObject(3)) == (std::vector<unsigned>{0, 0}));
-                const std::vector<unsigned> timesX2 = dev.sentTimesOn(secondaryObject(3));
+                REQUIRE(dev.sentOn(secondaryObject(3)) == (std::vector<uint32_t>{0, 0}));
+                const std::vector<uint32_t> timesX2 = dev.sentTimesOn(secondaryObject(3));
                 REQUIRE(timesX2[0] == 0);
                 CAPTURE(timesX2[1]);
                 REQUIRE(withinCatalogTolerance(timesX2[1], CYCLE_INPUT_3_X2));
@@ -245,8 +245,8 @@ SCENARIO("Z-02 input 4 repeats only ON", "[in8][katalog][z]")
 
             THEN("object 3 is 1 at 0 and 3.12 s, 0 at 4 s, then no repetition; object 11 never")
             {
-                REQUIRE(dev.sentOn(primaryObject(4)) == (std::vector<unsigned>{1, 1, 0}));
-                const std::vector<unsigned> times = dev.sentTimesOn(primaryObject(4));
+                REQUIRE(dev.sentOn(primaryObject(4)) == (std::vector<uint32_t>{1, 1, 0}));
+                const std::vector<uint32_t> times = dev.sentTimesOn(primaryObject(4));
                 REQUIRE(times[0] == 0);
                 CAPTURE(times[1]);
                 REQUIRE(withinCatalogTolerance(times[1], CYCLE_INPUT_3_X1));
@@ -276,8 +276,8 @@ SCENARIO("Z-03 edges send at once and the cycle stays on its raster from the pow
 
             THEN("object 2 is 0 at 4.12 s and 1 at 4.5 s, the repetitions follow at 6.24 and 9.36 s")
             {
-                REQUIRE(dev.sentOn(primaryObject(3)) == (std::vector<unsigned>{0, 1, 1, 1}));
-                const std::vector<unsigned> times = dev.sentTimesOn(primaryObject(3));
+                REQUIRE(dev.sentOn(primaryObject(3)) == (std::vector<uint32_t>{0, 1, 1, 1}));
+                const std::vector<uint32_t> times = dev.sentTimesOn(primaryObject(3));
                 REQUIRE(times[0] == 4120);
                 REQUIRE(times[1] == 4500);
                 CAPTURE(times[2], times[3]);
@@ -296,7 +296,7 @@ SCENARIO("Z-04 the repetition follows the object value written from the bus", "[
         In8Device dev(In8Config::setA());
         dev.setInput(4, true);
         dev.runFor(CYCLE_INPUT_3_X1 + 100);
-        REQUIRE(dev.sentOn(primaryObject(4)) == (std::vector<unsigned>{1, 1}));
+        REQUIRE(dev.sentOn(primaryObject(4)) == (std::vector<uint32_t>{1, 1}));
         dev.clearSent();
 
         WHEN("object 3 receives 0 from the bus")
