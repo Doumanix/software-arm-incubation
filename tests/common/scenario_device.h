@@ -96,7 +96,7 @@ public:
      * @brief A group response telegram with a 6 bit value on the group address, e.g. the answer to a read request
      *        the device has sent.
      * @details The object takes the value only if its update flag is set, a group write needs its write flag
-     *          (sblib/src/eib/com_objectsBCU1.cpp:140-150).
+     *          (ComObjectsBCU1::processGroupTelegram()).
      */
     void receiveResponse(uint16_t address, uint32_t value);
     /** As receiveResponse(), with 1 to 14 data bytes (DPT 5, 7, 9, ...). */
