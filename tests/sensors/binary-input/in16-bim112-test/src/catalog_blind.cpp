@@ -27,7 +27,7 @@ SCENARIO("J-01 a long press of A moves up", "[in16][katalog][j]")
         {
             dev.setInput('A', true);
             dev.resetClock();
-            dev.edgeAt('A', false, CatalogLongHoldMs);
+            dev.edgeAt('A', false, CATALOG_LONG_HOLD_MS);
             dev.runFor(100);
 
             THEN("object 0 is 0 at 1 s, nothing on release")
@@ -35,7 +35,7 @@ SCENARIO("J-01 a long press of A moves up", "[in16][katalog][j]")
                 REQUIRE(dev.sentOn(0) == std::vector<unsigned>{0});
                 const unsigned time = dev.sentTimesOn(0)[0];
                 CAPTURE(time);
-                REQUIRE(withinCatalogTolerance(time, CatalogLongPressMs));
+                REQUIRE(withinCatalogTolerance(time, CATALOG_LONG_PRESS_MS));
                 REQUIRE(dev.sentCount() == 1);
             }
         }
@@ -53,14 +53,14 @@ SCENARIO("J-02 a long press of B moves down", "[in16][katalog][j]")
         {
             dev.setInput('B', true);
             dev.resetClock();
-            dev.edgeAt('B', false, CatalogLongHoldMs);
+            dev.edgeAt('B', false, CATALOG_LONG_HOLD_MS);
 
             THEN("object 0 is 1 at 1 s")
             {
                 REQUIRE(dev.sentOn(0) == std::vector<unsigned>{1});
                 const unsigned time = dev.sentTimesOn(0)[0];
                 CAPTURE(time);
-                REQUIRE(withinCatalogTolerance(time, CatalogLongPressMs));
+                REQUIRE(withinCatalogTolerance(time, CATALOG_LONG_PRESS_MS));
                 REQUIRE(dev.sentCount() == 1);
             }
         }
@@ -76,9 +76,9 @@ SCENARIO("J-03 short presses of A and B send slat/stop", "[in16][katalog][j]")
 
         WHEN("A is pressed short, then B")
         {
-            dev.press('A', CatalogShortHoldMs);
+            dev.press('A', CATALOG_SHORT_HOLD_MS);
             dev.runFor(300);
-            dev.press('B', CatalogShortHoldMs);
+            dev.press('B', CATALOG_SHORT_HOLD_MS);
 
             THEN("object 1 is 0, then 1, each on release")
             {
@@ -98,9 +98,9 @@ SCENARIO("J-04 short presses of C and D move", "[in16][katalog][j]")
 
         WHEN("C is pressed short, then D")
         {
-            dev.press('C', CatalogShortHoldMs);
+            dev.press('C', CATALOG_SHORT_HOLD_MS);
             dev.runFor(300);
-            dev.press('D', CatalogShortHoldMs);
+            dev.press('D', CATALOG_SHORT_HOLD_MS);
 
             THEN("object 10 is 1, then 0")
             {
@@ -122,14 +122,14 @@ SCENARIO("J-05 a long press of C sends slat/stop", "[in16][katalog][j]")
         {
             dev.setInput('C', true);
             dev.resetClock();
-            dev.edgeAt('C', false, CatalogLongHoldMs);
+            dev.edgeAt('C', false, CATALOG_LONG_HOLD_MS);
 
             THEN("object 11 is 1 at 1 s")
             {
                 REQUIRE(dev.sentOn(11) == std::vector<unsigned>{1});
                 const unsigned time = dev.sentTimesOn(11)[0];
                 CAPTURE(time);
-                REQUIRE(withinCatalogTolerance(time, CatalogLongPressMs));
+                REQUIRE(withinCatalogTolerance(time, CATALOG_LONG_PRESS_MS));
                 REQUIRE(dev.sentCount() == 1);
             }
         }
@@ -148,14 +148,14 @@ SCENARIO("J-06 one-button blind moves against the value for change of direction"
         {
             dev.setInput('E', true);
             dev.resetClock();
-            dev.edgeAt('E', false, CatalogLongHoldMs);
+            dev.edgeAt('E', false, CATALOG_LONG_HOLD_MS);
 
             THEN("object 20 is 0 at 1 s")
             {
                 REQUIRE(dev.sentOn(20) == std::vector<unsigned>{0});
                 const unsigned time = dev.sentTimesOn(20)[0];
                 CAPTURE(time);
-                REQUIRE(withinCatalogTolerance(time, CatalogLongPressMs));
+                REQUIRE(withinCatalogTolerance(time, CATALOG_LONG_PRESS_MS));
                 REQUIRE(dev.sentCount() == 1);
             }
         }
@@ -175,16 +175,16 @@ SCENARIO("J-07 a short press of the one-button blind sends the complement on sla
         {
             dev.setInput('E', true);
             dev.resetClock();
-            dev.edgeAt('E', false, CatalogLongHoldMs);
+            dev.edgeAt('E', false, CATALOG_LONG_HOLD_MS);
             dev.runFor(300);
-            dev.press('E', CatalogShortHoldMs);
+            dev.press('E', CATALOG_SHORT_HOLD_MS);
 
             THEN("object 20 is 1 at 1 s; on the short press object 21 is 1")
             {
                 REQUIRE(dev.sentOn(20) == std::vector<unsigned>{1});
                 const unsigned time = dev.sentTimesOn(20)[0];
                 CAPTURE(time);
-                REQUIRE(withinCatalogTolerance(time, CatalogLongPressMs));
+                REQUIRE(withinCatalogTolerance(time, CATALOG_LONG_PRESS_MS));
                 REQUIRE(dev.sentOn(21) == std::vector<unsigned>{1});
                 REQUIRE(dev.sentCount() == 2);
             }
@@ -202,7 +202,7 @@ SCENARIO("J-08 a short press of the one-button blind F moves", "[in16][katalog][
 
         WHEN("F is pressed short")
         {
-            dev.press('F', CatalogShortHoldMs);
+            dev.press('F', CATALOG_SHORT_HOLD_MS);
 
             THEN("object 25 is 0")
             {
@@ -226,14 +226,14 @@ SCENARIO("J-09 a long press of the one-button blind F sends the complement on sl
         {
             dev.setInput('F', true);
             dev.resetClock();
-            dev.edgeAt('F', false, CatalogLongHoldMs);
+            dev.edgeAt('F', false, CATALOG_LONG_HOLD_MS);
 
             THEN("object 26 is 0 at 1 s")
             {
                 REQUIRE(dev.sentOn(26) == std::vector<unsigned>{0});
                 const unsigned time = dev.sentTimesOn(26)[0];
                 CAPTURE(time);
-                REQUIRE(withinCatalogTolerance(time, CatalogLongPressMs));
+                REQUIRE(withinCatalogTolerance(time, CATALOG_LONG_PRESS_MS));
                 REQUIRE(dev.sentCount() == 1);
             }
         }

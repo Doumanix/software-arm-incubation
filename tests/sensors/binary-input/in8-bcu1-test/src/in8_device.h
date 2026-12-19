@@ -15,8 +15,8 @@
 #include <vector>
 
 /** Number of inputs and communication objects of the Jung 2118 (objects of V). */
-constexpr unsigned In8Inputs = 8;
-constexpr unsigned In8Objects = 24;
+constexpr unsigned IN8_INPUTS = 8;
+constexpr unsigned IN8_OBJECTS = 24;
 
 /** Group address of object k: 3/(k div 8)/(k mod 8 + 1), x.1 at 3/0/n, x.2 at 3/1/n, lock at
  *  3/2/n. */
@@ -45,20 +45,20 @@ constexpr unsigned lockObject(unsigned input)
 
 // Times of the scenarios, assumption: nominal time = 130 ms * 2^base * factor, in stage 1 a
 // measured time may deviate by 2 % of the nominal time. One place for all scenarios.
-constexpr unsigned CatalogBaseStepMs = 130;
-constexpr unsigned CatalogTolerancePercent = 2;
+constexpr unsigned CATALOG_BASE_STEP_MS = 130;
+constexpr unsigned CATALOG_TOLERANCE_PERCENT = 2;
 
 /** Nominal time of the catalogue in ms for a time base (0 = 130 ms, each step doubles) and a factor. */
 constexpr unsigned catalogTime(unsigned base, unsigned factor)
 {
-    return (CatalogBaseStepMs << base) * factor;
+    return (CATALOG_BASE_STEP_MS << base) * factor;
 }
 
 /** True if a measured time lies within the tolerance (2 %) around the nominal time. */
 bool withinCatalogTolerance(unsigned measuredMs, unsigned nominalMs);
 
 /** Debounce time of all parameter sets: 0x1D2 = 0A, factor * 0.5 ms (V 161506). */
-constexpr unsigned CatalogDebounceMs = 5;
+constexpr unsigned CATALOG_DEBOUNCE_MS = 5;
 
 /**
  * @brief EEPROM image of the Jung 2118 application "Universal Eingang 705402" and its group addresses.

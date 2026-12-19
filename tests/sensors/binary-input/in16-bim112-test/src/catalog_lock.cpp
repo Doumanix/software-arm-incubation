@@ -27,7 +27,7 @@ SCENARIO("SP-01 a locked channel sends nothing", "[in16][katalog][sp]")
         WHEN("object 4 = 1 arrives, then A rises and falls")
         {
             dev.receiveObject(4, 1);
-            dev.press('A', CatalogShortHoldMs);
+            dev.press('A', CATALOG_SHORT_HOLD_MS);
             dev.runFor(100);
 
             THEN("no telegram is sent")
@@ -45,7 +45,7 @@ SCENARIO("SP-02 object 4 = 0 ends the lock", "[in16][katalog][sp]")
     {
         In16Device dev('A');
         dev.receiveObject(4, 1);
-        dev.press('A', CatalogShortHoldMs);
+        dev.press('A', CATALOG_SHORT_HOLD_MS);
         dev.runFor(100);
         REQUIRE(dev.sentCount() == 0);
 
@@ -162,9 +162,9 @@ SCENARIO("SP-06 after the lock the cycle goes on in its old timing", "[in16][kat
                 REQUIRE(dev.sentOn(25) == std::vector<unsigned>{0, 0, 0});
                 const std::vector<unsigned> times = dev.sentTimesOn(25);
                 CAPTURE(times);
-                REQUIRE(withinCatalogTolerance(times[0], 5 * CatalogCycleMs));
-                REQUIRE(withinCatalogTolerance(times[1], 6 * CatalogCycleMs));
-                REQUIRE(withinCatalogTolerance(times[2], 7 * CatalogCycleMs));
+                REQUIRE(withinCatalogTolerance(times[0], 5 * CATALOG_CYCLE_MS));
+                REQUIRE(withinCatalogTolerance(times[1], 6 * CATALOG_CYCLE_MS));
+                REQUIRE(withinCatalogTolerance(times[2], 7 * CATALOG_CYCLE_MS));
             }
         }
     }
@@ -286,7 +286,7 @@ SCENARIO("SP-11 after a lock during dimming a short press switches without a sto
         WHEN("object 4 = 0 arrives, then A is pressed short")
         {
             dev.receiveObject(4, 0);
-            dev.press('A', CatalogShortHoldMs);
+            dev.press('A', CATALOG_SHORT_HOLD_MS);
 
             THEN("object 0 is 1, no stop telegram")
             {
@@ -308,7 +308,7 @@ SCENARIO("SP-12 a locked one-button blind sends nothing", "[in16][katalog][sp]")
 
         WHEN("E is pressed long")
         {
-            dev.press('E', CatalogLongHoldMs);
+            dev.press('E', CATALOG_LONG_HOLD_MS);
             dev.runFor(300);
 
             THEN("no telegram is sent")
@@ -395,15 +395,15 @@ SCENARIO("SP-15 after the lock the cycle sends the input state changed during th
             dev.edgeAt('F', false, 15000);
             dev.runUntil(22000);
             dev.receiveObject(29, 0);
-            dev.runUntil(4 * CatalogCycleMs + 4 * CatalogCycleMs * CatalogTolerancePercent / 100);
+            dev.runUntil(4 * CATALOG_CYCLE_MS + 4 * CATALOG_CYCLE_MS * CATALOG_TOLERANCE_PERCENT / 100);
 
             THEN("nothing during the lock and at its end, then object 25 is 1 at 30 and 40 s")
             {
                 REQUIRE(dev.sentOn(25) == std::vector<unsigned>{1, 1});
                 const std::vector<unsigned> times = dev.sentTimesOn(25);
                 CAPTURE(times);
-                REQUIRE(withinCatalogTolerance(times[0], 3 * CatalogCycleMs));
-                REQUIRE(withinCatalogTolerance(times[1], 4 * CatalogCycleMs));
+                REQUIRE(withinCatalogTolerance(times[0], 3 * CATALOG_CYCLE_MS));
+                REQUIRE(withinCatalogTolerance(times[1], 4 * CATALOG_CYCLE_MS));
             }
         }
     }

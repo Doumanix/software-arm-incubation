@@ -17,23 +17,23 @@
 #include <vector>
 
 /** Channels A to P of the BE-16000.01 (config.h:42). */
-constexpr unsigned In16Channels = 16;
+constexpr unsigned IN16_CHANNELS = 16;
 /** Objects 5c to 5c + 4 of the 16 channels and 80 to 91 of the four logic blocks. */
-constexpr unsigned In16Objects = 92;
+constexpr unsigned IN16_OBJECTS = 92;
 
 // Times of the scenarios and their tolerance (assumption): nominal time = parameter value,
 // stage 1 +-2 %, at least +-2 ms. One place for all scenarios.
-constexpr unsigned CatalogTolerancePercent = 2;
-constexpr unsigned CatalogMinToleranceMs = 2;
-constexpr unsigned CatalogDebounceMs = 30;      //!< 0x4574 = 001E in all sets
-constexpr unsigned CatalogLongPressMs = 1000;   //!< T_L, 0x4576 = 03E8 in all sets
-constexpr unsigned CatalogShortHoldMs = 300;    //!< "kurz"
-constexpr unsigned CatalogLongHoldMs = 2000;    //!< "lang"
-constexpr unsigned CatalogStartupMs = 1000;     //!< device start-up time 0x48DE = 0001, sets A to F
-constexpr unsigned CatalogStartupSetGMs = 5000; //!< 0x48DE = 0005, set G
-constexpr unsigned CatalogCycleMs = 10000;      //!< K+0x1E = 000A s, set A channel F, set G channel H
-constexpr unsigned CatalogDelayMs = 5000;       //!< K+0x1E = 0005 s, set A channels G and H
-constexpr unsigned CatalogDimRepeatMs = 500;    //!< K+0x1E = 01F4 ms, set C channel F
+constexpr unsigned CATALOG_TOLERANCE_PERCENT = 2;
+constexpr unsigned CATALOG_MIN_TOLERANCE_MS = 2;
+constexpr unsigned CATALOG_DEBOUNCE_MS = 30;      //!< 0x4574 = 001E in all sets
+constexpr unsigned CATALOG_LONG_PRESS_MS = 1000;   //!< T_L, 0x4576 = 03E8 in all sets
+constexpr unsigned CATALOG_SHORT_HOLD_MS = 300;    //!< "kurz"
+constexpr unsigned CATALOG_LONG_HOLD_MS = 2000;    //!< "lang"
+constexpr unsigned CATALOG_STARTUP_MS = 1000;     //!< device start-up time 0x48DE = 0001, sets A to F
+constexpr unsigned CATALOG_STARTUP_SET_G_MS = 5000; //!< 0x48DE = 0005, set G
+constexpr unsigned CATALOG_CYCLE_MS = 10000;      //!< K+0x1E = 000A s, set A channel F, set G channel H
+constexpr unsigned CATALOG_DELAY_MS = 5000;       //!< K+0x1E = 0005 s, set A channels G and H
+constexpr unsigned CATALOG_DIM_REPEAT_MS = 500;    //!< K+0x1E = 01F4 ms, set C channel F
 
 /** True if a measured time lies within the tolerance (2 %, at least 2 ms) around the nominal time. */
 bool withinCatalogTolerance(unsigned measuredMs, unsigned nominalMs);

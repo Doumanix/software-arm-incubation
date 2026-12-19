@@ -17,9 +17,9 @@
 
 namespace
 {
-    constexpr unsigned DebounceMs = CatalogDebounceMs;
-    constexpr unsigned CycleInput3x1 = catalogTime(3, 3); //!< 3 * 1.04 s, set A input 3 and 4
-    constexpr unsigned CycleInput3x2 = catalogTime(4, 3); //!< 3 * 2.08 s, set A input 3
+    constexpr unsigned DEBOUNCE_MS = CATALOG_DEBOUNCE_MS;
+    constexpr unsigned CYCLE_INPUT_3_X1 = catalogTime(3, 3); //!< 3 * 1.04 s, set A input 3 and 4
+    constexpr unsigned CYCLE_INPUT_3_X2 = catalogTime(4, 3); //!< 3 * 2.08 s, set A input 3
 } // namespace
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -36,7 +36,7 @@ SCENARIO("EP-01 a pulse shorter than the debounce time sends nothing", "[in8][ka
         WHEN("input 1 is 1 for 4 ms and then 0")
         {
             dev.setInputPin(1, true);
-            dev.runFor(DebounceMs - 1);
+            dev.runFor(DEBOUNCE_MS - 1);
             dev.setInputPin(1, false);
             dev.runFor(100);
 
@@ -59,16 +59,16 @@ SCENARIO("EP-02 an input that stays sends after the debounce time", "[in8][katal
         {
             dev.setInputPin(1, true);
             dev.resetClock();
-            dev.runFor(DebounceMs - 1);
+            dev.runFor(DEBOUNCE_MS - 1);
             REQUIRE(dev.sentCount() == 0);
             dev.runFor(1);
 
             THEN("5 ms after the edge object 0 is 1 and object 8 is 0")
             {
                 REQUIRE(dev.sentOn(primaryObject(1)) == std::vector<unsigned>{1});
-                REQUIRE(dev.sentTimesOn(primaryObject(1)) == std::vector<unsigned>{DebounceMs});
+                REQUIRE(dev.sentTimesOn(primaryObject(1)) == std::vector<unsigned>{DEBOUNCE_MS});
                 REQUIRE(dev.sentOn(secondaryObject(1)) == std::vector<unsigned>{0});
-                REQUIRE(dev.sentTimesOn(secondaryObject(1)) == std::vector<unsigned>{DebounceMs});
+                REQUIRE(dev.sentTimesOn(secondaryObject(1)) == std::vector<unsigned>{DEBOUNCE_MS});
             }
         }
     }
@@ -217,13 +217,13 @@ SCENARIO("Z-01 input 3 repeats x.1 every 3.12 s and x.2 every 6.24 s", "[in8][ka
                 for (unsigned k = 1; k < 4; k++)
                 {
                     CAPTURE(k, times[k]);
-                    REQUIRE(withinCatalogTolerance(times[k], k * CycleInput3x1));
+                    REQUIRE(withinCatalogTolerance(times[k], k * CYCLE_INPUT_3_X1));
                 }
                 REQUIRE(dev.sentOn(secondaryObject(3)) == (std::vector<unsigned>{0, 0}));
                 const std::vector<unsigned> timesX2 = dev.sentTimesOn(secondaryObject(3));
                 REQUIRE(timesX2[0] == 0);
                 CAPTURE(timesX2[1]);
-                REQUIRE(withinCatalogTolerance(timesX2[1], CycleInput3x2));
+                REQUIRE(withinCatalogTolerance(timesX2[1], CYCLE_INPUT_3_X2));
             }
         }
     }
@@ -249,7 +249,7 @@ SCENARIO("Z-02 input 4 repeats only ON", "[in8][katalog][z]")
                 const std::vector<unsigned> times = dev.sentTimesOn(primaryObject(4));
                 REQUIRE(times[0] == 0);
                 CAPTURE(times[1]);
-                REQUIRE(withinCatalogTolerance(times[1], CycleInput3x1));
+                REQUIRE(withinCatalogTolerance(times[1], CYCLE_INPUT_3_X1));
                 REQUIRE(times[2] == 4000);
                 REQUIRE(dev.sentOn(secondaryObject(4)).empty());
             }
@@ -281,8 +281,8 @@ SCENARIO("Z-03 edges send at once and the cycle stays on its raster from the pow
                 REQUIRE(times[0] == 4120);
                 REQUIRE(times[1] == 4500);
                 CAPTURE(times[2], times[3]);
-                REQUIRE(withinCatalogTolerance(times[2], 2 * CycleInput3x1));
-                REQUIRE(withinCatalogTolerance(times[3], 3 * CycleInput3x1));
+                REQUIRE(withinCatalogTolerance(times[2], 2 * CYCLE_INPUT_3_X1));
+                REQUIRE(withinCatalogTolerance(times[3], 3 * CYCLE_INPUT_3_X1));
             }
         }
     }
@@ -295,7 +295,7 @@ SCENARIO("Z-04 the repetition follows the object value written from the bus", "[
     {
         In8Device dev(In8Config::setA());
         dev.setInput(4, true);
-        dev.runFor(CycleInput3x1 + 100);
+        dev.runFor(CYCLE_INPUT_3_X1 + 100);
         REQUIRE(dev.sentOn(primaryObject(4)) == (std::vector<unsigned>{1, 1}));
         dev.clearSent();
 

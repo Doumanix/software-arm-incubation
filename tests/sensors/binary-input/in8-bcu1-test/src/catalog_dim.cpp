@@ -18,21 +18,21 @@
 
 namespace
 {
-    constexpr unsigned SwitchOrDimMs = catalogTime(0, 4); //!< T_SD = 4 * 130 ms
-    constexpr unsigned RepetitionMs = catalogTime(0, 3);  //!< T_W = 3 * 130 ms
-    constexpr unsigned ShortPressMs = 300;
-    constexpr unsigned LongPressMs = 1000;
-    constexpr unsigned PauseMs = 500;
+    constexpr unsigned SWITCH_OR_DIM_MS = catalogTime(0, 4); //!< T_SD = 4 * 130 ms
+    constexpr unsigned REPETITION_MS = catalogTime(0, 3);  //!< T_W = 3 * 130 ms
+    constexpr unsigned SHORT_PRESS_MS = 300;
+    constexpr unsigned LONG_PRESS_MS = 1000;
+    constexpr unsigned PAUSE_MS = 500;
 
-    constexpr unsigned BrighterBy50 = 0x0A;   //!< brighter, step 2
-    constexpr unsigned BrighterBy12_5 = 0x0C; //!< brighter, step 4
-    constexpr unsigned DarkerBy50 = 0x02;     //!< darker, step 2
-    constexpr unsigned DarkerBy25 = 0x03;     //!< darker, step 3
-    constexpr unsigned StepMask = 0x07;
+    constexpr unsigned BRIGHTER_BY_50 = 0x0A;   //!< brighter, step 2
+    constexpr unsigned BRIGHTER_BY_12_5 = 0x0C; //!< brighter, step 4
+    constexpr unsigned DARKER_BY_50 = 0x02;     //!< darker, step 2
+    constexpr unsigned DARKER_BY_25 = 0x03;     //!< darker, step 3
+    constexpr unsigned STEP_MASK = 0x07;
 
     bool isStop(unsigned value)
     {
-        return (value & StepMask) == 0;
+        return (value & STEP_MASK) == 0;
     }
 
     /** Input n rises and falls after the given time; the clock shows 0 at the rising edge. */
@@ -57,13 +57,13 @@ SCENARIO("DI-01 a short press switches on the falling edge", "[in8][katalog][di]
 
         WHEN("input 1 rises and falls after 300 ms")
         {
-            press(dev, 1, ShortPressMs);
-            dev.runFor(PauseMs);
+            press(dev, 1, SHORT_PRESS_MS);
+            dev.runFor(PAUSE_MS);
 
             THEN("object 0 is 1 only at the falling edge, no dimming telegram")
             {
                 REQUIRE(dev.sentOn(primaryObject(1)) == std::vector<unsigned>{1});
-                REQUIRE(dev.sentTimesOn(primaryObject(1)) == std::vector<unsigned>{ShortPressMs});
+                REQUIRE(dev.sentTimesOn(primaryObject(1)) == std::vector<unsigned>{SHORT_PRESS_MS});
                 REQUIRE(dev.sentOn(secondaryObject(1)).empty());
             }
         }
@@ -80,20 +80,20 @@ SCENARIO("DI-02 one-hand dimming alternates the direction, the first after the p
 
         WHEN("input 1 is held for 1 s, twice")
         {
-            press(dev, 1, LongPressMs);
-            dev.runFor(PauseMs);
+            press(dev, 1, LONG_PRESS_MS);
+            dev.runFor(PAUSE_MS);
             const std::vector<unsigned> first = dev.sentOn(secondaryObject(1));
             dev.clearSent();
-            press(dev, 1, LongPressMs);
-            dev.runFor(PauseMs);
+            press(dev, 1, LONG_PRESS_MS);
+            dev.runFor(PAUSE_MS);
             const std::vector<unsigned> second = dev.sentOn(secondaryObject(1));
 
             THEN("the first dims brighter by 50 %, the second darker by 25 %")
             {
                 REQUIRE(!first.empty());
-                REQUIRE(first[0] == BrighterBy50);
+                REQUIRE(first[0] == BRIGHTER_BY_50);
                 REQUIRE(!second.empty());
-                REQUIRE(second[0] == DarkerBy25);
+                REQUIRE(second[0] == DARKER_BY_25);
             }
         }
     }
@@ -107,7 +107,7 @@ SCENARIO("DI-03 the falling edge after dimming sends stop", "[in8][katalog][di]"
         In8Device dev(In8Config::setB());
         dev.setInput(1, true);
         dev.resetClock();
-        dev.runUntil(SwitchOrDimMs + 80);
+        dev.runUntil(SWITCH_OR_DIM_MS + 80);
         REQUIRE(dev.sentOn(secondaryObject(1)).size() == 1);
         dev.clearSent();
 
@@ -136,16 +136,16 @@ SCENARIO("DI-04 brighter (ON) switches on at every short press", "[in8][katalog]
 
         WHEN("input 2 is pressed twice for 300 ms")
         {
-            press(dev, 2, ShortPressMs);
+            press(dev, 2, SHORT_PRESS_MS);
             const std::vector<unsigned> firstTimes = dev.sentTimesOn(primaryObject(2));
-            dev.runFor(PauseMs);
-            press(dev, 2, ShortPressMs);
+            dev.runFor(PAUSE_MS);
+            press(dev, 2, SHORT_PRESS_MS);
 
             THEN("object 1 is 1 twice, each at the falling edge")
             {
                 REQUIRE(dev.sentOn(primaryObject(2)) == (std::vector<unsigned>{1, 1}));
-                REQUIRE(firstTimes == std::vector<unsigned>{ShortPressMs});
-                REQUIRE(dev.sentTimesOn(primaryObject(2))[1] == ShortPressMs);
+                REQUIRE(firstTimes == std::vector<unsigned>{SHORT_PRESS_MS});
+                REQUIRE(dev.sentTimesOn(primaryObject(2))[1] == SHORT_PRESS_MS);
             }
         }
     }
@@ -160,7 +160,7 @@ SCENARIO("DI-05 brighter with repetition and stop", "[in8][katalog][di]")
 
         WHEN("input 2 rises and falls at 1000 ms")
         {
-            press(dev, 2, LongPressMs);
+            press(dev, 2, LONG_PRESS_MS);
             dev.runUntil(3000);
 
             THEN("object 9 is 0x0A at 520 and 910 ms, stop at 1000 ms, then nothing; no object 1")
@@ -168,14 +168,14 @@ SCENARIO("DI-05 brighter with repetition and stop", "[in8][katalog][di]")
                 const std::vector<unsigned> values = dev.sentOn(secondaryObject(2));
                 const std::vector<unsigned> times = dev.sentTimesOn(secondaryObject(2));
                 REQUIRE(values.size() == 3);
-                REQUIRE(values[0] == BrighterBy50);
-                REQUIRE(values[1] == BrighterBy50);
+                REQUIRE(values[0] == BRIGHTER_BY_50);
+                REQUIRE(values[1] == BRIGHTER_BY_50);
                 CAPTURE(values[2]);
                 REQUIRE(isStop(values[2]));
                 CAPTURE(times[0], times[1]);
-                REQUIRE(withinCatalogTolerance(times[0], SwitchOrDimMs));
-                REQUIRE(withinCatalogTolerance(times[1], SwitchOrDimMs + RepetitionMs));
-                REQUIRE(times[2] == LongPressMs);
+                REQUIRE(withinCatalogTolerance(times[0], SWITCH_OR_DIM_MS));
+                REQUIRE(withinCatalogTolerance(times[1], SWITCH_OR_DIM_MS + REPETITION_MS));
+                REQUIRE(times[2] == LONG_PRESS_MS);
                 REQUIRE(dev.sentOn(primaryObject(2)).empty());
             }
         }
@@ -191,20 +191,20 @@ SCENARIO("DI-06 darker (OFF) without repetition and without stop", "[in8][katalo
 
         WHEN("input 3 is pressed shortly, then held for 1 s")
         {
-            press(dev, 3, ShortPressMs);
-            dev.runFor(PauseMs);
+            press(dev, 3, SHORT_PRESS_MS);
+            dev.runFor(PAUSE_MS);
             const std::vector<unsigned> shortPress = dev.sentOn(primaryObject(3));
             dev.clearSent();
-            press(dev, 3, LongPressMs);
-            dev.runFor(LongPressMs);
+            press(dev, 3, LONG_PRESS_MS);
+            dev.runFor(LONG_PRESS_MS);
 
             THEN("short: object 2 is 0; long: object 10 is 0x03 at 520 ms, no repetition, no stop")
             {
                 REQUIRE(shortPress == std::vector<unsigned>{0});
-                REQUIRE(dev.sentOn(secondaryObject(3)) == std::vector<unsigned>{DarkerBy25});
+                REQUIRE(dev.sentOn(secondaryObject(3)) == std::vector<unsigned>{DARKER_BY_25});
                 const unsigned time = dev.sentTimesOn(secondaryObject(3))[0];
                 CAPTURE(time);
-                REQUIRE(withinCatalogTolerance(time, SwitchOrDimMs));
+                REQUIRE(withinCatalogTolerance(time, SWITCH_OR_DIM_MS));
                 REQUIRE(dev.sentOn(primaryObject(3)).empty());
             }
         }
@@ -220,21 +220,21 @@ SCENARIO("DI-07 brighter (TOGGLE) toggles and dims brighter by 12.5 %", "[in8][k
 
         WHEN("input 4 is pressed shortly twice, then held for 1 s")
         {
-            press(dev, 4, ShortPressMs);
-            dev.runFor(PauseMs);
-            press(dev, 4, ShortPressMs);
-            dev.runFor(PauseMs);
-            press(dev, 4, LongPressMs);
+            press(dev, 4, SHORT_PRESS_MS);
+            dev.runFor(PAUSE_MS);
+            press(dev, 4, SHORT_PRESS_MS);
+            dev.runFor(PAUSE_MS);
+            press(dev, 4, LONG_PRESS_MS);
 
             THEN("object 3 is 1, then 0, then object 11 is 0x0C at 520 ms")
             {
                 REQUIRE(dev.sentOn(primaryObject(4)) == (std::vector<unsigned>{1, 0}));
                 const std::vector<unsigned> values = dev.sentOn(secondaryObject(4));
                 REQUIRE(!values.empty());
-                REQUIRE(values[0] == BrighterBy12_5);
+                REQUIRE(values[0] == BRIGHTER_BY_12_5);
                 const unsigned time = dev.sentTimesOn(secondaryObject(4))[0];
                 CAPTURE(time);
-                REQUIRE(withinCatalogTolerance(time, SwitchOrDimMs));
+                REQUIRE(withinCatalogTolerance(time, SWITCH_OR_DIM_MS));
             }
         }
     }
@@ -249,16 +249,16 @@ SCENARIO("DI-08 darker (TOGGLE) dims darker by 50 %", "[in8][katalog][di]")
 
         WHEN("input 5 is held for 1 s")
         {
-            press(dev, 5, LongPressMs);
+            press(dev, 5, LONG_PRESS_MS);
 
             THEN("object 12 is 0x02 at 520 ms")
             {
                 const std::vector<unsigned> values = dev.sentOn(secondaryObject(5));
                 REQUIRE(!values.empty());
-                REQUIRE(values[0] == DarkerBy50);
+                REQUIRE(values[0] == DARKER_BY_50);
                 const unsigned time = dev.sentTimesOn(secondaryObject(5))[0];
                 CAPTURE(time);
-                REQUIRE(withinCatalogTolerance(time, SwitchOrDimMs));
+                REQUIRE(withinCatalogTolerance(time, SWITCH_OR_DIM_MS));
             }
         }
     }
@@ -280,10 +280,10 @@ SCENARIO("DS-01 lock begin toggles the switching object and the input ignores it
             dev.receiveObject(lockObject(4), 1);
             const std::vector<unsigned> atLock = dev.sentOn(primaryObject(4));
             dev.clearSent();
-            press(dev, 4, ShortPressMs);
-            dev.runFor(PauseMs);
-            press(dev, 4, LongPressMs);
-            dev.runFor(PauseMs);
+            press(dev, 4, SHORT_PRESS_MS);
+            dev.runFor(PAUSE_MS);
+            press(dev, 4, LONG_PRESS_MS);
+            dev.runFor(PAUSE_MS);
 
             THEN("object 3 is 1, the edges send nothing")
             {
@@ -351,25 +351,25 @@ SCENARIO("DS-04 a lock without reaction lets running dimming end", "[in8][katalo
         dev.setInput(6, true);
         dev.resetClock();
         dev.runUntil(600);
-        REQUIRE(dev.sentOn(secondaryObject(6)) == std::vector<unsigned>{BrighterBy50});
+        REQUIRE(dev.sentOn(secondaryObject(6)) == std::vector<unsigned>{BRIGHTER_BY_50});
 
         WHEN("object 21 receives 1 and input 6 falls at 1000 ms")
         {
             dev.receiveObject(lockObject(6), 1);
-            dev.edgeAt(6, false, LongPressMs);
-            dev.runFor(PauseMs);
+            dev.edgeAt(6, false, LONG_PRESS_MS);
+            dev.runFor(PAUSE_MS);
 
             THEN("the dimming object is 0x0A also at 910 ms and stop at 1000 ms")
             {
                 const std::vector<unsigned> values = dev.sentOn(secondaryObject(6));
                 const std::vector<unsigned> times = dev.sentTimesOn(secondaryObject(6));
                 REQUIRE(values.size() == 3);
-                REQUIRE(values[1] == BrighterBy50);
+                REQUIRE(values[1] == BRIGHTER_BY_50);
                 CAPTURE(times[1]);
-                REQUIRE(withinCatalogTolerance(times[1], SwitchOrDimMs + RepetitionMs));
+                REQUIRE(withinCatalogTolerance(times[1], SWITCH_OR_DIM_MS + REPETITION_MS));
                 CAPTURE(values[2]);
                 REQUIRE(isStop(values[2]));
-                REQUIRE(times[2] == LongPressMs);
+                REQUIRE(times[2] == LONG_PRESS_MS);
             }
         }
     }
@@ -384,14 +384,14 @@ SCENARIO("DS-05 a lock with an action stops running dimming without a stop teleg
         dev.setInput(4, true);
         dev.resetClock();
         dev.runUntil(600);
-        REQUIRE(dev.sentOn(secondaryObject(4)) == std::vector<unsigned>{BrighterBy12_5});
+        REQUIRE(dev.sentOn(secondaryObject(4)) == std::vector<unsigned>{BRIGHTER_BY_12_5});
         dev.clearSent();
 
         WHEN("object 19 receives 1 and input 4 falls at 1000 ms")
         {
             dev.receiveObject(lockObject(4), 1);
-            dev.edgeAt(4, false, LongPressMs);
-            dev.runFor(PauseMs);
+            dev.edgeAt(4, false, LONG_PRESS_MS);
+            dev.runFor(PAUSE_MS);
 
             THEN("object 3 toggles to 1, no further dimming telegram and no stop")
             {

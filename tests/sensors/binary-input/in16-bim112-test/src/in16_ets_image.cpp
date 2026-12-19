@@ -23,26 +23,26 @@ namespace
 {
     // User EEPROM of MASK0701 from 0x3f00 (sblib/inc/sblib/eib/userEepromMASK0701.h:25); the images end with the
     // parameter segment of the application M-0083_A-0030-20-78A0 (0x4400, 1286 bytes)
-    constexpr unsigned EepromStart = 0x3F00;
-    constexpr unsigned EepromEnd = 0x4400 + 1286 - 1;
+    constexpr unsigned EEPROM_IMAGE_START = 0x3F00;
+    constexpr unsigned EEPROM_IMAGE_END = 0x4400 + 1286 - 1;
 
     // Application ID 00 83 00 30 20 of the ETS download: manufacturer 0x0083 (MDT), device type 0x0030, version 0x20
-    constexpr int Manufacturer = 0x0083;
-    constexpr int DeviceType = 0x0030;
-    constexpr int Version = 0x20;
+    constexpr int MANUFACTURER_ID = 0x0083;
+    constexpr int DEVICE_TYPE = 0x0030;
+    constexpr int APPLICATION_VERSION = 0x20;
 
-    constexpr unsigned GroupMain = 5;
+    constexpr unsigned GROUP_MAIN = 5;
 
     // Set F: parameter "Logical object 3 A (external)" of logic 3 (P-6626, 0x4400 + offset 0x4B5) and its value
     // "inverted active" (ETS product database M-0083_A-0030-20)
-    constexpr unsigned Logic3External3A = 0x48B5;
-    constexpr uint8_t External3AInverted = 0x02;
+    constexpr unsigned LOGIC_3_EXTERNAL_3A = 0x48B5;
+    constexpr uint8_t EXTERNAL_3A_INVERTED = 0x02;
 
     // Address and association table of the ETS images, as pointed to by 0x3f78 and 0x3f7a
     // (sblib/inc/sblib/eib/userEepromBCU2.h:260-261, 0x378/0x37A from 0x3f00); byte 0 is the number of entries, the
     // address table counts the own address (sblib/src/eib/com_objects.cpp:331, firstObjectAddr())
-    constexpr unsigned AddressTable = 0x4000;
-    constexpr unsigned AssociationTable = 0x4201;
+    constexpr unsigned ADDRESS_TABLE = 0x4000;
+    constexpr unsigned ASSOCIATION_TABLE = 0x4201;
 
     /**
      * Starts the application on the image of the set and returns the linked objects whose group address in the image
@@ -52,17 +52,17 @@ namespace
                                                  const std::vector<unsigned>& objects)
     {
         const EepromImage image = loadEepromImage(HOST_TEST_SOURCE_DIR "/images/" + imageFile);
-        REQUIRE(image.startAddress == EepromStart);
-        REQUIRE(image.bytes.size() == EepromEnd - EepromStart + 1);
+        REQUIRE(image.startAddress == EEPROM_IMAGE_START);
+        REQUIRE(image.bytes.size() == EEPROM_IMAGE_END - EEPROM_IMAGE_START + 1);
 
         ScenarioDevice device(&bcu);
-        device.start(image.bytes, Manufacturer, DeviceType, Version);
+        device.start(image.bytes, MANUFACTURER_ID, DEVICE_TYPE, APPLICATION_VERSION);
         CHECK(bcu.applicationRunning());
 
         std::vector<std::string> wrong;
         for (const unsigned object : objects)
         {
-            const uint16_t expected = groupAddress(GroupMain, middle, object + 1);
+            const uint16_t expected = groupAddress(GROUP_MAIN, middle, object + 1);
             const uint16_t actual = mask0701GroupAddressOfObject(image, object);
             if (actual != expected)
             {
@@ -158,11 +158,11 @@ SCENARIO_METHOD(In16TestFixture, "Set F of the ETS images runs with the group ad
         THEN("logic 3 has its external input 3A inverted and the tables hold 21 group addresses and 21 links")
         {
             const EepromImage image = loadEepromImage(HOST_TEST_SOURCE_DIR "/images/setF.eep.txt");
-            REQUIRE(image.startAddress == EepromStart);
-            REQUIRE(image.bytes.size() == EepromEnd - EepromStart + 1);
-            CHECK(image.bytes[Logic3External3A - EepromStart] == External3AInverted);
-            CHECK(image.bytes[AddressTable - EepromStart] == 22);
-            CHECK(image.bytes[AssociationTable - EepromStart] == 21);
+            REQUIRE(image.startAddress == EEPROM_IMAGE_START);
+            REQUIRE(image.bytes.size() == EEPROM_IMAGE_END - EEPROM_IMAGE_START + 1);
+            CHECK(image.bytes[LOGIC_3_EXTERNAL_3A - EEPROM_IMAGE_START] == EXTERNAL_3A_INVERTED);
+            CHECK(image.bytes[ADDRESS_TABLE - EEPROM_IMAGE_START] == 22);
+            CHECK(image.bytes[ASSOCIATION_TABLE - EEPROM_IMAGE_START] == 21);
         }
     }
 }

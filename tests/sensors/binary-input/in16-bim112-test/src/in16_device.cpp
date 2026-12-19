@@ -19,30 +19,30 @@ namespace
 {
     // User EEPROM of MASK0701 from 0x3f00 (sblib/inc/sblib/eib/userEepromMASK0701.h:25); the images end with the
     // parameter segment of the application M-0083_A-0030-20-78A0 (0x4400, 1286 bytes), see in16_ets_image.cpp
-    constexpr unsigned EepromStart = 0x3F00;
-    constexpr unsigned EepromEnd = 0x4400 + 1286 - 1;
+    constexpr unsigned EEPROM_IMAGE_START = 0x3F00;
+    constexpr unsigned EEPROM_IMAGE_END = 0x4400 + 1286 - 1;
 
     // Application ID 00 83 00 30 20 of the ETS download: manufacturer 0x0083 (MDT), device type 0x0030, version 0x20
-    constexpr int Manufacturer = 0x0083;
-    constexpr int DeviceType = 0x0030;
-    constexpr int Version = 0x20;
+    constexpr int MANUFACTURER_ID = 0x0083;
+    constexpr int DEVICE_TYPE = 0x0030;
+    constexpr int APPLICATION_VERSION = 0x20;
 
     // Object table of MASK0701, see objectConfigAddress()
-    constexpr unsigned CommsTabAddrField = 0x3F7C;
-    constexpr unsigned ObjectTableHeaderSize = 3;
-    constexpr unsigned ObjectEntrySize = 4;
-    constexpr unsigned ConfigByteInEntry = 2;
+    constexpr unsigned COMMS_TAB_ADDR_FIELD = 0x3F7C;
+    constexpr unsigned OBJECT_TABLE_HEADER_SIZE = 3;
+    constexpr unsigned OBJECT_ENTRY_SIZE = 4;
+    constexpr unsigned CONFIG_BYTE_IN_ENTRY = 2;
 
     unsigned channelIndex(char channel)
     {
         REQUIRE(channel >= 'A');
-        REQUIRE(static_cast<unsigned>(channel - 'A') < In16Channels);
+        REQUIRE(static_cast<unsigned>(channel - 'A') < IN16_CHANNELS);
         return static_cast<unsigned>(channel - 'A');
     }
 
     void requireValidObject(unsigned object)
     {
-        REQUIRE(object < In16Objects);
+        REQUIRE(object < IN16_OBJECTS);
     }
 
     void requireValidSet(char set)
@@ -63,11 +63,11 @@ bool withinCatalogTolerance(unsigned measuredMs, unsigned nominalMs)
     {
         difference = nominalMs - measuredMs;
     }
-    if (difference <= CatalogMinToleranceMs)
+    if (difference <= CATALOG_MIN_TOLERANCE_MS)
     {
         return true;
     }
-    return difference * 100 <= nominalMs * CatalogTolerancePercent;
+    return difference * 100 <= nominalMs * CATALOG_TOLERANCE_PERCENT;
 }
 
 std::vector<uint8_t> counterData(uint32_t value)
@@ -84,15 +84,15 @@ EepromImage loadSetImage(char set)
 
 unsigned objectConfigAddress(const EepromImage& image, unsigned object)
 {
-    REQUIRE(image.startAddress == EepromStart);
-    REQUIRE(image.bytes.size() == EepromEnd - EepromStart + 1);
-    const unsigned field = CommsTabAddrField - EepromStart;
+    REQUIRE(image.startAddress == EEPROM_IMAGE_START);
+    REQUIRE(image.bytes.size() == EEPROM_IMAGE_END - EEPROM_IMAGE_START + 1);
+    const unsigned field = COMMS_TAB_ADDR_FIELD - EEPROM_IMAGE_START;
     const unsigned table = image.bytes[field] | (image.bytes[field + 1] << 8);
-    REQUIRE(table >= EepromStart);
-    REQUIRE(table <= EepromEnd);
-    REQUIRE(object < image.bytes[table - EepromStart]);
-    const unsigned address = table + ObjectTableHeaderSize + object * ObjectEntrySize + ConfigByteInEntry;
-    REQUIRE(address <= EepromEnd);
+    REQUIRE(table >= EEPROM_IMAGE_START);
+    REQUIRE(table <= EEPROM_IMAGE_END);
+    REQUIRE(object < image.bytes[table - EEPROM_IMAGE_START]);
+    const unsigned address = table + OBJECT_TABLE_HEADER_SIZE + object * OBJECT_ENTRY_SIZE + CONFIG_BYTE_IN_ENTRY;
+    REQUIRE(address <= EEPROM_IMAGE_END);
     return address;
 }
 
@@ -106,11 +106,11 @@ In16Device::In16Device(const EepromImage& setImage, PowerUpTelegrams telegrams, 
     image(setImage),
     clockStart(0)
 {
-    REQUIRE(image.startAddress == EepromStart);
-    REQUIRE(image.bytes.size() == EepromEnd - EepromStart + 1);
-    REQUIRE(bcu.userEeprom->startAddr() == EepromStart);
+    REQUIRE(image.startAddress == EEPROM_IMAGE_START);
+    REQUIRE(image.bytes.size() == EEPROM_IMAGE_END - EEPROM_IMAGE_START + 1);
+    REQUIRE(bcu.userEeprom->startAddr() == EEPROM_IMAGE_START);
 
-    for (unsigned c = 0; c < In16Channels; c++)
+    for (unsigned c = 0; c < IN16_CHANNELS; c++)
     {
         digitalWrite(inputPins[c], (inputs.highMask >> c) & 0x01);
     }
@@ -133,7 +133,7 @@ In16Device::In16Device(const EepromImage& setImage, PowerUpTelegrams telegrams, 
         return false;
     });
 
-    startKeepingSent(image.bytes, Manufacturer, DeviceType, Version);
+    startKeepingSent(image.bytes, MANUFACTURER_ID, DEVICE_TYPE, APPLICATION_VERSION);
     REQUIRE(bcu.applicationRunning());
     stampSent();
     if (telegrams == PowerUpTelegrams::Discard)
@@ -154,21 +154,21 @@ void In16Device::setInput(char channel, bool value)
 {
     // Debouncer::debounce() takes a value that stayed the same for the debounce time (sblib/src/debounce.cpp:22)
     setInputPin(channel, value);
-    runFor(CatalogDebounceMs);
+    runFor(CATALOG_DEBOUNCE_MS);
 }
 
 void In16Device::edgeAt(char channel, bool value, unsigned clockMs)
 {
-    REQUIRE(clockMs >= clock() + CatalogDebounceMs);
-    runUntil(clockMs - CatalogDebounceMs);
+    REQUIRE(clockMs >= clock() + CATALOG_DEBOUNCE_MS);
+    runUntil(clockMs - CATALOG_DEBOUNCE_MS);
     setInput(channel, value);
 }
 
 void In16Device::press(char channel, unsigned holdMs)
 {
-    REQUIRE(holdMs >= CatalogDebounceMs);
+    REQUIRE(holdMs >= CATALOG_DEBOUNCE_MS);
     setInput(channel, true);
-    runFor(holdMs - CatalogDebounceMs);
+    runFor(holdMs - CATALOG_DEBOUNCE_MS);
     setInput(channel, false);
 }
 

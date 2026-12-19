@@ -25,9 +25,9 @@ namespace
     constexpr unsigned Bcu1AddrTab = 0x117;
 
     // MASK0701 user EEPROM, see mask0701GroupAddressOfObject() in the header
-    constexpr unsigned Mask0701EepromStart = 0x3F00;
-    constexpr unsigned Mask0701AddrTabPtr = 0x3F78;
-    constexpr unsigned Mask0701AssocTabPtr = 0x3F7A;
+    constexpr unsigned MASK0701_EEPROM_START = 0x3F00;
+    constexpr unsigned MASK0701_ADDR_TAB_PTR = 0x3F78;
+    constexpr unsigned MASK0701_ASSOC_TAB_PTR = 0x3F7A;
 
     [[noreturn]] void formatError(const std::string& name, unsigned lineNumber, const std::string& message)
     {
@@ -176,12 +176,12 @@ uint16_t bcu1GroupAddressOfObject(const EepromImage& image, unsigned object)
 
 uint16_t mask0701GroupAddressOfObject(const EepromImage& image, unsigned object)
 {
-    if (image.startAddress != Mask0701EepromStart)
+    if (image.startAddress != MASK0701_EEPROM_START)
     {
         throw std::runtime_error("the MASK0701 EEPROM image does not start at 0x3f00");
     }
 
-    const unsigned addressTable = byteAt(image, Mask0701AddrTabPtr) | (byteAt(image, Mask0701AddrTabPtr + 1) << 8);
-    const unsigned assocTable = byteAt(image, Mask0701AssocTabPtr) | (byteAt(image, Mask0701AssocTabPtr + 1) << 8);
+    const unsigned addressTable = byteAt(image, MASK0701_ADDR_TAB_PTR) | (byteAt(image, MASK0701_ADDR_TAB_PTR + 1) << 8);
+    const unsigned assocTable = byteAt(image, MASK0701_ASSOC_TAB_PTR) | (byteAt(image, MASK0701_ASSOC_TAB_PTR + 1) << 8);
     return groupAddressOfObject(image, addressTable, assocTable, object);
 }

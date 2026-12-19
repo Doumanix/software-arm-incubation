@@ -54,14 +54,14 @@ SCENARIO("EP-02 an input that stays sends after the debounce time", "[in16][kata
         {
             dev.setInputPin('A', true);
             dev.resetClock();
-            dev.runFor(CatalogDebounceMs + 20);
+            dev.runFor(CATALOG_DEBOUNCE_MS + 20);
 
             THEN("30 ms after the edge object 0 is 1")
             {
                 REQUIRE(dev.sentOn(0) == std::vector<unsigned>{1});
                 const unsigned time = dev.sentTimesOn(0)[0];
                 CAPTURE(time);
-                REQUIRE(withinCatalogTolerance(time, CatalogDebounceMs));
+                REQUIRE(withinCatalogTolerance(time, CATALOG_DEBOUNCE_MS));
                 REQUIRE(dev.sentCount() == 1);
             }
         }
@@ -184,7 +184,7 @@ SCENARIO("S-05 own sending does not change the value for toggling", "[in16][kata
         {
             for (int i = 0; i < 3; i++)
             {
-                dev.press('C', CatalogShortHoldMs);
+                dev.press('C', CATALOG_SHORT_HOLD_MS);
                 dev.runFor(300);
             }
 
@@ -230,7 +230,7 @@ SCENARIO("S-07 an inactive channel sends nothing", "[in16][katalog][s]")
 
         WHEN("N rises and falls")
         {
-            dev.press('N', CatalogShortHoldMs);
+            dev.press('N', CATALOG_SHORT_HOLD_MS);
             dev.runFor(100);
 
             THEN("no telegram is sent")
@@ -254,7 +254,7 @@ SCENARIO("Z-01 E sends its state on both edges", "[in16][katalog][z]")
 
         WHEN("E rises and falls")
         {
-            dev.press('E', CatalogShortHoldMs);
+            dev.press('E', CATALOG_SHORT_HOLD_MS);
 
             THEN("object 20 is 1, then 0")
             {
@@ -274,7 +274,7 @@ SCENARIO("Z-02 F sends the values of its parameters on both edges", "[in16][kata
 
         WHEN("F rises and falls")
         {
-            dev.press('F', CatalogShortHoldMs);
+            dev.press('F', CATALOG_SHORT_HOLD_MS);
 
             THEN("object 25 is 0, then 1")
             {
@@ -304,9 +304,9 @@ SCENARIO("Z-03 F repeats its state every 10 s in the cycle since the start", "[i
                 const std::vector<unsigned> times = dev.sentTimesOn(25);
                 CAPTURE(times);
                 REQUIRE(withinCatalogTolerance(times[0], 4000));
-                REQUIRE(withinCatalogTolerance(times[1], CatalogCycleMs));
-                REQUIRE(withinCatalogTolerance(times[2], 2 * CatalogCycleMs));
-                REQUIRE(withinCatalogTolerance(times[3], 3 * CatalogCycleMs));
+                REQUIRE(withinCatalogTolerance(times[1], CATALOG_CYCLE_MS));
+                REQUIRE(withinCatalogTolerance(times[2], 2 * CATALOG_CYCLE_MS));
+                REQUIRE(withinCatalogTolerance(times[3], 3 * CATALOG_CYCLE_MS));
             }
         }
     }
@@ -323,10 +323,10 @@ SCENARIO("Z-04 after the falling edge F repeats the new state in the cycle since
 
         WHEN("F falls at 15 s and the time runs until 40 s")
         {
-            dev.runUntil(15000 - CatalogDebounceMs - 1);
+            dev.runUntil(15000 - CATALOG_DEBOUNCE_MS - 1);
             dev.clearSent();
             dev.edgeAt('F', false, 15000);
-            dev.runUntil(4 * CatalogCycleMs + CatalogCycleMs * CatalogTolerancePercent / 100);
+            dev.runUntil(4 * CATALOG_CYCLE_MS + CATALOG_CYCLE_MS * CATALOG_TOLERANCE_PERCENT / 100);
 
             THEN("object 25 is 1 at once and at 20, 30 and 40 s")
             {
@@ -334,9 +334,9 @@ SCENARIO("Z-04 after the falling edge F repeats the new state in the cycle since
                 const std::vector<unsigned> times = dev.sentTimesOn(25);
                 CAPTURE(times);
                 REQUIRE(withinCatalogTolerance(times[0], 15000));
-                REQUIRE(withinCatalogTolerance(times[1], 2 * CatalogCycleMs));
-                REQUIRE(withinCatalogTolerance(times[2], 3 * CatalogCycleMs));
-                REQUIRE(withinCatalogTolerance(times[3], 4 * CatalogCycleMs));
+                REQUIRE(withinCatalogTolerance(times[1], 2 * CATALOG_CYCLE_MS));
+                REQUIRE(withinCatalogTolerance(times[2], 3 * CATALOG_CYCLE_MS));
+                REQUIRE(withinCatalogTolerance(times[3], 4 * CATALOG_CYCLE_MS));
             }
         }
     }
@@ -379,8 +379,8 @@ SCENARIO("Z-06 the cycle sends the value of the input state also before the firs
                 REQUIRE(dev.sentOn(25) == std::vector<unsigned>{1, 1});
                 const std::vector<unsigned> times = dev.sentTimesOn(25);
                 CAPTURE(times);
-                REQUIRE(withinCatalogTolerance(times[0], CatalogCycleMs));
-                REQUIRE(withinCatalogTolerance(times[1], 2 * CatalogCycleMs));
+                REQUIRE(withinCatalogTolerance(times[0], CATALOG_CYCLE_MS));
+                REQUIRE(withinCatalogTolerance(times[1], 2 * CATALOG_CYCLE_MS));
             }
         }
     }
@@ -409,7 +409,7 @@ SCENARIO("V-01 G sends ON after the switch-on delay", "[in16][katalog][v]")
                 REQUIRE(dev.sentCount() == 1);
                 const unsigned time = dev.sentTimesOn(30)[0];
                 CAPTURE(time);
-                REQUIRE(withinCatalogTolerance(time, CatalogDelayMs));
+                REQUIRE(withinCatalogTolerance(time, CATALOG_DELAY_MS));
             }
         }
     }
@@ -483,7 +483,7 @@ SCENARIO("V-04 H sends OFF after the switch-off delay", "[in16][katalog][v]")
                 const std::vector<unsigned> times = dev.sentTimesOn(35);
                 CAPTURE(times);
                 REQUIRE(withinCatalogTolerance(times[0], 0));
-                REQUIRE(withinCatalogTolerance(times[1], 1000 + CatalogDelayMs));
+                REQUIRE(withinCatalogTolerance(times[1], 1000 + CATALOG_DELAY_MS));
             }
         }
     }
@@ -547,7 +547,7 @@ SCENARIO("WS-01 I sends the value 10 on the rising edge", "[in16][katalog][ws]")
 
         WHEN("I rises and falls")
         {
-            dev.press('I', CatalogShortHoldMs);
+            dev.press('I', CATALOG_SHORT_HOLD_MS);
 
             THEN("object 40 is 10 on the rising edge, nothing else")
             {
@@ -590,7 +590,7 @@ SCENARIO("WS-03 K sends 10 on the rising and 100 on the falling edge", "[in16][k
 
         WHEN("K rises and falls")
         {
-            dev.press('K', CatalogShortHoldMs);
+            dev.press('K', CATALOG_SHORT_HOLD_MS);
 
             THEN("object 50 is 10, then 100")
             {
@@ -610,7 +610,7 @@ SCENARIO("WS-04 L sends forced positioning ON and not active", "[in16][katalog][
 
         WHEN("L rises and falls")
         {
-            dev.press('L', CatalogShortHoldMs);
+            dev.press('L', CATALOG_SHORT_HOLD_MS);
 
             THEN("object 55 (2 bit) is 3, then 0")
             {
@@ -650,9 +650,9 @@ SCENARIO("WS-06 I sends its value on every rising edge", "[in16][katalog][ws]")
 
         WHEN("I is pressed short twice")
         {
-            dev.press('I', CatalogShortHoldMs);
+            dev.press('I', CATALOG_SHORT_HOLD_MS);
             dev.runFor(300);
-            dev.press('I', CatalogShortHoldMs);
+            dev.press('I', CATALOG_SHORT_HOLD_MS);
 
             THEN("twice object 40 is 10")
             {
@@ -676,7 +676,7 @@ SCENARIO("GS-01 O sends ON on the rising edge on the object of the pair", "[in16
 
         WHEN("O rises and falls")
         {
-            dev.press('O', CatalogShortHoldMs);
+            dev.press('O', CATALOG_SHORT_HOLD_MS);
 
             THEN("object 70 is 1 on the rising edge, nothing else")
             {

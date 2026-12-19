@@ -17,7 +17,7 @@
 
 namespace
 {
-    constexpr unsigned CycleInput1And3 = catalogTime(3, 3); //!< 0x1F6 = 30, 0x1F7 = 30, factor 3
+    constexpr unsigned CYCLE_INPUT_1_AND_3 = catalogTime(3, 3); //!< 0x1F6 = 30, 0x1F7 = 30, factor 3
 
     /** Telegrams of input n on x.1 and x.2. Inputs 1 and 3 of set E also send cyclically, so "no telegram" of a
      *  scenario means none of the input it is about. */
@@ -246,7 +246,7 @@ SCENARIO("SP-10 a locked input sends no cyclic telegrams", "[in8][katalog][sp]")
     {
         In8Device dev(In8Config::setE());
         dev.setInput(3, true);
-        dev.runFor(CycleInput1And3 + 500);
+        dev.runFor(CYCLE_INPUT_1_AND_3 + 500);
         REQUIRE(dev.sentOn(primaryObject(3)).size() == 2);
         dev.clearSent();
 
@@ -273,7 +273,7 @@ SCENARIO("SP-11 after a lock without end action the input sends only after its n
     {
         In8Device dev(In8Config::setE());
         dev.setInput(3, true);
-        dev.runFor(CycleInput1And3 + 500);
+        dev.runFor(CYCLE_INPUT_1_AND_3 + 500);
         dev.receiveObject(lockObject(3), 1);
         dev.runFor(10000);
         dev.clearSent();
@@ -301,7 +301,7 @@ SCENARIO("SP-11 after a lock without end action the input sends only after its n
                 for (size_t k = 2; k < times.size(); k++)
                 {
                     CAPTURE(k, times[k - 1], times[k]);
-                    REQUIRE(withinCatalogTolerance(times[k] - times[k - 1], CycleInput1And3));
+                    REQUIRE(withinCatalogTolerance(times[k] - times[k - 1], CYCLE_INPUT_1_AND_3));
                 }
             }
         }
@@ -341,7 +341,7 @@ SCENARIO("SP-12 lock end sends at once and the cycle repeats the object value", 
                 }
                 for (size_t k = 1; k < times.size(); k++)
                 {
-                    const unsigned nominal = static_cast<unsigned>(k) * CycleInput1And3;
+                    const unsigned nominal = static_cast<unsigned>(k) * CYCLE_INPUT_1_AND_3;
                     CAPTURE(k, sincePowerUp, times[k]);
                     REQUIRE(withinCatalogTolerance(sincePowerUp + times[k], nominal));
                 }

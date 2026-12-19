@@ -29,7 +29,7 @@ namespace
     }
 
     /** Flags of the external logic objects as the ETS writes them (P O-80): C, W, T, priority low; R = 0, U = 0. */
-    constexpr uint8_t ObjectFlagsEts = 0x57;
+    constexpr uint8_t OBJECT_FLAGS_ETS = 0x57;
 } // namespace
 
 SCENARIO("W-01 nothing is sent during the device start-up time", "[in16][katalog][w]")
@@ -48,7 +48,7 @@ SCENARIO("W-01 nothing is sent during the device start-up time", "[in16][katalog
                 REQUIRE(!times.empty());
                 for (const unsigned time : times)
                 {
-                    REQUIRE((time >= CatalogStartupSetGMs || withinCatalogTolerance(time, CatalogStartupSetGMs)));
+                    REQUIRE((time >= CATALOG_STARTUP_SET_G_MS || withinCatalogTolerance(time, CATALOG_STARTUP_SET_G_MS)));
                 }
             }
         }
@@ -70,7 +70,7 @@ SCENARIO("W-02 the values for toggling are queried after the start-up time", "[i
                 REQUIRE(dev.readRequestsOn(6) == 1);
                 REQUIRE(dev.readRequestsOn(8) == 1);
                 REQUIRE(dev.readRequestsOn(12) == 1);
-                REQUIRE(withinCatalogTolerance(dev.sentTimes()[0], CatalogStartupSetGMs));
+                REQUIRE(withinCatalogTolerance(dev.sentTimes()[0], CATALOG_STARTUP_SET_G_MS));
             }
         }
     }
@@ -123,7 +123,7 @@ SCENARIO("W-05 without the query nothing is queried", "[in16][katalog][w]")
         WHEN("the device starts, then C rises")
         {
             In16Device dev('A', PowerUpTelegrams::Keep);
-            dev.runUntil(CatalogStartupMs + 100);
+            dev.runUntil(CATALOG_STARTUP_MS + 100);
             dev.setInput('C', true);
 
             THEN("no read request, object 10 is 1")
@@ -149,7 +149,7 @@ SCENARIO("W-06 E sends its state after the start-up time", "[in16][katalog][w]")
             THEN("after 5 s object 20 is 1")
             {
                 REQUIRE(dev.sentOn(20) == std::vector<unsigned>{1});
-                REQUIRE(withinCatalogTolerance(dev.sentTimesOn(20)[0], CatalogStartupSetGMs));
+                REQUIRE(withinCatalogTolerance(dev.sentTimesOn(20)[0], CATALOG_STARTUP_SET_G_MS));
             }
         }
 
@@ -160,7 +160,7 @@ SCENARIO("W-06 E sends its state after the start-up time", "[in16][katalog][w]")
             THEN("after 5 s object 20 is 0")
             {
                 REQUIRE(dev.sentOn(20) == std::vector<unsigned>{0});
-                REQUIRE(withinCatalogTolerance(dev.sentTimesOn(20)[0], CatalogStartupSetGMs));
+                REQUIRE(withinCatalogTolerance(dev.sentTimesOn(20)[0], CATALOG_STARTUP_SET_G_MS));
             }
         }
     }
@@ -224,15 +224,15 @@ SCENARIO("W-09 H sends nothing at the start, then in its cycle", "[in16][katalog
         WHEN("the device starts and 25 s pass")
         {
             In16Device dev('G', PowerUpTelegrams::Keep);
-            dev.runUntil(25000 + 25000 * CatalogTolerancePercent / 100);
+            dev.runUntil(25000 + 25000 * CATALOG_TOLERANCE_PERCENT / 100);
 
             THEN("object 35 is 1 at 15 and 25 s, nothing at the start")
             {
                 REQUIRE(dev.sentOn(35) == std::vector<unsigned>{1, 1});
                 const std::vector<unsigned> times = dev.sentTimesOn(35);
                 CAPTURE(times);
-                REQUIRE(withinCatalogTolerance(times[0], CatalogStartupSetGMs + CatalogCycleMs));
-                REQUIRE(withinCatalogTolerance(times[1], CatalogStartupSetGMs + 2 * CatalogCycleMs));
+                REQUIRE(withinCatalogTolerance(times[0], CATALOG_STARTUP_SET_G_MS + CATALOG_CYCLE_MS));
+                REQUIRE(withinCatalogTolerance(times[1], CATALOG_STARTUP_SET_G_MS + 2 * CATALOG_CYCLE_MS));
             }
         }
     }
@@ -304,7 +304,7 @@ SCENARIO("W-13 without the update flag the answer for the logic object is droppe
     GIVEN("set G, object 80 with the flags of the ETS (0x57, U = 0)")
     {
         const EepromImage image = loadSetImage('G');
-        REQUIRE(image.bytes[objectConfigAddress(image, 80) - image.startAddress] == ObjectFlagsEts);
+        REQUIRE(image.bytes[objectConfigAddress(image, 80) - image.startAddress] == OBJECT_FLAGS_ETS);
 
         WHEN("the device starts and queries object 80, then the response object 80 = 1 arrives")
         {
@@ -327,8 +327,8 @@ SCENARIO("W-14 with the update flag the answer for the logic object is taken", "
     {
         EepromImage image = loadSetImage('G');
         const unsigned config = objectConfigAddress(image, 80) - image.startAddress;
-        REQUIRE(image.bytes[config] == ObjectFlagsEts);
-        image.bytes[config] = ObjectFlagsEts | COMCONF_UPDATE;
+        REQUIRE(image.bytes[config] == OBJECT_FLAGS_ETS);
+        image.bytes[config] = OBJECT_FLAGS_ETS | COMCONF_UPDATE;
 
         WHEN("the device starts and queries object 80, then the response object 80 = 1 arrives")
         {

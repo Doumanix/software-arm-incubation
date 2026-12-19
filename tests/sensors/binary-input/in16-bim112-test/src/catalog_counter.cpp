@@ -16,15 +16,15 @@
 
 namespace
 {
-    constexpr unsigned PressMs = 100; //!< one operation: 100 ms pressed, then 100 ms released
-    constexpr unsigned ReleaseMs = 100;
+    constexpr unsigned PRESS_MS = 100; //!< one operation: 100 ms pressed, then 100 ms released
+    constexpr unsigned RELEASE_MS = 100;
 
     void operate(In16Device& dev, char channel, unsigned times)
     {
         for (unsigned i = 0; i < times; i++)
         {
-            dev.press(channel, PressMs);
-            dev.runFor(ReleaseMs);
+            dev.press(channel, PRESS_MS);
+            dev.runFor(RELEASE_MS);
         }
     }
 } // namespace
@@ -93,9 +93,9 @@ SCENARIO("ZA-03 B counts on the falling edge", "[in16][katalog][za]")
             {
                 dev.setInput('B', true);
                 afterRising.push_back(dev.sentCount());
-                dev.runFor(PressMs);
+                dev.runFor(PRESS_MS);
                 dev.setInput('B', false);
-                dev.runFor(ReleaseMs);
+                dev.runFor(RELEASE_MS);
             }
 
             THEN("object 8 is 1, 2 and 3, each on the falling edge")

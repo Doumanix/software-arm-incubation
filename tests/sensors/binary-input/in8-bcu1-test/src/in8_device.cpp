@@ -17,54 +17,54 @@
 
 namespace
 {
-    constexpr unsigned EepromStart = 0x100;
-    constexpr unsigned EepromSize = 0x100;
+    constexpr unsigned EEPROM_IMAGE_START = 0x100;
+    constexpr unsigned EEPROM_IMAGE_SIZE = 0x100;
 
     // bcu.begin(4, 0x7054, 2) in setup() of the application (app_main.cpp:142), V: device type 0x7054, version 2
-    constexpr int Manufacturer = 4;
-    constexpr int DeviceType = 0x7054;
-    constexpr int Version = 2;
+    constexpr int MANUFACTURER_ID = 4;
+    constexpr int DEVICE_TYPE = 0x7054;
+    constexpr int APPLICATION_VERSION = 2;
 
     // Layout of the default image of the ETS product database (ets2.vd_, SHA-256
     // 65B8BD379F00B4B07D0493C7218FCB2B938EA5D9B909B7FCC75FFB8D3B27C029), program "Universal Eingang 705402":
     // ADDRESS_TAB_SIZE 55, ASSOCTAB_ADDRESS 0x14D, ASSOCTAB_SIZE 55, COMMSTAB_ADDRESS 0x184
-    constexpr unsigned AddrTableCount = 0x116;  //!< number of addresses incl. the own address, then 2 bytes per address
-    constexpr unsigned AddrTableSize = 55;
-    constexpr unsigned AssocTable = 0x14D;      //!< number of associations, then (address index, object) pairs
-    constexpr unsigned AssocTableSize = 55;
-    constexpr unsigned ObjectTable = 0x184;     //!< number of objects, RAM pointer, then 3 bytes per object
-    constexpr unsigned ObjectTypeOffset = 2;    //!< type byte inside the 3 bytes of an object
-    constexpr unsigned MaxAddresses = (AddrTableSize - 1) / 2;
-    constexpr unsigned MaxAssociations = (AssocTableSize - 1) / 2;
-    constexpr uint16_t OwnAddress = 0x1101;
+    constexpr unsigned ADDR_TABLE_COUNT = 0x116;  //!< number of addresses incl. the own address, then 2 bytes per address
+    constexpr unsigned ADDR_TABLE_SIZE = 55;
+    constexpr unsigned ASSOC_TABLE = 0x14D;      //!< number of associations, then (address index, object) pairs
+    constexpr unsigned ASSOC_TABLE_SIZE = 55;
+    constexpr unsigned OBJECT_TABLE = 0x184;     //!< number of objects, RAM pointer, then 3 bytes per object
+    constexpr unsigned OBJECT_TYPE_OFFSET = 2;    //!< type byte inside the 3 bytes of an object
+    constexpr unsigned MAX_ADDRESSES = (ADDR_TABLE_SIZE - 1) / 2;
+    constexpr unsigned MAX_ASSOCIATIONS = (ASSOC_TABLE_SIZE - 1) / 2;
+    constexpr uint16_t OWN_ADDRESS = 0x1101;
 
     // Object types of V (communication objects of PROGRAM_ID 160243): 1 bit by default, the dimming object 8 + c is a
     // 4 bit object (V object 177758, type 3), the value object c of the dim encoder a 1 byte object (V 177645, type 7)
-    constexpr uint8_t ObjectType4Bit = 3;
-    constexpr uint8_t ObjectType1Byte = 7;
+    constexpr uint8_t OBJECT_TYPE_4_BIT = 3;
+    constexpr uint8_t OBJECT_TYPE_1_BYTE = 7;
 
     // Parameter locations used by the scenarios
-    constexpr unsigned RateLimitByte = 0x110;      //!< bit 3: 0 rate limit enabled, 1 disabled
-    constexpr unsigned RateLimitBit = 3;
-    constexpr unsigned FunctionBytes = 0x1CE;     //!< function of input n at 0x1CE + c / 2
-    constexpr unsigned DebounceTime = 0x1D2;      //!< factor * 0.5 ms
-    constexpr unsigned TelegramsPer17s = 0x1D3;
-    constexpr unsigned ReturnDelayFactor = 0x1D4; //!< bits 6..0
-    constexpr unsigned InputParameters = 0x1D5;   //!< P0..P3 of input n at 0x1D5 + 4 * c
-    constexpr unsigned FirstTimeBase = 0x1F6;
-    constexpr unsigned LastTimeBase = 0x1FE;      //!< upper half: base of the delay after bus voltage return
+    constexpr unsigned RATE_LIMIT_BYTE = 0x110;      //!< bit 3: 0 rate limit enabled, 1 disabled
+    constexpr unsigned RATE_LIMIT_BIT = 3;
+    constexpr unsigned FUNCTION_BYTES = 0x1CE;     //!< function of input n at 0x1CE + c / 2
+    constexpr unsigned DEBOUNCE_TIME = 0x1D2;      //!< factor * 0.5 ms
+    constexpr unsigned TELEGRAMS_PER_17_S = 0x1D3;
+    constexpr unsigned RETURN_DELAY_FACTOR = 0x1D4; //!< bits 6..0
+    constexpr unsigned INPUT_PARAMETERS = 0x1D5;   //!< P0..P3 of input n at 0x1D5 + 4 * c
+    constexpr unsigned FIRST_TIME_BASE = 0x1F6;
+    constexpr unsigned LAST_TIME_BASE = 0x1FE;      //!< upper half: base of the delay after bus voltage return
 
     // Function of an input
-    constexpr unsigned FunctionDim = 2;
-    constexpr unsigned FunctionDimEncoder = 4;
+    constexpr unsigned FUNCTION_DIM = 2;
+    constexpr unsigned FUNCTION_DIM_ENCODER = 4;
 
     // Values common to all parameter sets
-    constexpr uint8_t CatalogDebounceFactor = 0x0A;
-    constexpr uint8_t CatalogTelegramsPer17s = 0x1E;
-    constexpr uint8_t CatalogReturnDelayFactor = 0x03;
+    constexpr uint8_t CATALOG_DEBOUNCE_FACTOR = 0x0A;
+    constexpr uint8_t CATALOG_TELEGRAMS_PER_17_S = 0x1E;
+    constexpr uint8_t CATALOG_RETURN_DELAY_FACTOR = 0x03;
 
     // Default image of the ETS product database for the EEPROM range 0x100..0x1FF (EEPROM_DATA of PROGRAM_ID 160243)
-    const uint8_t defaultImage[EepromSize] =
+    const uint8_t defaultImage[EEPROM_IMAGE_SIZE] =
     {
         0xff, 0x00, 0x00, 0x00, 0x0a, 0x70, 0x53, 0x00, 0xff, 0x00, 0x40, 0x00, 0x00, 0xfb, 0xe0, 0x63,
         0x8f, 0x4d, 0x84, 0xd4, 0x00, 0x00, 0x01, 0xff, 0xff, 0x00, 0x01, 0x00, 0x02, 0x00, 0x03, 0x00,
@@ -87,12 +87,12 @@ namespace
     void requireValidInput(unsigned input)
     {
         REQUIRE(input >= 1);
-        REQUIRE(input <= In8Inputs);
+        REQUIRE(input <= IN8_INPUTS);
     }
 
     void requireValidObject(unsigned object)
     {
-        REQUIRE(object < In8Objects);
+        REQUIRE(object < IN8_OBJECTS);
     }
 } // namespace
 
@@ -107,7 +107,7 @@ bool withinCatalogTolerance(unsigned measuredMs, unsigned nominalMs)
     {
         difference = nominalMs - measuredMs;
     }
-    return difference * 100 <= nominalMs * CatalogTolerancePercent;
+    return difference * 100 <= nominalMs * CATALOG_TOLERANCE_PERCENT;
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -115,32 +115,32 @@ bool withinCatalogTolerance(unsigned measuredMs, unsigned nominalMs)
 // ---------------------------------------------------------------------------------------------------------------------
 
 In8Config::In8Config() :
-    image_(defaultImage, defaultImage + EepromSize)
+    image_(defaultImage, defaultImage + EEPROM_IMAGE_SIZE)
 {
-    image_[DebounceTime - EepromStart] = CatalogDebounceFactor;
-    image_[TelegramsPer17s - EepromStart] = CatalogTelegramsPer17s;
+    image_[DEBOUNCE_TIME - EEPROM_IMAGE_START] = CATALOG_DEBOUNCE_FACTOR;
+    image_[TELEGRAMS_PER_17_S - EEPROM_IMAGE_START] = CATALOG_TELEGRAMS_PER_17_S;
     rateLimitEnabled(false);
-    image_[ReturnDelayFactor - EepromStart] = CatalogReturnDelayFactor;
-    for (unsigned address = FirstTimeBase; address <= LastTimeBase; address++)
+    image_[RETURN_DELAY_FACTOR - EEPROM_IMAGE_START] = CATALOG_RETURN_DELAY_FACTOR;
+    for (unsigned address = FIRST_TIME_BASE; address <= LAST_TIME_BASE; address++)
     {
-        image_[address - EepromStart] = 0;
+        image_[address - EEPROM_IMAGE_START] = 0;
     }
     functions(0, 0, 0, 0);
 }
 
 In8Config& In8Config::functions(uint8_t byte1CE, uint8_t byte1CF, uint8_t byte1D0, uint8_t byte1D1)
 {
-    image_[FunctionBytes - EepromStart] = byte1CE;
-    image_[FunctionBytes + 1 - EepromStart] = byte1CF;
-    image_[FunctionBytes + 2 - EepromStart] = byte1D0;
-    image_[FunctionBytes + 3 - EepromStart] = byte1D1;
+    image_[FUNCTION_BYTES - EEPROM_IMAGE_START] = byte1CE;
+    image_[FUNCTION_BYTES + 1 - EEPROM_IMAGE_START] = byte1CF;
+    image_[FUNCTION_BYTES + 2 - EEPROM_IMAGE_START] = byte1D0;
+    image_[FUNCTION_BYTES + 3 - EEPROM_IMAGE_START] = byte1D1;
     return *this;
 }
 
 In8Config& In8Config::input(unsigned input, uint8_t p0, uint8_t p1, uint8_t p2, uint8_t p3)
 {
     requireValidInput(input);
-    const unsigned first = InputParameters + 4 * (input - 1) - EepromStart;
+    const unsigned first = INPUT_PARAMETERS + 4 * (input - 1) - EEPROM_IMAGE_START;
     image_[first] = p0;
     image_[first + 1] = p1;
     image_[first + 2] = p2;
@@ -150,22 +150,22 @@ In8Config& In8Config::input(unsigned input, uint8_t p0, uint8_t p1, uint8_t p2, 
 
 In8Config& In8Config::byteAt(unsigned address, uint8_t value)
 {
-    const bool timeBase = (address >= FirstTimeBase) && (address <= LastTimeBase);
-    REQUIRE((timeBase || (address == ReturnDelayFactor)));
-    image_[address - EepromStart] = value;
+    const bool timeBase = (address >= FIRST_TIME_BASE) && (address <= LAST_TIME_BASE);
+    REQUIRE((timeBase || (address == RETURN_DELAY_FACTOR)));
+    image_[address - EEPROM_IMAGE_START] = value;
     return *this;
 }
 
 In8Config& In8Config::rateLimitEnabled(bool enabled)
 {
-    uint8_t& byte = image_[RateLimitByte - EepromStart];
+    uint8_t& byte = image_[RATE_LIMIT_BYTE - EEPROM_IMAGE_START];
     if (enabled)
     {
-        byte &= static_cast<uint8_t>(~(1u << RateLimitBit));
+        byte &= static_cast<uint8_t>(~(1u << RATE_LIMIT_BIT));
     }
     else
     {
-        byte |= static_cast<uint8_t>(1u << RateLimitBit);
+        byte |= static_cast<uint8_t>(1u << RATE_LIMIT_BIT);
     }
     return *this;
 }
@@ -173,7 +173,7 @@ In8Config& In8Config::rateLimitEnabled(bool enabled)
 unsigned In8Config::functionOf(unsigned input) const
 {
     const unsigned c = input - 1;
-    const uint8_t byte = image_[FunctionBytes + c / 2 - EepromStart];
+    const uint8_t byte = image_[FUNCTION_BYTES + c / 2 - EEPROM_IMAGE_START];
     if ((input & 1) != 0)
     {
         return byte & 0x0F;
@@ -186,35 +186,35 @@ std::vector<uint8_t> In8Config::eepromImage() const
     std::vector<uint8_t> image(image_);
 
     // Every object has its group address of the scenarios; the addresses are sorted by object number already
-    REQUIRE(In8Objects + 1 <= MaxAddresses);
-    REQUIRE(In8Objects <= MaxAssociations);
-    std::memset(&image[AddrTableCount - EepromStart], 0, AddrTableSize);
-    std::memset(&image[AssocTable - EepromStart], 0, AssocTableSize);
+    REQUIRE(IN8_OBJECTS + 1 <= MAX_ADDRESSES);
+    REQUIRE(IN8_OBJECTS <= MAX_ASSOCIATIONS);
+    std::memset(&image[ADDR_TABLE_COUNT - EEPROM_IMAGE_START], 0, ADDR_TABLE_SIZE);
+    std::memset(&image[ASSOC_TABLE - EEPROM_IMAGE_START], 0, ASSOC_TABLE_SIZE);
 
-    image[AddrTableCount - EepromStart] = static_cast<uint8_t>(In8Objects + 1);
-    image[AddrTableCount - EepromStart + 1] = OwnAddress >> 8;
-    image[AddrTableCount - EepromStart + 2] = OwnAddress & 0xFF;
-    image[AssocTable - EepromStart] = static_cast<uint8_t>(In8Objects);
-    for (unsigned object = 0; object < In8Objects; object++)
+    image[ADDR_TABLE_COUNT - EEPROM_IMAGE_START] = static_cast<uint8_t>(IN8_OBJECTS + 1);
+    image[ADDR_TABLE_COUNT - EEPROM_IMAGE_START + 1] = OWN_ADDRESS >> 8;
+    image[ADDR_TABLE_COUNT - EEPROM_IMAGE_START + 2] = OWN_ADDRESS & 0xFF;
+    image[ASSOC_TABLE - EEPROM_IMAGE_START] = static_cast<uint8_t>(IN8_OBJECTS);
+    for (unsigned object = 0; object < IN8_OBJECTS; object++)
     {
         const uint16_t address = in8ObjectAddress(object);
-        image[AddrTableCount - EepromStart + 3 + 2 * object] = address >> 8;
-        image[AddrTableCount - EepromStart + 4 + 2 * object] = address & 0xFF;
-        image[AssocTable - EepromStart + 1 + 2 * object] = static_cast<uint8_t>(object + 1); // index 0 = own address
-        image[AssocTable - EepromStart + 2 + 2 * object] = static_cast<uint8_t>(object);
+        image[ADDR_TABLE_COUNT - EEPROM_IMAGE_START + 3 + 2 * object] = address >> 8;
+        image[ADDR_TABLE_COUNT - EEPROM_IMAGE_START + 4 + 2 * object] = address & 0xFF;
+        image[ASSOC_TABLE - EEPROM_IMAGE_START + 1 + 2 * object] = static_cast<uint8_t>(object + 1); // index 0 = own address
+        image[ASSOC_TABLE - EEPROM_IMAGE_START + 2 + 2 * object] = static_cast<uint8_t>(object);
     }
 
     // The ETS sets the object types for the function of each input
-    for (unsigned n = 1; n <= In8Inputs; n++)
+    for (unsigned n = 1; n <= IN8_INPUTS; n++)
     {
         const unsigned function = functionOf(n);
-        if (function == FunctionDim)
+        if (function == FUNCTION_DIM)
         {
-            image[ObjectTable - EepromStart + 2 + 3 * secondaryObject(n) + ObjectTypeOffset] = ObjectType4Bit;
+            image[OBJECT_TABLE - EEPROM_IMAGE_START + 2 + 3 * secondaryObject(n) + OBJECT_TYPE_OFFSET] = OBJECT_TYPE_4_BIT;
         }
-        if (function == FunctionDimEncoder)
+        if (function == FUNCTION_DIM_ENCODER)
         {
-            image[ObjectTable - EepromStart + 2 + 3 * primaryObject(n) + ObjectTypeOffset] = ObjectType1Byte;
+            image[OBJECT_TABLE - EEPROM_IMAGE_START + 2 + 3 * primaryObject(n) + OBJECT_TYPE_OFFSET] = OBJECT_TYPE_1_BYTE;
         }
     }
     return image;
@@ -322,8 +322,8 @@ In8Device::In8Device(const In8Config& config, PowerUpTelegrams telegrams, const 
     ScenarioDevice(&bcu),
     clockStart_(0)
 {
-    REQUIRE(bcu.userEeprom->startAddr() == EepromStart);
-    for (unsigned n = 1; n <= In8Inputs; n++)
+    REQUIRE(bcu.userEeprom->startAddr() == EEPROM_IMAGE_START);
+    for (unsigned n = 1; n <= IN8_INPUTS; n++)
     {
         digitalWrite(inputPins[n - 1], (inputs.highMask >> (n - 1)) & 0x01);
     }
@@ -346,7 +346,7 @@ In8Device::In8Device(const In8Config& config, PowerUpTelegrams telegrams, const 
         requireValidInput(inputs.changeInput);
     }
 
-    startKeepingSent(config.eepromImage(), Manufacturer, DeviceType, Version);
+    startKeepingSent(config.eepromImage(), MANUFACTURER_ID, DEVICE_TYPE, APPLICATION_VERSION);
     stampSent();
     if (telegrams == PowerUpTelegrams::Discard)
     {
@@ -367,13 +367,13 @@ void In8Device::setInput(unsigned input, bool value)
 {
     // Debouncer::debounce() takes a value that stayed the same for the debounce time
     setInputPin(input, value);
-    runFor(CatalogDebounceMs);
+    runFor(CATALOG_DEBOUNCE_MS);
 }
 
 void In8Device::edgeAt(unsigned input, bool value, unsigned clockMs)
 {
-    REQUIRE(clockMs >= clock() + CatalogDebounceMs);
-    runUntil(clockMs - CatalogDebounceMs);
+    REQUIRE(clockMs >= clock() + CATALOG_DEBOUNCE_MS);
+    runUntil(clockMs - CATALOG_DEBOUNCE_MS);
     setInput(input, value);
 }
 

@@ -16,11 +16,11 @@
 
 namespace
 {
-    constexpr unsigned DelaySetsAtoE = catalogTime(0, 3); //!< 0x1FE upper half 0, 0x1D4 = 03
-    constexpr unsigned DelaySetF = catalogTime(3, 3);     //!< 0x1FE = 30, 0x1D4 = 03
-    constexpr unsigned EdgeDistanceMs = 200;              //!< R-02, R-03: 40 edges 200 ms apart
-    constexpr unsigned EdgeCount = 40;
-    constexpr unsigned RateLimitPer17s = 30;              //!< set F: 0x1D3 = 1E
+    constexpr unsigned DELAY_SETS_A_TO_E = catalogTime(0, 3); //!< 0x1FE upper half 0, 0x1D4 = 03
+    constexpr unsigned DELAY_SET_F = catalogTime(3, 3);     //!< 0x1FE = 30, 0x1D4 = 03
+    constexpr unsigned EDGE_DISTANCE_MS = 200;              //!< R-02, R-03: 40 edges 200 ms apart
+    constexpr unsigned EDGE_COUNT = 40;
+    constexpr unsigned RATE_LIMIT_PER_17_S = 30;              //!< set F: 0x1D3 = 1E
 
     /** Bit of input n in PowerUpInputs::highMask. */
     constexpr unsigned inputHigh(unsigned input)
@@ -31,9 +31,9 @@ namespace
     /** 40 edges at the input, the first one rising at the given clock time. */
     void toggleInput(In8Device& dev, unsigned input, unsigned firstEdgeMs)
     {
-        for (unsigned k = 0; k < EdgeCount; k++)
+        for (unsigned k = 0; k < EDGE_COUNT; k++)
         {
-            dev.edgeAt(input, (k % 2) == 0, firstEdgeMs + k * EdgeDistanceMs);
+            dev.edgeAt(input, (k % 2) == 0, firstEdgeMs + k * EDGE_DISTANCE_MS);
         }
     }
 } // namespace
@@ -57,7 +57,7 @@ SCENARIO("W-01 input 5 sends ON on both objects after the power-up delay", "[in8
                 REQUIRE(dev.sentOn(secondaryObject(5)) == std::vector<unsigned>{1});
                 const unsigned time = dev.sentTimesOn(primaryObject(5))[0];
                 CAPTURE(time);
-                REQUIRE(withinCatalogTolerance(time, DelaySetsAtoE));
+                REQUIRE(withinCatalogTolerance(time, DELAY_SETS_A_TO_E));
                 REQUIRE(dev.sentTimesOn(secondaryObject(5))[0] == time);
             }
         }
@@ -136,7 +136,7 @@ SCENARIO("W-05 no telegram before the power-up delay of 3.12 s", "[in8][katalog]
             {
                 const unsigned first = dev.firstSentTime();
                 CAPTURE(first);
-                REQUIRE(withinCatalogTolerance(first, DelaySetF));
+                REQUIRE(withinCatalogTolerance(first, DELAY_SET_F));
                 REQUIRE(dev.sentOn(primaryObject(2)) == std::vector<unsigned>{1});
                 REQUIRE(dev.sentTimesOn(primaryObject(2))[0] == first);
             }
@@ -334,7 +334,7 @@ SCENARIO("R-01 an edge within the first 17 s is sent while the limit is not reac
     {
         In8Device dev(In8Config::setF(), PowerUpTelegrams::Keep);
         dev.runUntil(5000);
-        REQUIRE(dev.sentCount() <= RateLimitPer17s);
+        REQUIRE(dev.sentCount() <= RATE_LIMIT_PER_17_S);
         const size_t powerUpTelegrams = dev.sentCount();
 
         WHEN("input 3 rises at 5 s")
@@ -365,13 +365,13 @@ SCENARIO("R-02 at most 30 telegrams per 17 s", "[in8][katalog][r][.][in8-abweich
 
         WHEN("input 3 has 40 edges 200 ms apart")
         {
-            toggleInput(dev, 3, 20000 + CatalogDebounceMs);
+            toggleInput(dev, 3, 20000 + CATALOG_DEBOUNCE_MS);
             dev.runUntil(34000 - 1);
 
             THEN("at most 30 telegrams are sent")
             {
                 CAPTURE(dev.sentCount());
-                REQUIRE(dev.sentCount() <= RateLimitPer17s);
+                REQUIRE(dev.sentCount() <= RATE_LIMIT_PER_17_S);
             }
         }
     }
@@ -386,12 +386,12 @@ SCENARIO("R-03 without rate limit every edge is sent", "[in8][katalog][r]")
 
         WHEN("input 1 has 40 edges 200 ms apart")
         {
-            toggleInput(dev, 1, CatalogDebounceMs);
+            toggleInput(dev, 1, CATALOG_DEBOUNCE_MS);
 
             THEN("40 telegrams on object 0 and 40 on object 8")
             {
-                REQUIRE(dev.sentOn(primaryObject(1)).size() == EdgeCount);
-                REQUIRE(dev.sentOn(secondaryObject(1)).size() == EdgeCount);
+                REQUIRE(dev.sentOn(primaryObject(1)).size() == EDGE_COUNT);
+                REQUIRE(dev.sentOn(secondaryObject(1)).size() == EDGE_COUNT);
             }
         }
     }

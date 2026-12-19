@@ -18,11 +18,11 @@
 
 namespace
 {
-    constexpr unsigned ChangeStartMs = 5000;           //!< assumption: value change starts after 5 s
-    constexpr unsigned ChangeStepMs = catalogTime(2, 3); //!< 0x1F8 = 02 (520 ms), factor 3 (P3 = 03)
-    constexpr int ChangeStep = 5;                      //!< P0 bits 7..4 of input 4
-    constexpr unsigned ShortPressMs = 300;
-    constexpr unsigned PauseMs = 500;
+    constexpr unsigned CHANGE_START_MS = 5000;           //!< assumption: value change starts after 5 s
+    constexpr unsigned CHANGE_STEP_MS = catalogTime(2, 3); //!< 0x1F8 = 02 (520 ms), factor 3 (P3 = 03)
+    constexpr int CHANGE_STEP = 5;                      //!< P0 bits 7..4 of input 4
+    constexpr unsigned SHORT_PRESS_MS = 300;
+    constexpr unsigned PAUSE_MS = 500;
 
     /** Input n rises and falls after the given time; the clock shows 0 at the rising edge. */
     void press(In8Device& dev, unsigned input, unsigned durationMs)
@@ -44,14 +44,14 @@ namespace
         REQUIRE(values.size() >= 3);
         REQUIRE(times[0] == 0);
         CAPTURE(times[1]);
-        REQUIRE(withinCatalogTolerance(times[1], ChangeStartMs));
+        REQUIRE(withinCatalogTolerance(times[1], CHANGE_START_MS));
         const int step = static_cast<int>(values[1]) - static_cast<int>(values[0]);
-        REQUIRE(((step == ChangeStep) || (step == -ChangeStep)));
+        REQUIRE(((step == CHANGE_STEP) || (step == -CHANGE_STEP)));
         for (size_t k = 2; k < values.size(); k++)
         {
             CAPTURE(k, values[k - 1], values[k], times[k - 1], times[k]);
             REQUIRE(static_cast<int>(values[k]) - static_cast<int>(values[k - 1]) == step);
-            REQUIRE(withinCatalogTolerance(times[k] - times[k - 1], ChangeStepMs));
+            REQUIRE(withinCatalogTolerance(times[k] - times[k - 1], CHANGE_STEP_MS));
         }
         return step;
     }
@@ -71,7 +71,7 @@ SCENARIO("DW-01 the value is sent once on the rising edge", "[in8][katalog][dw]"
         WHEN("input 1 rises, is held for 10 s and falls")
         {
             press(dev, 1, 10000);
-            dev.runFor(PauseMs);
+            dev.runFor(PAUSE_MS);
 
             THEN("object 0 is 100 once at the rising edge")
             {
@@ -93,13 +93,13 @@ SCENARIO("DW-02 a normally closed contact sends its value on the falling edge", 
 
         WHEN("input 2 rises and falls")
         {
-            press(dev, 2, ShortPressMs);
-            dev.runFor(PauseMs);
+            press(dev, 2, SHORT_PRESS_MS);
+            dev.runFor(PAUSE_MS);
 
             THEN("only on the falling edge object 1 is 50")
             {
                 REQUIRE(dev.sentOn(primaryObject(2)) == std::vector<unsigned>{50});
-                REQUIRE(dev.sentTimesOn(primaryObject(2)) == std::vector<unsigned>{ShortPressMs});
+                REQUIRE(dev.sentTimesOn(primaryObject(2)) == std::vector<unsigned>{SHORT_PRESS_MS});
             }
         }
     }
@@ -116,8 +116,8 @@ SCENARIO("DW-03 a switch sends one value per edge", "[in8][katalog][dw][.][in8-a
 
         WHEN("input 3 rises and falls")
         {
-            press(dev, 3, ShortPressMs);
-            dev.runFor(PauseMs);
+            press(dev, 3, SHORT_PRESS_MS);
+            dev.runFor(PAUSE_MS);
 
             THEN("object 2 is 200, then 20")
             {
@@ -137,11 +137,11 @@ SCENARIO("DW-04 a long press changes the value after 5 s, the direction alternat
         WHEN("input 4 is held for 20 s, twice")
         {
             press(dev, 4, 20000);
-            dev.runFor(PauseMs);
+            dev.runFor(PAUSE_MS);
             const int first = requireValueChange(dev);
             dev.clearSent();
             press(dev, 4, 20000);
-            dev.runFor(PauseMs);
+            dev.runFor(PAUSE_MS);
             const int second = requireValueChange(dev);
 
             THEN("the value changes by 5 every 1.56 s from 5 s on, the second time in the other direction")
@@ -158,8 +158,8 @@ SCENARIO("DW-05 after a value change a short press sends the changed value", "[i
     GIVEN("set D and input 4 changed its value to x")
     {
         In8Device dev(In8Config::setD());
-        press(dev, 4, ChangeStartMs + 2 * ChangeStepMs + 100);
-        dev.runFor(PauseMs);
+        press(dev, 4, CHANGE_START_MS + 2 * CHANGE_STEP_MS + 100);
+        dev.runFor(PAUSE_MS);
         const std::vector<unsigned> values = dev.sentOn(primaryObject(4));
         REQUIRE(values.size() >= 3);
         const unsigned x = values.back();
@@ -168,8 +168,8 @@ SCENARIO("DW-05 after a value change a short press sends the changed value", "[i
 
         WHEN("input 4 is pressed shortly")
         {
-            press(dev, 4, ShortPressMs);
-            dev.runFor(PauseMs);
+            press(dev, 4, SHORT_PRESS_MS);
+            dev.runFor(PAUSE_MS);
 
             THEN("object 3 is x")
             {
@@ -189,7 +189,7 @@ SCENARIO("DW-06 the value change stops at the limit", "[in8][katalog][dw]")
         WHEN("input 4 is held until the value reaches its limit and 10 s longer")
         {
             // From 100 by 5: at most (255 - 100) / 5 = 31 changes after the start of 5 s
-            const unsigned limitReachedMs = ChangeStartMs + 31 * ChangeStepMs * (100 + CatalogTolerancePercent) / 100;
+            const unsigned limitReachedMs = CHANGE_START_MS + 31 * CHANGE_STEP_MS * (100 + CATALOG_TOLERANCE_PERCENT) / 100;
             dev.setInput(4, true);
             dev.resetClock();
             dev.runUntil(limitReachedMs + 10000);
@@ -217,10 +217,10 @@ SCENARIO("DW-07 every short press sends the value", "[in8][katalog][dw]")
 
         WHEN("input 1 is pressed shortly twice")
         {
-            press(dev, 1, ShortPressMs);
-            dev.runFor(PauseMs);
-            press(dev, 1, ShortPressMs);
-            dev.runFor(PauseMs);
+            press(dev, 1, SHORT_PRESS_MS);
+            dev.runFor(PAUSE_MS);
+            press(dev, 1, SHORT_PRESS_MS);
+            dev.runFor(PAUSE_MS);
 
             THEN("object 0 is 100 twice")
             {
@@ -265,9 +265,9 @@ SCENARIO("DWS-02 a locked input ignores its edges, lock end without action sends
         WHEN("input 5 rises, then object 20 receives 0")
         {
             dev.setInput(5, true);
-            dev.runFor(PauseMs);
+            dev.runFor(PAUSE_MS);
             dev.receiveObject(lockObject(5), 0);
-            dev.runFor(PauseMs);
+            dev.runFor(PAUSE_MS);
 
             THEN("no telegram is sent")
             {
@@ -293,7 +293,7 @@ SCENARIO("DWS-03 lock = 0: lock begin sends the value of the rising edge, the ed
             const std::vector<unsigned> atLock = dev.sentOn(primaryObject(6));
             dev.clearSent();
             dev.setInput(6, true);
-            dev.runFor(PauseMs);
+            dev.runFor(PAUSE_MS);
 
             THEN("object 5 is 200 at the lock begin, the edge sends nothing")
             {
@@ -314,7 +314,7 @@ SCENARIO("DWS-04 lock end sends the value of the current state", "[in8][katalog]
         In8Device dev(In8Config::setD());
         dev.receiveObject(lockObject(6), 0);
         dev.setInput(6, true);
-        dev.runFor(PauseMs);
+        dev.runFor(PAUSE_MS);
         dev.clearSent();
 
         WHEN("object 21 receives 1")
