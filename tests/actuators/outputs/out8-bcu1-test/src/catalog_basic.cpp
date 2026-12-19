@@ -9,8 +9,8 @@
 #include "out8_device.h"
 #include "catch.hpp"
 
-// Source D: Jung 2138.10 REG technical documentation (de_2138.10reg_td.pdf), catalogue pages as given per scenario.
-// Numbers G-nn and R-nn are the scenario numbers of Szenariokatalog-out8.md.
+// Source D: Jung 2138.10 REG technical documentation (de_2138.10reg_td.pdf), pages as given per scenario.
+// Numbers G-nn and R-nn are the scenario IDs.
 
 SCENARIO("G-01 switching ON closes output 1", "[out8][katalog][G]")
 {
@@ -267,7 +267,7 @@ SCENARIO("G-07 read request on switching object 1 gets no response", "[out8][kat
 
 SCENARIO("G-08 switching ON again keeps output 1 on without feedback", "[out8][katalog][G]")
 {
-    // Source: interpretation confirmed on 2026-11-13 (no page in D)
+    // Source: assumption (no page in D)
     GIVEN("set A and output 1 is on")
     {
         Out8Device dev(Out8Config::setA());

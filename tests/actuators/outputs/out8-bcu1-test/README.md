@@ -73,10 +73,11 @@ The tables and EEPROM images in the `.cpp` files are the test data.
 
 ## Scenario catalogue tests
 
-70 further tests implement the host scenarios of the out8 scenario catalogue (Jung 2138.10 REG, documentation
+70 further tests implement the host scenarios derived from the manual of the out8 (Jung 2138.10 REG, documentation
 `de_2138.10reg_td.pdf` as measure, not the code). They are `SCENARIO` tests tagged `[out8][katalog]` plus the group
-`[G]`, `[R]`, `[T]`, `[V]`, `[S]`, `[Z]`, `[A]` or `[K]`; the catalogue number (e.g. `G-01`) starts the name and a comment
-names the documentation page.
+`[G]`, `[R]`, `[T]`, `[V]`, `[S]`, `[Z]`, `[A]` or `[K]`; the scenario ID (e.g. `G-01`) starts the name and a comment
+names the documentation page ("D p. 296" is page 296 of `de_2138.10reg_td.pdf`; "assumption:" marks a reading where the
+documentation is silent or ambiguous).
 
 | File | Groups | Parameter set |
 |---|---|---|
@@ -87,9 +88,9 @@ names the documentation page.
 | `src/catalog_startup.cpp` | A | C, D, D2 |
 
 `Out8Device` and `Out8Config` (`src/out8_device.*`) are the helper: `Out8Config` builds the EEPROM image from the default
-image of the ETS product database (`ets2.vd_`, SHA-256 `C6EE38BC...0C20BD`), the parameter locations of the catalogue and
-its group addresses; `Out8Device` runs the application on the emulated BCU with readable steps (`receiveSwitching`,
-`receiveAdditional`, `receiveOn`, `receiveRead`, `advanceTime`, `restartAfterPowerLoss`,
+image of the ETS product database (`ets2.vd_`, SHA-256 `C6EE38BC...0C20BD`), the parameter locations used by the
+scenarios and their group addresses; `Out8Device` runs the application on the emulated BCU with readable steps
+(`receiveSwitching`, `receiveAdditional`, `receiveOn`, `receiveRead`, `advanceTime`, `restartAfterPowerLoss`,
 `restartAfterPowerLossKeepingSent`) and observations (`on`, `contactClosed`, `onMask`, `sentFeedback`, `sentResponses`,
 `sentCount`). The test framework of the sblib is not changed.
 
@@ -99,8 +100,8 @@ also selects the hidden tests and therefore includes the deviations (the run the
 
 Rules:
 
-- The expectation is the documentation (catalogue column "Dann"), never the behaviour of the code. A scenario that fails
-  against the code keeps its expectation and gets the hidden tags `[.][out8-abweichung]`. It does not run in the standard
+- The expectation is the documentation (the expected result of the scenario), never the behaviour of the code. A
+  scenario that fails against the code keeps its expectation and gets the hidden tags `[.][out8-abweichung]`. It does not run in the standard
   run, so CTest stays green, and it is no expected failure. Run these deviations with `"[out8-abweichung]"`. A hidden
   test that passes loses the hidden tags.
 - T-05 expects 130 ms * 2^3 * 3 = 3.12 s.
@@ -115,7 +116,7 @@ Rules:
   `initApplication()` with the kept state. Builds without `BUSFAIL` do not keep the relay state, see A-03.
 - A lock outlives the case (see the fixture), so `Out8Device` releases every lock object at the end of a scenario.
 - S-04: the lock object is released (1) before the scenario. A lock object at its power-up value 0 is a lock when "locked"
-  is 0; the catalogue does not state this start state.
+  is 0; the scenario does not state this start state.
 - A-02: output 2 is switched off first, because set D closes it at power-up already.
 - A-05, A-06, A-10, A-11 and A-12 reproduce the return like A-01 to A-04 and are subject to the same reservation (host build
   without BUSFAIL, no kept relay state). A-05 observes the telegrams sent while the application starts again; A-11 holds
@@ -140,4 +141,5 @@ output thus starts on after download, G-03, G-05 and Z-06 switch it off first, Z
 `src/catalog_ets_image.cpp` runs catalogue scenarios once more on these images: T-01 and T-11 (set B), Z-07 (C3), K-04
 (C5) and K-08 (C6), with the steps and expectations of the scenario of the same number. `Out8Device(EepromImage)` loads
 the image and takes the group addresses of the switching, additional and feedback objects from its address and
-association tables (`bcu1GroupAddressOfObject()`), not from catalogue section 3. Tags `[out8][katalog][<group>][ets-abbild]`.
+association tables (`bcu1GroupAddressOfObject()`), not from the fixed addresses of `Out8Config`. Tags
+`[out8][katalog][<group>][ets-abbild]`.

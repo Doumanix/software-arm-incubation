@@ -9,7 +9,7 @@
 #include "out8_device.h"
 #include "catch.hpp"
 
-// Source D: Jung 2138.10 REG technical documentation (de_2138.10reg_td.pdf), catalogue pages as given per scenario.
+// Source D: Jung 2138.10 REG technical documentation (de_2138.10reg_td.pdf), pages as given per scenario.
 // Set C: additional object 1 = OR on output 1, 2 = AND on output 2, 3 = AND with recirculation on output 3,
 // 4 = lock of output 7 (begin: switch off, end: switch on, locked = 1).
 // Set C2: additional object 1 = lock of output 1 (begin: on, end: off, locked = 0), 2 = lock of output 2 (no change),
@@ -226,7 +226,7 @@ SCENARIO("S-04 lock polarity 0 - begin switches output 1 on end switches it off"
     {
         Out8Device dev(Out8Config::setC2());
         // The lock object is released (1) before the scenario; the power-up value of an additional object is open
-        // (catalogue question F5), so the released state is made explicit.
+        // (not stated by the documentation), so the released state is made explicit.
         dev.receiveAdditional(1, 1);
         REQUIRE_FALSE(dev.on(1));
 
@@ -297,7 +297,7 @@ SCENARIO("S-06 locked output 2 ignores switching OFF", "[out8][katalog][S]")
 
 SCENARIO("S-08 after the lock output 2 follows switching OFF again", "[out8][katalog][S]")
 {
-    // Source: D p. 296. The state after the end of the lock (S-07, interpretation) is not asserted here.
+    // Source: D p. 296. The state after the end of the lock (S-07, assumption) is not asserted here.
     GIVEN("set C2 and the lock of output 2 has ended while the switching object is 0")
     {
         Out8Device dev(Out8Config::setC2());
@@ -344,7 +344,7 @@ SCENARIO("S-07 lock without change - output 2 stays on when the lock ends while 
 
 SCENARIO("S-09 lock begin on a locked output 7 that is off changes nothing", "[out8][katalog][S]")
 {
-    // Source: interpretation confirmed on 2026-11-13 (no page in D)
+    // Source: assumption (no page in D)
     GIVEN("set C and output 7 is locked and off")
     {
         Out8Device dev(Out8Config::setC());
@@ -367,7 +367,7 @@ SCENARIO("S-09 lock begin on a locked output 7 that is off changes nothing", "[o
 
 SCENARIO("S-10 lock of an opener - begin acts like switching OFF and end like switching ON", "[out8][katalog][S]")
 {
-    // Source: D p. 300; decision F6 of 2026-11-13: "switch off" at the begin of a lock acts like switching OFF
+    // Source: D p. 300; assumption: "switch off" at the begin of a lock acts like switching OFF
     GIVEN("set C4 and opener output 1 is on by switching ON, the contact is open")
     {
         Out8Device dev(Out8Config::setC4());

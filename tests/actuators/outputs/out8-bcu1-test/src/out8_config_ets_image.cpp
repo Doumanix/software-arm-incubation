@@ -28,7 +28,7 @@ namespace
         uint8_t mask;
     };
 
-    // Masks of the expected bytes of the ETS download per set (notation address=value/mask, catalogue section 2,
+    // Masks of the expected bytes of the ETS download per set (notation address=value/mask,
     // application M-0004_A-2060-01-732A-O000A): only the bits of the mask are set by a parameter.
     constexpr ParameterBits SetBBits[] = {
         {0x1DA, 0x7F}, {0x1DB, 0x7F}, {0x1DC, 0x7F}, {0x1DD, 0x7F}, {0x1DE, 0x7F}, {0x1DF, 0x7F}, {0x1E0, 0x7F},

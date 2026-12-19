@@ -15,7 +15,7 @@
 #include <cstdint>
 #include <vector>
 
-/** Group addresses of the catalogue (section 3): switching n = 1/0/n, additional object k = 1/0/(9+k), feedback n =
+/** Group addresses of the scenarios: switching n = 1/0/n, additional object k = 1/0/(9+k), feedback n =
  *  1/0/(20+n), central address 1/0/30. */
 constexpr uint16_t catalogueSwitchingAddress(unsigned output)
 {
@@ -69,9 +69,9 @@ enum class PowerReaction : uint8_t
 /**
  * @brief EEPROM image of the Jung 2138.10 application "Schalten RM, VK, ZF 206001" and its group addresses.
  * @details Starts from the default image of the ETS product database (ets2.vd_, SHA-256 C6EE38BC...0C20BD),
- *          overlays the parameter locations of the scenario catalogue (section 2) and builds the address, association
- *          and communication object tables for the group addresses of catalogue section 3. Outputs and additional
- *          objects are counted from 1 as in the catalogue.
+ *          overlays the parameter locations used by the scenarios and builds the address, association
+ *          and communication object tables for the group addresses of the scenarios. Outputs and additional
+ *          objects are counted from 1 as in the documentation.
  */
 class Out8Config
 {
@@ -103,7 +103,7 @@ public:
     /** Builds the 256 byte image for the EEPROM range 0x100..0x1FF. */
     std::vector<uint8_t> eepromImage() const;
 
-    // Parameter sets of the catalogue, section 3
+    // Parameter sets of the scenarios
     static Out8Config setA();
     static Out8Config setB();
     static Out8Config setC();
@@ -132,7 +132,7 @@ private:
  * @details Builds on Out8TestFixture and ScenarioDevice of tests/common. One instance per scenario. Time only
  *          passes in advanceTime(); the application cycle runs after every step until nothing more is sent.
  *          receiveRead(), advanceTime(), sentCount() and clearSent() come from ScenarioDevice.
- *          With an Out8Config the steps use the group addresses of the catalogue (section 3), with an image read
+ *          With an Out8Config the steps use the group addresses of the scenarios, with an image read
  *          from a device those of its address and association tables.
  */
 class Out8Device : public ScenarioDevice

@@ -10,7 +10,7 @@
 #include "out8_device.h"
 #include "catch.hpp"
 
-// Source D: Jung 2138.10 REG technical documentation (de_2138.10reg_td.pdf), catalogue pages as given per scenario.
+// Source D: Jung 2138.10 REG technical documentation (de_2138.10reg_td.pdf), pages as given per scenario.
 // Forced positioning telegrams are 2 bit values "bit 1, bit 0": 0b11 priority on, 0b10 priority off, 0b00 and 0b01
 // no priority (D p. 300, table).
 // Set C2: additional object 3 = forced positioning of output 3. Set C3: additional object 1 = forced positioning
@@ -265,7 +265,7 @@ SCENARIO("K-03 lock after OFF - output 3 stays on when the lock starts before th
 
 SCENARIO("K-04 OR with off delay - output 1 stays on for 1.3 s after OFF", "[out8][katalog][K]")
 {
-    // Source: D p. 296 (function diagram: time function before the logic), catalogue section 8
+    // Source: D p. 296 (function diagram: time function before the logic)
     GIVEN("set C5, output 1 (OR, off delay 1.3 s) is on by switching ON and logic object 1 is 0")
     {
         Out8Device dev(Out8Config::setC5());
@@ -290,7 +290,7 @@ SCENARIO("K-04 OR with off delay - output 1 stays on for 1.3 s after OFF", "[out
 
 SCENARIO("K-05 AND with on delay - output 2 is on only after 1.3 s", "[out8][katalog][K]")
 {
-    // Source: D p. 296 (function diagram: time function before the logic), catalogue section 8
+    // Source: D p. 296 (function diagram: time function before the logic)
     GIVEN("set C5, output 2 (AND, on delay 1.3 s) is off and logic object 2 is 1")
     {
         Out8Device dev(Out8Config::setC5());
@@ -316,7 +316,7 @@ SCENARIO("K-05 AND with on delay - output 2 is on only after 1.3 s", "[out8][kat
 SCENARIO("K-06 AND with on delay - logic object 2 = 1 during the delay does not switch output 2 on early",
          "[out8][katalog][K]")
 {
-    // Source: D p. 296 (function diagram: time function before the logic), catalogue section 8
+    // Source: D p. 296 (function diagram: time function before the logic)
     GIVEN("set C5, output 2 (AND, on delay 1.3 s) is off and logic object 2 is 0")
     {
         Out8Device dev(Out8Config::setC5());
@@ -342,7 +342,8 @@ SCENARIO("K-06 AND with on delay - logic object 2 = 1 during the delay does not 
 
 SCENARIO("K-07 OR with timed function - output 1 is on at once and off after 2.6 s", "[out8][katalog][K]")
 {
-    // Source: D p. 296 (function diagram: time function before the logic), interpretation A13, catalogue section 8
+    // Source: D p. 296 (function diagram: time function before the logic); assumption: the timed function only
+    // sees the switching object, the logic works on its output
     GIVEN("set C6, output 1 (OR, timed function 2.6 s) is off and logic object 1 is 0")
     {
         Out8Device dev(Out8Config::setC6());
@@ -368,7 +369,8 @@ SCENARIO("K-07 OR with timed function - output 1 is on at once and off after 2.6
 
 SCENARIO("K-08 OR with timed function - logic object 1 = 1 keeps output 1 on beyond the 2.6 s", "[out8][katalog][K]")
 {
-    // Source: D p. 296 (function diagram: time function before the logic), interpretation A13, catalogue section 8
+    // Source: D p. 296 (function diagram: time function before the logic); assumption: the timed function only
+    // sees the switching object, the logic works on its output
     GIVEN("set C6, output 1 (OR, timed function 2.6 s) is off and logic object 1 is 0")
     {
         Out8Device dev(Out8Config::setC6());
@@ -406,7 +408,8 @@ SCENARIO("K-08 OR with timed function - logic object 1 = 1 keeps output 1 on bey
 
 SCENARIO("K-09 OR with timed function - ON while logic object 1 = 1 starts the 2.6 s", "[out8][katalog][K]")
 {
-    // Source: D p. 296 (function diagram: time function before the logic), interpretation A13, catalogue section 8
+    // Source: D p. 296 (function diagram: time function before the logic); assumption: the timed function only
+    // sees the switching object, the logic works on its output
     GIVEN("set C6, output 1 (OR, timed function 2.6 s) is on by logic object 1 = 1")
     {
         Out8Device dev(Out8Config::setC6());
@@ -439,7 +442,8 @@ SCENARIO("K-09 OR with timed function - ON while logic object 1 = 1 starts the 2
 SCENARIO("K-10 AND with timed function - logic object 2 = 1 switches output 2 on until 2.6 s after the ON",
          "[out8][katalog][K]")
 {
-    // Source: D p. 296 (function diagram: time function before the logic), interpretation A13, catalogue section 8
+    // Source: D p. 296 (function diagram: time function before the logic); assumption: the timed function only
+    // sees the switching object, the logic works on its output
     GIVEN("set C6, output 2 (AND, timed function 2.6 s) is off and logic object 2 is 0")
     {
         Out8Device dev(Out8Config::setC6());
@@ -470,7 +474,8 @@ SCENARIO("K-10 AND with timed function - logic object 2 = 1 switches output 2 on
 
 SCENARIO("K-11 AND with timed function - logic object 2 = 1 after the 2.6 s keeps output 2 off", "[out8][katalog][K]")
 {
-    // Source: D p. 296 (function diagram: time function before the logic), interpretation A13, catalogue section 8
+    // Source: D p. 296 (function diagram: time function before the logic); assumption: the timed function only
+    // sees the switching object, the logic works on its output
     GIVEN("set C6, output 2 (AND, timed function 2.6 s) is off and logic object 2 is 0")
     {
         Out8Device dev(Out8Config::setC6());
@@ -499,7 +504,8 @@ SCENARIO("K-11 AND with timed function - logic object 2 = 1 after the 2.6 s keep
 
 SCENARIO("K-12 AND with timed function - OFF ends the timed function while output 2 is off", "[out8][katalog][K]")
 {
-    // Source: D p. 296 (function diagram: time function before the logic), interpretation A13, catalogue section 8
+    // Source: D p. 296 (function diagram: time function before the logic); assumption: the timed function only
+    // sees the switching object, the logic works on its output
     GIVEN("set C6, output 2 (AND, timed function 2.6 s, OFF switches off) is off and logic object 2 is 0")
     {
         Out8Device dev(Out8Config::setC6());
@@ -531,7 +537,8 @@ SCENARIO("K-12 AND with timed function - OFF ends the timed function while outpu
 
 SCENARIO("K-13 OR with timed function and on delay - output 3 stays on until 3.9 s after the ON", "[out8][katalog][K]")
 {
-    // Source: D p. 296 (function diagram: time function before the logic), interpretation A13, catalogue section 8
+    // Source: D p. 296 (function diagram: time function before the logic); assumption: the timed function only
+    // sees the switching object, the logic works on its output
     GIVEN("set C6, output 3 (OR, timed function with on delay 1.3 s and duration 2.6 s) is on by logic object 3 = 1")
     {
         Out8Device dev(Out8Config::setC6());
@@ -567,7 +574,7 @@ SCENARIO("K-13 OR with timed function and on delay - output 3 stays on until 3.9
 
 SCENARIO("Z-03a forced output 3 sends no feedback on switching ON", "[out8][katalog][Z]")
 {
-    // Source: interpretation confirmed on 2026-11-13 (no page in D), continues Z-03
+    // Source: assumption (no page in D), continues Z-03
     GIVEN("set C2 and output 3 is forced off")
     {
         Out8Device dev(Out8Config::setC2());
@@ -591,7 +598,7 @@ SCENARIO("Z-03a forced output 3 sends no feedback on switching ON", "[out8][kata
 
 SCENARIO("Z-06 forced positioning 11 opens the contact of the opener output 4", "[out8][katalog][Z]")
 {
-    // Source: interpretation confirmed on 2026-11-13 (no page in D): "on" of an opener is an open contact, as with
+    // Source: assumption (no page in D): "on" of an opener is an open contact, as with
     // switching ON (G-03)
     GIVEN("set C2 and opener output 4 is off")
     {

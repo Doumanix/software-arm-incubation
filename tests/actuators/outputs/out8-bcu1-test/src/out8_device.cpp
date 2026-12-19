@@ -36,7 +36,7 @@ namespace
     constexpr unsigned maxAddresses = 23;
     constexpr unsigned maxAssociations = 29;
 
-    // Parameter locations of the catalogue, section 2
+    // Parameter locations used by the scenarios
     constexpr unsigned additionalOutput = 0x1D8;
     constexpr unsigned onDelayFactor = 0x1DA;
     constexpr unsigned offDelayFactor = 0x1E2;
@@ -363,7 +363,7 @@ Out8Config Out8Config::setB()
     config.timedFunction(4, 0, 20, false);
     config.timedFunction(5, 0, 20, true);
     config.timedFunction(6, 10, 20, false);
-    config.onDelay(7, 3, 3); // base index 3 = 8 * 130 ms = 1.04 s, the nearest to the 1.0 s of the catalogue
+    config.onDelay(7, 3, 3); // base index 3 = 8 * 130 ms = 1.04 s, the nearest to the 1.0 s of the documentation
     return config;
 }
 
@@ -410,7 +410,7 @@ Out8Config Out8Config::setC4()
 
 Out8Config Out8Config::setC5()
 {
-    // Logic behind a delay (catalogue section 8): OR with off delay on output 1, AND with on delay on output 2
+    // Logic behind a delay: OR with off delay on output 1, AND with on delay on output 2
     Out8Config config;
     config.logic(1, 1, LogicKind::Or);
     config.offDelay(1, 10);
@@ -421,7 +421,7 @@ Out8Config Out8Config::setC5()
 
 Out8Config Out8Config::setC6()
 {
-    // Timed function with logic (catalogue section 8): OR on output 1 and AND on output 2, timed function 2.6 s;
+    // Timed function with logic: OR on output 1 and AND on output 2, timed function 2.6 s;
     // OR on output 3, timed function with on delay 1.3 s and duration 2.6 s; OFF switches off on all three
     Out8Config config;
     config.logic(1, 1, LogicKind::Or);
@@ -451,7 +451,7 @@ Out8Config Out8Config::setD()
 
 Out8Config Out8Config::setD2()
 {
-    // As set D, but opener output 4 opens after bus voltage return (catalogue section 8)
+    // As set D, but opener output 4 opens after bus voltage return
     Out8Config config = setD();
     config.reactionAfterReturn(4, PowerReaction::Open);
     return config;
