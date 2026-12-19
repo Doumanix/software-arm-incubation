@@ -21,8 +21,7 @@ SCENARIO("A 2 byte object receives a DPT 9 value", "[scenario-device]")
     {
         const uint16_t address = groupAddress(1, 0, 1);
         const uint16_t temperature = floatToDpt9(2150); // 21.50 degrees Celsius
-        const std::vector<uint8_t> data = {static_cast<uint8_t>(temperature >> 8),
-                                           static_cast<uint8_t>(temperature & 0xFF)};
+        const std::vector<uint8_t> data = {highOctet(temperature), lowOctet(temperature)};
 
         WHEN("a group write with the two data bytes arrives on 1/0/1")
         {
@@ -63,8 +62,7 @@ SCENARIO("A 2 byte object with the update flag takes a group response", "[scenar
     {
         const uint16_t address = groupAddress(1, 0, 1);
         const uint16_t temperature = floatToDpt9(-550); // -5.50 degrees Celsius
-        const std::vector<uint8_t> data = {static_cast<uint8_t>(temperature >> 8),
-                                           static_cast<uint8_t>(temperature & 0xFF)};
+        const std::vector<uint8_t> data = {highOctet(temperature), lowOctet(temperature)};
         REQUIRE((bcu.comObjects->objectConfig(TemperatureObject).config & COMCONF_UPDATE) == COMCONF_UPDATE);
 
         WHEN("a group response with the two data bytes arrives on 1/0/1")

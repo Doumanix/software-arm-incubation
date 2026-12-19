@@ -21,6 +21,28 @@ constexpr uint16_t groupAddress(unsigned main, unsigned middle, unsigned sub)
     return static_cast<uint16_t>((main << 11) | (middle << 8) | sub);
 }
 
+constexpr uint8_t OCTET_BITS = 8;          //!< bits of an octet
+constexpr uint16_t LOW_OCTET_MASK = 0x00FF; //!< low octet of a 16 bit value
+constexpr uint32_t LOWEST_BIT_MASK = 0x01;  //!< bit 0
+
+/** High octet of a 16 bit value, which tables and telegrams hold first. */
+constexpr uint8_t highOctet(const uint16_t value)
+{
+    return static_cast<uint8_t>(value >> OCTET_BITS);
+}
+
+/** Low octet of a 16 bit value. */
+constexpr uint8_t lowOctet(const uint16_t value)
+{
+    return static_cast<uint8_t>(value & LOW_OCTET_MASK);
+}
+
+/** True if bit number bit (0 = least significant bit) of value is set. */
+constexpr bool bitIsSet(const uint32_t value, const uint8_t bit)
+{
+    return ((value >> bit) & LOWEST_BIT_MASK) != 0;
+}
+
 /** A telegram the device under test has sent. */
 struct SentTelegram
 {

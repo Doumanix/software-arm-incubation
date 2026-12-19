@@ -72,7 +72,8 @@ namespace
             const uint8_t etsBits = ets.bytes[bits[i].address - EEPROM_IMAGE_START] & bits[i].mask;
             if (codeBits != etsBits)
             {
-                char text[64];
+                constexpr size_t TEXT_SIZE = 64;
+                char text[TEXT_SIZE];
                 std::snprintf(text, sizeof(text), "0x%03X bits 0x%02X: code 0x%02X, ETS 0x%02X", bits[i].address,
                               codeBits ^ etsBits, codeBits, etsBits);
                 differences.push_back(text);

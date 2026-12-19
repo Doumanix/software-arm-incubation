@@ -51,7 +51,6 @@ namespace
     constexpr unsigned FAILURE_REACTION = 0x1F4;
     constexpr unsigned RETURN_REACTION = 0x1F6;
     constexpr unsigned TIME_BASE = 0x1F9;
-    constexpr unsigned ADDITIONAL_OBJECT_COUNT = 4;
     constexpr unsigned ADDITIONAL_FUNCTION_WIDTH = 2; //!< bits per additional object at ADDITIONAL_FUNCTION
     constexpr unsigned ADDITIONAL_FUNCTION_MASK = 0x03;
     constexpr unsigned LOCK_POLARITY_MASK = 0x01; //!< one bit per additional object at LOCK_POLARITY
@@ -84,13 +83,13 @@ namespace
     void requireValidOutput(unsigned output)
     {
         REQUIRE(output >= 1);
-        REQUIRE(output <= 8);
+        REQUIRE(output <= OUT8_OUTPUTS);
     }
 
     void requireValidObject(unsigned object)
     {
         REQUIRE(object >= 1);
-        REQUIRE(object <= 4);
+        REQUIRE(object <= OUT8_ADDITIONAL_OBJECTS);
     }
 } // namespace
 
@@ -104,11 +103,11 @@ Out8Config::Out8Config() :
 {
     image[RETURN_REACTION - EEPROM_IMAGE_START] = ETS_RETURN_REACTION;
     image[RETURN_REACTION + 1 - EEPROM_IMAGE_START] = ETS_RETURN_REACTION;
-    for (unsigned i = 0; i < 8; i++)
+    for (unsigned i = 0; i < OUT8_OUTPUTS; i++)
     {
         feedbackPresent[i] = true;
     }
-    for (unsigned i = 0; i < 4; i++)
+    for (unsigned i = 0; i < OUT8_ADDITIONAL_OBJECTS; i++)
     {
         forced[i] = false;
     }
@@ -269,7 +268,7 @@ std::vector<uint8_t> Out8Config::eepromImage() const
 
     // Associations of group addresses with communication objects: 0..7 outputs, 8..11 additional, 12..19 feedback
     std::vector<std::pair<uint16_t, unsigned>> associations;
-    for (unsigned n = 1; n <= 8; n++)
+    for (unsigned n = 1; n <= OUT8_OUTPUTS; n++)
     {
         associations.push_back(std::make_pair(catalogueSwitchingAddress(n), n - 1));
         if (central)
@@ -281,7 +280,7 @@ std::vector<uint8_t> Out8Config::eepromImage() const
             associations.push_back(std::make_pair(feedbackAddress(n), 11 + n));
         }
     }
-    for (unsigned k = 1; k <= 4; k++)
+    for (unsigned k = 1; k <= OUT8_ADDITIONAL_OBJECTS; k++)
     {
         associations.push_back(std::make_pair(catalogueAdditionalAddress(k), 7 + k));
     }
@@ -306,12 +305,12 @@ std::vector<uint8_t> Out8Config::eepromImage() const
     std::memset(&result[ASSOC_TABLE - EEPROM_IMAGE_START], 0, OBJECT_TABLE - ASSOC_TABLE);
 
     result[ADDR_TABLE_COUNT - EEPROM_IMAGE_START] = static_cast<uint8_t>(addresses.size() + 1);
-    result[ADDR_TABLE_COUNT - EEPROM_IMAGE_START + 1] = OWN_ADDRESS >> 8;
-    result[ADDR_TABLE_COUNT - EEPROM_IMAGE_START + 2] = OWN_ADDRESS & 0xFF;
+    result[ADDR_TABLE_COUNT - EEPROM_IMAGE_START + 1] = highOctet(OWN_ADDRESS);
+    result[ADDR_TABLE_COUNT - EEPROM_IMAGE_START + 2] = lowOctet(OWN_ADDRESS);
     for (size_t i = 0; i < addresses.size(); i++)
     {
-        result[ADDR_TABLE_COUNT - EEPROM_IMAGE_START + 3 + 2 * i] = addresses[i] >> 8;
-        result[ADDR_TABLE_COUNT - EEPROM_IMAGE_START + 4 + 2 * i] = addresses[i] & 0xFF;
+        result[ADDR_TABLE_COUNT - EEPROM_IMAGE_START + 3 + 2 * i] = highOctet(addresses[i]);
+        result[ADDR_TABLE_COUNT - EEPROM_IMAGE_START + 4 + 2 * i] = lowOctet(addresses[i]);
     }
 
     // Association table sorted by the index of the group address (the own address has index 0)
@@ -330,7 +329,7 @@ std::vector<uint8_t> Out8Config::eepromImage() const
     }
 
     // The ETS makes the additional objects 2 bit objects for forced positioning and 1 bit objects otherwise
-    for (unsigned j = 0; j < 4; j++)
+    for (unsigned j = 0; j < OUT8_ADDITIONAL_OBJECTS; j++)
     {
         uint8_t type = 0;
         if (forced[j])
@@ -465,12 +464,12 @@ Out8Device::Out8Device(const Out8Config& config) :
     ScenarioDevice(&bcu),
     image(config.eepromImage())
 {
-    for (unsigned n = 1; n <= 8; n++)
+    for (unsigned n = 1; n <= OUT8_OUTPUTS; n++)
     {
         switchingAddresses[n - 1] = catalogueSwitchingAddress(n);
         feedbackAddresses[n - 1] = feedbackAddress(n);
     }
-    for (unsigned k = 1; k <= 4; k++)
+    for (unsigned k = 1; k <= OUT8_ADDITIONAL_OBJECTS; k++)
     {
         additionalAddresses[k - 1] = catalogueAdditionalAddress(k);
     }
@@ -484,12 +483,12 @@ Out8Device::Out8Device(const EepromImage& etsImage) :
 {
     REQUIRE(etsImage.startAddress == EEPROM_IMAGE_START);
     REQUIRE(image.size() == EEPROM_IMAGE_SIZE);
-    for (unsigned n = 1; n <= 8; n++)
+    for (unsigned n = 1; n <= OUT8_OUTPUTS; n++)
     {
         switchingAddresses[n - 1] = bcu1GroupAddressOfObject(etsImage, FIRST_SWITCHING_OBJECT + n - 1);
         feedbackAddresses[n - 1] = bcu1GroupAddressOfObject(etsImage, FIRST_FEEDBACK_OBJECT + n - 1);
     }
-    for (unsigned k = 1; k <= 4; k++)
+    for (unsigned k = 1; k <= OUT8_ADDITIONAL_OBJECTS; k++)
     {
         additionalAddresses[k - 1] = bcu1GroupAddressOfObject(etsImage, FIRST_ADDITIONAL_OBJECT + k - 1);
     }
@@ -506,7 +505,7 @@ Out8Device::~Out8Device()
     {
         return;
     }
-    for (unsigned k = 1; k <= ADDITIONAL_OBJECT_COUNT; k++)
+    for (unsigned k = 1; k <= OUT8_ADDITIONAL_OBJECTS; k++)
     {
         const unsigned shift = (k - 1) * ADDITIONAL_FUNCTION_WIDTH;
         const unsigned function = (image[ADDITIONAL_FUNCTION - EEPROM_IMAGE_START] >> shift) & ADDITIONAL_FUNCTION_MASK;
@@ -571,7 +570,7 @@ bool Out8Device::contactClosed(unsigned output) const
 bool Out8Device::on(unsigned output) const
 {
     requireValidOutput(output);
-    const bool opener = (image[OPENER_BITS - EEPROM_IMAGE_START] >> (output - 1)) & 0x01;
+    const bool opener = bitIsSet(image[OPENER_BITS - EEPROM_IMAGE_START], output - 1);
     return contactClosed(output) != opener;
 }
 

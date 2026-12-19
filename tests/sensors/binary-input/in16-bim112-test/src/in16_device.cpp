@@ -112,7 +112,7 @@ In16Device::In16Device(const EepromImage& setImage, PowerUpTelegrams telegrams, 
 
     for (unsigned c = 0; c < IN16_CHANNELS; c++)
     {
-        digitalWrite(inputPins[c], (inputs.highMask >> c) & 0x01);
+        digitalWrite(inputPins[c], bitIsSet(inputs.highMask, c));
     }
 
     // setup() of the application waits for the device start-up time in waitForInterrupt() (app_in.cpp:119-139),

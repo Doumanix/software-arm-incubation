@@ -66,7 +66,8 @@ namespace
             const uint16_t actual = mask0701GroupAddressOfObject(image, object);
             if (actual != expected)
             {
-                char text[64];
+                constexpr size_t TEXT_SIZE = 64;
+                char text[TEXT_SIZE];
                 std::snprintf(text, sizeof(text), "object %u: 0x%04X instead of 0x%04X", object, actual, expected);
                 wrong.push_back(text);
             }

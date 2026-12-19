@@ -15,6 +15,9 @@
 #include <cstdint>
 #include <vector>
 
+constexpr uint8_t OUT8_OUTPUTS = 8;            //!< outputs and switching objects of the Jung 2138.10
+constexpr uint8_t OUT8_ADDITIONAL_OBJECTS = 4; //!< additional objects (logic, lock or forced positioning)
+
 /** Group addresses of the scenarios: switching n = 1/0/n, additional object k = 1/0/(9+k), feedback n =
  *  1/0/(20+n), central address 1/0/30. */
 constexpr uint16_t catalogueSwitchingAddress(unsigned output)
@@ -121,10 +124,10 @@ private:
     void setTimeBase(unsigned output, unsigned base);
 
     std::vector<uint8_t> image;                     //!< 0x100..0x1FF
-    bool feedbackPresent[8];
+    bool feedbackPresent[OUT8_OUTPUTS];
     bool central;
     std::vector<std::pair<uint16_t, unsigned>> extraAssociations; //!< group address, output
-    bool forced[4];
+    bool forced[OUT8_ADDITIONAL_OBJECTS];
 };
 
 /**
@@ -173,9 +176,9 @@ private:
 
     Out8TestFixture fixture;
     std::vector<uint8_t> image;
-    uint16_t switchingAddresses[8];  //!< group address of switching object n at n - 1
-    uint16_t additionalAddresses[4]; //!< group address of additional object k at k - 1
-    uint16_t feedbackAddresses[8];   //!< group address of feedback object n at n - 1
+    uint16_t switchingAddresses[OUT8_OUTPUTS];             //!< group address of switching object n at n - 1
+    uint16_t additionalAddresses[OUT8_ADDITIONAL_OBJECTS]; //!< group address of additional object k at k - 1
+    uint16_t feedbackAddresses[OUT8_OUTPUTS];              //!< group address of feedback object n at n - 1
 };
 
 #endif /* OUT8_DEVICE_H_ */

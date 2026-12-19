@@ -47,6 +47,8 @@ namespace
     constexpr unsigned RATE_LIMIT_BYTE = 0x110;      //!< bit 3: 0 rate limit enabled, 1 disabled
     constexpr unsigned RATE_LIMIT_BIT = 3;
     constexpr unsigned FUNCTION_BYTES = 0x1CE;     //!< function of input n at 0x1CE + c / 2
+    constexpr unsigned FUNCTION_MASK = 0x0F;       //!< function of an odd input in the low nibble
+    constexpr unsigned FUNCTION_SHIFT = 4;         //!< function of an even input in the high nibble
     constexpr unsigned DEBOUNCE_TIME = 0x1D2;      //!< factor * 0.5 ms
     constexpr unsigned TELEGRAMS_PER_17_S = 0x1D3;
     constexpr unsigned RETURN_DELAY_FACTOR = 0x1D4; //!< bits 6..0
@@ -176,9 +178,9 @@ unsigned In8Config::functionOf(unsigned input) const
     const uint8_t byte = image[FUNCTION_BYTES + c / 2 - EEPROM_IMAGE_START];
     if ((input & 1) != 0)
     {
-        return byte & 0x0F;
+        return byte & FUNCTION_MASK;
     }
-    return byte >> 4;
+    return byte >> FUNCTION_SHIFT;
 }
 
 std::vector<uint8_t> In8Config::eepromImage() const
@@ -192,14 +194,14 @@ std::vector<uint8_t> In8Config::eepromImage() const
     std::memset(&result[ASSOC_TABLE - EEPROM_IMAGE_START], 0, ASSOC_TABLE_SIZE);
 
     result[ADDR_TABLE_COUNT - EEPROM_IMAGE_START] = static_cast<uint8_t>(IN8_OBJECTS + 1);
-    result[ADDR_TABLE_COUNT - EEPROM_IMAGE_START + 1] = OWN_ADDRESS >> 8;
-    result[ADDR_TABLE_COUNT - EEPROM_IMAGE_START + 2] = OWN_ADDRESS & 0xFF;
+    result[ADDR_TABLE_COUNT - EEPROM_IMAGE_START + 1] = highOctet(OWN_ADDRESS);
+    result[ADDR_TABLE_COUNT - EEPROM_IMAGE_START + 2] = lowOctet(OWN_ADDRESS);
     result[ASSOC_TABLE - EEPROM_IMAGE_START] = static_cast<uint8_t>(IN8_OBJECTS);
     for (unsigned object = 0; object < IN8_OBJECTS; object++)
     {
         const uint16_t address = in8ObjectAddress(object);
-        result[ADDR_TABLE_COUNT - EEPROM_IMAGE_START + 3 + 2 * object] = address >> 8;
-        result[ADDR_TABLE_COUNT - EEPROM_IMAGE_START + 4 + 2 * object] = address & 0xFF;
+        result[ADDR_TABLE_COUNT - EEPROM_IMAGE_START + 3 + 2 * object] = highOctet(address);
+        result[ADDR_TABLE_COUNT - EEPROM_IMAGE_START + 4 + 2 * object] = lowOctet(address);
         // Address index 0 is the own address
         result[ASSOC_TABLE - EEPROM_IMAGE_START + 1 + 2 * object] = static_cast<uint8_t>(object + 1);
         result[ASSOC_TABLE - EEPROM_IMAGE_START + 2 + 2 * object] = static_cast<uint8_t>(object);
@@ -328,7 +330,7 @@ In8Device::In8Device(const In8Config& config, PowerUpTelegrams telegrams, const 
     REQUIRE(bcu.userEeprom->startAddr() == EEPROM_IMAGE_START);
     for (unsigned n = 1; n <= IN8_INPUTS; n++)
     {
-        digitalWrite(inputPins[n - 1], (inputs.highMask >> (n - 1)) & 0x01);
+        digitalWrite(inputPins[n - 1], bitIsSet(inputs.highMask, n - 1));
     }
 
     // setup() of the application waits for the power-up delay in waitForInterrupt(), where the simulated time
@@ -450,7 +452,7 @@ unsigned In8Device::firstSentTime() const
 {
     REQUIRE(!sentTimes.empty());
     REQUIRE(sentTimes.size() == sentTelegrams().size());
-    return sentTimes[0] - clockStart;
+    return sentTimes.front() - clockStart;
 }
 
 void In8Device::clearSent()
