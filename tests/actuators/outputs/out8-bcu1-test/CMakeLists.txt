@@ -91,6 +91,7 @@ host_test_add_cases(${TARGET} out8
     "OUT8 - Logic behind the timed function"
     "OUT8 - Switch-off during the switch-on delay"
     "OUT8 - Opener after bus voltage return"
+    "OUT8 - Feedback after bus voltage return"
     "OUT8 - Forced positioning after the timed function"
     "OUT8 - Switch-on delay runs once"
     "OUT8 - Logic truth table"
@@ -152,7 +153,8 @@ foreach(_wrapped
         _ZN3Bus5beginEt
         _ZN7BcuBase15stopImmediatelyEv
         _ZN7Outputs5beginEjjj
-        _ZN10BusVoltage6enableEv)
+        _ZN10BusVoltage6enableEv
+        _ZN10ComObjects12_objectWriteEiji)
     target_link_options(${TARGET_BUSFAIL} PRIVATE "-Wl,--wrap=${_wrapped}")
 endforeach()
 

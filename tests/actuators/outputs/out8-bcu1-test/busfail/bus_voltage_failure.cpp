@@ -349,3 +349,83 @@ TEST_CASE_METHOD(Out8TestFixture, "OUT8 BUSFAIL - Late main loop", "[BUSFAIL]")
     CHECK(device.probes().relayReleases == 1);
     CHECK(device.contacts() == Output1);
 }
+
+TEST_CASE_METHOD(Out8TestFixture, "OUT8 BUSFAIL - Feedback at the cold start", "[.][BUSFAIL]")
+{
+    // As without BUSFAIL: the start reports the state of every output once, with the inversion of its feedback
+    // object, after the interrupts are unmasked again; the next passes of the main loop send nothing more
+    constexpr unsigned CLOSED_OUTPUT = 2;
+    constexpr unsigned INVERTED_OPEN_OUTPUT = 3;
+    constexpr unsigned INVERTED_CLOSED_OUTPUT = 4;
+    constexpr unsigned FEEDBACK_VALUES = (1u << (CLOSED_OUTPUT - 1)) | (1u << (INVERTED_OPEN_OUTPUT - 1));
+
+    BusFailDevice device;
+    device.powerUpKeepingSent(Out8Parameters()
+                                      .afterBusVoltageReturn(CLOSED_OUTPUT, BusVoltageReturn::CloseContact)
+                                      .invertedFeedback(INVERTED_OPEN_OUTPUT)
+                                      .afterBusVoltageReturn(INVERTED_CLOSED_OUTPUT, BusVoltageReturn::CloseContact)
+                                      .invertedFeedback(INVERTED_CLOSED_OUTPUT));
+    REQUIRE(device.contactClosed(CLOSED_OUTPUT));
+    REQUIRE(device.contactClosed(INVERTED_CLOSED_OUTPUT));
+    device.checkFeedbackSentOnce(FEEDBACK_VALUES);
+    CHECK(device.probes().transmitRequestsMasked == 0);
+
+    device.runFor(ReturnMs + StartMs);
+    device.settle();
+    device.checkFeedbackSentOnce(FEEDBACK_VALUES);
+}
+
+TEST_CASE_METHOD(Out8TestFixture, "OUT8 BUSFAIL - Feedback after the return", "[.][BUSFAIL]")
+{
+    // The start after the return reports every output once, also when a failure comes at the relay release and waits
+    // for the end of the masked section (the next return starts again); the next passes send nothing more
+    BusFailDevice device;
+    failWithOutput1(device);
+    device.clearSent();
+
+    SECTION("return")
+    {
+        device.setBusVoltage(true);
+    }
+    SECTION("failure at the relay release, then return")
+    {
+        device.qualifiedReturn();
+        device.at(StartPoint::AfterBegin,
+                  [&device]() { device.at(StartPoint::Masked, [&device]() { device.qualifiedFailure(); }); });
+        device.passLoopNoApp();
+        REQUIRE(device.probes().interruptsHeld == 1);
+        REQUIRE(device.contacts() == 0);
+        device.setBusVoltage(true);
+    }
+    device.runFor(ReturnMs + StartMs);
+    REQUIRE(device.contacts() == Output1);
+    device.settle();
+    device.checkFeedbackSentOnce(Output1);
+    CHECK(device.probes().transmitRequestsMasked == 0);
+
+    device.runFor(StartMs);
+    device.settle();
+    device.checkFeedbackSentOnce(Output1);
+}
+
+TEST_CASE_METHOD(Out8TestFixture, "OUT8 BUSFAIL - Failure before the relay release sends no feedback", "[.][BUSFAIL]")
+{
+    // A failure just before the relays are released ends the start without relays and without feedback; the next
+    // return reports every output once
+    BusFailDevice device;
+    failWithOutput1(device);
+    device.clearSent();
+    device.qualifiedReturn();
+    device.at(StartPoint::AfterBegin,
+              [&device]() { device.at(StartPoint::Lock, [&device]() { device.qualifiedFailure(); }); });
+    device.passLoopNoApp();
+    REQUIRE(device.probes().relayReleases == 0);
+    CHECK(device.probes().transmitRequests == 0);
+    CHECK(device.sentCount() == 0);
+
+    device.setBusVoltage(true);
+    device.runFor(ReturnMs + StartMs);
+    REQUIRE(device.contacts() == Output1);
+    device.settle();
+    device.checkFeedbackSentOnce(Output1);
+}

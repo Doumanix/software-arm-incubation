@@ -77,6 +77,8 @@ public:
     Out8Parameters& afterBusVoltageReturn(unsigned output, BusVoltageReturn reaction);
     /** Sets the transmit flag (Ü) of the switching object, which the ETS lets the user set besides K, S (p. 297). */
     Out8Parameters& switchingObjectTransmits(unsigned output);
+    /** The feedback object of the output sends the inverted state (APP_REPORT_BACK_INVERT, 1 bit per output). */
+    Out8Parameters& invertedFeedback(unsigned output);
 
     /** Image of the user EEPROM 0x100..0x1FF. */
     [[nodiscard]] std::vector<uint8_t> eepromImage() const;
@@ -112,6 +114,8 @@ public:
 
     /** Starts the application with the image of the parameters as after bus voltage return. */
     void start(const Out8Parameters& parameters);
+    /** As start(), but the telegrams the application sends while starting stay observable. */
+    void startKeepingSent(const Out8Parameters& parameters);
 
     /** The switching object of the output receives the value. */
     void receiveSwitching(unsigned output, unsigned value);
@@ -124,6 +128,11 @@ public:
      *          high. A normally closed contact (Öffner) is a parameter of the software, not of the relay.
      */
     [[nodiscard]] bool contactClosed(unsigned output) const;
+
+    /** Values the feedback object of the output sent since the last clearSent(). */
+    [[nodiscard]] std::vector<unsigned> sentFeedback(unsigned output) const;
+    /** Every feedback object sent exactly once since the last clearSent(), feedback n with bit n - 1 of values. */
+    void checkFeedbackSentOnce(unsigned values) const;
 };
 
 #endif /* OUT8_SCENARIO_H_ */

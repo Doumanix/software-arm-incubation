@@ -14,6 +14,7 @@
 #include "catch.hpp"
 #include <sblib/main.h>
 #include <sblib/eib/bus.h>
+#include <sblib/eib/com_objects.h>
 #include <new>
 #include <vector>
 
@@ -98,6 +99,20 @@ BusFailDevice::~BusFailDevice()
 
 void BusFailDevice::powerUp(const Out8Parameters& parameters)
 {
+    prepareColdStart();
+    start(parameters);
+    REQUIRE_FALSE(busVoltageMonitor.busFailed());
+}
+
+void BusFailDevice::powerUpKeepingSent(const Out8Parameters& parameters)
+{
+    prepareColdStart();
+    startKeepingSent(parameters);
+    REQUIRE_FALSE(busVoltageMonitor.busFailed());
+}
+
+void BusFailDevice::prepareColdStart()
+{
     // The ADC timer divides the core clock by SYSAHBCLKDIV, which the emulation leaves at 0
     _LPC_SYSCON.SYSAHBCLKDIV = 1;
     busHigh = true;
@@ -106,8 +121,6 @@ void BusFailDevice::powerUp(const Out8Parameters& parameters)
     at(StartPoint::BeforeRecall, []() {
         new (&AppNovSetting) NonVolatileSetting(BusFailStorage, BusFailStorageSize);
     });
-    start(parameters);
-    REQUIRE_FALSE(busVoltageMonitor.busFailed());
 }
 
 void BusFailDevice::setBusVoltage(const bool high)
@@ -251,6 +264,7 @@ extern "C"
     void __real__ZN7Outputs5beginEjjj(Outputs* self, unsigned int initial, unsigned int inverted,
                                       unsigned int channelcount);
     void __real__ZN10BusVoltage6enableEv(BusVoltage* self);
+    void __real__ZN10ComObjects12_objectWriteEiji(ComObjects* self, int objno, unsigned int value, int flags);
 
     bool __wrap__ZN18NonVolatileSetting13RecallAppDataEPhj(NonVolatileSetting* self, unsigned char* data,
                                                           unsigned int size)
@@ -272,9 +286,18 @@ extern "C"
     void __wrap__ZN4BCU15beginEiii(BCU1* self, const int manufacturer, const int deviceType, const int version)
     {
         seen.begins++;
+        const unsigned stopsBefore = seen.stops;
         insideBegin = true;
         __real__ZN4BCU15beginEiii(self, manufacturer, deviceType, version);
         insideBegin = false;
+        // A start from the main loop: on the target the bus timer moves the bus out of Bus::INIT, so the start can
+        // send. In setup() (time from wfiSystemTimeInc) ScenarioDevice does it. The simulated match interrupt is
+        // cleared again, as ScenarioDevice::settle() does before every pass.
+        if ((wfiSystemTimeInc == 0) && (seen.stops == stopsBefore))
+        {
+            startBusAfterSetup(self);
+            _LPC_TMR16B1.IR = 0;
+        }
         busFailReach(StartPoint::AfterBegin);
     }
 
@@ -309,6 +332,22 @@ extern "C"
     {
         seen.monitorStarts++;
         __real__ZN10BusVoltage6enableEv(self);
+    }
+
+    void __wrap__ZN10ComObjects12_objectWriteEiji(ComObjects* self, const int objno, const unsigned int value,
+                                                  const int flags)
+    {
+        // objectWrite() requests the transmission, objectSetValue() only updates the value
+        const bool transmits = (flags == COMFLAG_TRANSREQ);
+        if (transmits)
+        {
+            seen.transmitRequests++;
+        }
+        if (transmits && (primask != 0))
+        {
+            seen.transmitRequestsMasked++;
+        }
+        __real__ZN10ComObjects12_objectWriteEiji(self, objno, value, flags);
     }
 }
 
