@@ -2,6 +2,7 @@
  *  in8.cpp - Intrastructure for the test cases
  *
  *  Copyright (c) 2014 Martin Glück <martin@mangari.org>
+ *  Copyright (c) 2026 Doumanix <doumanix@gmx.de>
  *
  *  This program is free software; you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License version 3 as
@@ -23,8 +24,21 @@ void _gatherState (In8TestState * state, In8TestState * refState)
 
 void _loop(In8TestState * refState)
 {
-    bcu.loop();
+    // Runs the BCU loop until the pending telegram is queued, see host_test.h.
+    loopBcuUntilTelegramQueued(&bcu);
     loop();
+}
+
+void _afterSetup([[maybe_unused]] Telegram* tel, [[maybe_unused]] uint16_t telCount)
+{
+    startBusAfterSetup(bcuUnderTest);
+}
+
+void _afterSetupResetInputs(Telegram* tel, uint16_t telCount)
+{
+    // The generated test cases used _resetInputs() as setup function of the old signature.
+    _afterSetup(tel, telCount);
+    _resetInputs();
 }
 
 

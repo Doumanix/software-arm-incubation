@@ -35,6 +35,14 @@ ScenarioDevice::~ScenarioDevice()
 void ScenarioDevice::start(const std::vector<uint8_t>& eepromImage, const int manufacturer, const int deviceType,
                            const int version)
 {
+    startKeepingSent(eepromImage, manufacturer, deviceType, version);
+    // The power-up traffic is not part of a scenario
+    clearSent();
+}
+
+void ScenarioDevice::startKeepingSent(const std::vector<uint8_t>& eepromImage, const int manufacturer,
+                                      const int deviceType, const int version)
+{
     // Same steps as executeTestOnBcu() of the sblib test framework up to the first test step
     bcuUnderTest = currentBcu;
     IAP_Init_Flash(0xFF);
@@ -54,10 +62,7 @@ void ScenarioDevice::start(const std::vector<uint8_t>& eepromImage, const int ma
     setup();
     wfiSystemTimeInc = 0;
     startBus();
-
-    // The power-up traffic is not part of a scenario
     settle();
-    clearSent();
 }
 
 void ScenarioDevice::startBus()
@@ -143,6 +148,20 @@ void ScenarioDevice::receiveWriteData(const uint16_t address, const std::vector<
     REQUIRE(data.size() >= 1);
     REQUIRE(data.size() <= MaxWriteDataBytes);
     receiveTelegram(address, APCI_GROUP_VALUE_WRITE_PDU, data);
+}
+
+void ScenarioDevice::receiveResponse(const uint16_t address, const unsigned value)
+{
+    // Group value response with the value in the six lower bits
+    receiveTelegram(address, static_cast<uint8_t>(APCI_GROUP_VALUE_RESPONSE_PDU | (value & 0x3F)), {});
+}
+
+void ScenarioDevice::receiveResponseData(const uint16_t address, const std::vector<uint8_t>& data)
+{
+    // Group value response with the value in the data bytes behind the APCI, as long as a group write
+    REQUIRE(data.size() >= 1);
+    REQUIRE(data.size() <= MaxWriteDataBytes);
+    receiveTelegram(address, APCI_GROUP_VALUE_RESPONSE_PDU, data);
 }
 
 void ScenarioDevice::receiveRead(const uint16_t address)

@@ -65,6 +65,22 @@ SCENARIO("The group address of an object comes from the BCU1 tables of an image"
     }
 }
 
+SCENARIO("The group address of an object comes from the MASK0701 tables an image points to", "[eeprom-image]")
+{
+    GIVEN("a MASK0701 image whose association table lies at 0x4010, not behind the address table")
+    {
+        const EepromImage image = loadEepromImage(HOST_TEST_SOURCE_DIR "/images/mask0701-tables.eep.txt");
+
+        THEN("object 0 has 1/0/1 and object 2 has 1/0/2, object 1 and the object with an index outside none")
+        {
+            CHECK(mask0701GroupAddressOfObject(image, 0) == groupAddress(1, 0, 1));
+            CHECK(mask0701GroupAddressOfObject(image, 1) == 0);
+            CHECK(mask0701GroupAddressOfObject(image, 2) == groupAddress(1, 0, 2));
+            CHECK(mask0701GroupAddressOfObject(image, 3) == 0);
+        }
+    }
+}
+
 SCENARIO("A format error of an EEPROM image names the line", "[eeprom-image]")
 {
     GIVEN("a comment and a valid first line")
@@ -82,10 +98,20 @@ SCENARIO("A format error of an EEPROM image names the line", "[eeprom-image]")
             CHECK(formatError(head + "0110: 00 01 02 03 04 05 06 07 08 09 0a 0b 0c 0d 0e 0g\n") ==
                   "broken:3: expected a byte of 2 hex digits, found '0g'");
         }
-        THEN("a line with 15 bytes is an error")
+        THEN("a line with 15 bytes before another line is an error")
         {
-            CHECK(formatError(head + "0110: 00 01 02 03 04 05 06 07 08 09 0a 0b 0c 0d 0e\n") ==
-                  "broken:3: expected 16 bytes, found 15");
+            CHECK(formatError(head + "0110: 00 01 02 03 04 05 06 07 08 09 0a 0b 0c 0d 0e\n"
+                                     "011f: 00\n") == "broken:3: expected 16 bytes, found 15");
+        }
+        THEN("a last line with 6 bytes ends the image")
+        {
+            std::istringstream stream(head + "0110: 00 01 02 03 04 05\n");
+            CHECK(parseEepromImage(stream, "short").bytes.size() == 16 + 6);
+        }
+        THEN("a line with 17 bytes is an error")
+        {
+            CHECK(formatError(head + "0110: 00 01 02 03 04 05 06 07 08 09 0a 0b 0c 0d 0e 0f 10\n") ==
+                  "broken:3: expected 16 bytes, found 17");
         }
         THEN("an address without the colon is an error")
         {

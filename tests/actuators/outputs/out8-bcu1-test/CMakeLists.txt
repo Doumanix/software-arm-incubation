@@ -27,6 +27,15 @@ set(OUT8_TEST_SRC
     src/fixture.cpp
     src/main.cpp
     src/out8.cpp
+    src/out8_device.h
+    src/out8_device.cpp
+    src/catalog_basic.cpp
+    src/catalog_timing.cpp
+    src/catalog_logic.cpp
+    src/catalog_forced.cpp
+    src/catalog_startup.cpp
+    src/out8_config_ets_image.cpp
+    src/catalog_ets_image.cpp
     src/simple.cpp
     src/special.cpp
     src/out8_scenario.h

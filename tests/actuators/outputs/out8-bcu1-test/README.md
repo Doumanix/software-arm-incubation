@@ -70,3 +70,74 @@ of the device.
 ## Test data
 
 The tables and EEPROM images in the `.cpp` files are the test data.
+
+## Scenario catalogue tests
+
+70 further tests implement the host scenarios of the out8 scenario catalogue (Jung 2138.10 REG, documentation
+`de_2138.10reg_td.pdf` as measure, not the code). They are `SCENARIO` tests tagged `[out8][katalog]` plus the group
+`[G]`, `[R]`, `[T]`, `[V]`, `[S]`, `[Z]`, `[A]` or `[K]`; the catalogue number (e.g. `G-01`) starts the name and a comment
+names the documentation page.
+
+| File | Groups | Parameter set |
+|---|---|---|
+| `src/catalog_basic.cpp` | G, R | A |
+| `src/catalog_timing.cpp` | T | B |
+| `src/catalog_logic.cpp` | V, S | C, C2, C4 |
+| `src/catalog_forced.cpp` | Z, K | C2, C3, C5, C6 |
+| `src/catalog_startup.cpp` | A | C, D, D2 |
+
+`Out8Device` and `Out8Config` (`src/out8_device.*`) are the helper: `Out8Config` builds the EEPROM image from the default
+image of the ETS product database (`ets2.vd_`, SHA-256 `C6EE38BC...0C20BD`), the parameter locations of the catalogue and
+its group addresses; `Out8Device` runs the application on the emulated BCU with readable steps (`receiveSwitching`,
+`receiveAdditional`, `receiveOn`, `receiveRead`, `advanceTime`, `restartAfterPowerLoss`,
+`restartAfterPowerLossKeepingSent`) and observations (`on`, `contactClosed`, `onMask`, `sentFeedback`, `sentResponses`,
+`sentCount`). The test framework of the sblib is not changed.
+
+Run only the catalogue: `out8-bcu1-test_x64 "[katalog]~[out8-abweichung]"`. A tag filter such as `"[katalog]"` alone
+also selects the hidden tests and therefore includes the deviations (the run then fails). The standard run (CTest
+`out8_complete_suite`) leaves out the hidden tests. One scenario is a hidden deviation of the product: A-03.
+
+Rules:
+
+- The expectation is the documentation (catalogue column "Dann"), never the behaviour of the code. A scenario that fails
+  against the code keeps its expectation and gets the hidden tags `[.][out8-abweichung]`. It does not run in the standard
+  run, so CTest stays green, and it is no expected failure. Run these deviations with `"[out8-abweichung]"`. A hidden
+  test that passes loses the hidden tags.
+- T-05 expects 130 ms * 2^3 * 3 = 3.12 s.
+- The logic combines the output of the time function (function diagram, D p. 296), which keeps the old value while an
+  on or off delay runs. The timed function works on the switching object only: an ON starts it and an OFF ends it
+  whatever the logic does. No scenario sends a second ON while the time runs. With "OFF switches off" an OFF during the
+  on delay of a timed function keeps the output off (T-12); no scenario covers "ignore OFF".
+- Not implemented: R-04, V-07 and A-07 to A-09 (test bench only). The host build has no hand actuation, so it has no
+  scenario.
+- The bus power loss (A-01 to A-04) is reproduced as a restart of the application with the kept relay state:
+  `restartAfterPowerLoss()` calls `stopApplication()` as on a bus voltage failure, starts the bus again and calls
+  `initApplication()` with the kept state. Builds without `BUSFAIL` do not keep the relay state, see A-03.
+- A lock outlives the case (see the fixture), so `Out8Device` releases every lock object at the end of a scenario.
+- S-04: the lock object is released (1) before the scenario. A lock object at its power-up value 0 is a lock when "locked"
+  is 0; the catalogue does not state this start state.
+- A-02: output 2 is switched off first, because set D closes it at power-up already.
+- A-05, A-06, A-10, A-11 and A-12 reproduce the return like A-01 to A-04 and are subject to the same reservation (host build
+  without BUSFAIL, no kept relay state). A-05 observes the telegrams sent while the application starts again; A-11 holds
+  for the lock object value 0 after the return only as far as the host shows it, the read requests of the application
+  get no answer.
+- A-06 and A-12: `initApplication()` applies "open" and "close" after the return to the contact, for openers it swaps
+  them before the opener mode is applied.
+
+## ETS images
+
+`images/setB.eep.txt`, `setC3`, `setC5` and `setC6` are the EEPROM range 0x100..0x1FF read from the test board after
+the ETS download of the set (text format of `tests/common/README.md`; the header names the source and the
+SHA-256 of the read bytes). They use the group addresses of the ETS project: switching n = 2/0/n, feedback n =
+2/0/(20+n), the additional objects as the ETS assigned them.
+
+`src/out8_config_ets_image.cpp` compares `Out8Config::setB()`, `setC3()`, `setC5()` and `setC6()` with these images,
+only in the bits a parameter sets (masks of the expected bytes of the ETS download). Tags `[out8][ets-abbild]`, in the
+standard run. For 0x1F6 and 0x1F7 (reaction after bus voltage return, 2 bits per output) the default image of the
+product database holds 0x00 (last value), the ETS writes 0x55 (open); `Out8Config` therefore starts with 0x55. An opener
+output thus starts on after download, G-03, G-05 and Z-06 switch it off first, Z-08 expects it on.
+
+`src/catalog_ets_image.cpp` runs catalogue scenarios once more on these images: T-01 and T-11 (set B), Z-07 (C3), K-04
+(C5) and K-08 (C6), with the steps and expectations of the scenario of the same number. `Out8Device(EepromImage)` loads
+the image and takes the group addresses of the switching, additional and feedback objects from its address and
+association tables (`bcu1GroupAddressOfObject()`), not from catalogue section 3. Tags `[out8][katalog][<group>][ets-abbild]`.
