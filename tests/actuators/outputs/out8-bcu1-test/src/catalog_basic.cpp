@@ -9,8 +9,8 @@
 #include "out8_device.h"
 #include "catch.hpp"
 
-// Source D: Jung 2138.10 REG technical documentation (de_2138.10reg_td.pdf), catalogue pages as given per scenario.
-// Numbers G-nn and R-nn are the scenario numbers of Szenariokatalog-out8.md.
+// Source D: Jung 2138.10 REG technical documentation (de_2138.10reg_td.pdf), pages as given per scenario.
+// Numbers G-nn and R-nn are the scenario IDs.
 
 SCENARIO("G-01 switching ON closes output 1", "[out8][katalog][G]")
 {
@@ -175,7 +175,7 @@ SCENARIO("R-01 feedback 1 reports 1 on ON and 0 on OFF", "[out8][katalog][R]")
 
             THEN("feedback 1 sends 1")
             {
-                REQUIRE(dev.sentFeedback(1) == std::vector<unsigned>{1});
+                REQUIRE(dev.sentFeedback(1) == std::vector<uint32_t>{1});
             }
 
             AND_WHEN("switching object 1 then receives OFF")
@@ -185,7 +185,7 @@ SCENARIO("R-01 feedback 1 reports 1 on ON and 0 on OFF", "[out8][katalog][R]")
 
                 THEN("feedback 1 sends 0")
                 {
-                    REQUIRE(dev.sentFeedback(1) == std::vector<unsigned>{0});
+                    REQUIRE(dev.sentFeedback(1) == std::vector<uint32_t>{0});
                 }
             }
         }
@@ -205,7 +205,7 @@ SCENARIO("R-02 inverted feedback 3 reports 0 on ON and 1 on OFF", "[out8][katalo
 
             THEN("feedback 3 sends 0")
             {
-                REQUIRE(dev.sentFeedback(3) == std::vector<unsigned>{0});
+                REQUIRE(dev.sentFeedback(3) == std::vector<uint32_t>{0});
             }
 
             AND_WHEN("switching object 3 then receives OFF")
@@ -215,7 +215,7 @@ SCENARIO("R-02 inverted feedback 3 reports 0 on ON and 1 on OFF", "[out8][katalo
 
                 THEN("feedback 3 sends 1")
                 {
-                    REQUIRE(dev.sentFeedback(3) == std::vector<unsigned>{1});
+                    REQUIRE(dev.sentFeedback(3) == std::vector<uint32_t>{1});
                 }
             }
         }
@@ -267,7 +267,7 @@ SCENARIO("G-07 read request on switching object 1 gets no response", "[out8][kat
 
 SCENARIO("G-08 switching ON again keeps output 1 on without feedback", "[out8][katalog][G]")
 {
-    // Source: interpretation confirmed on 2026-11-13 (no page in D)
+    // Source: assumption (no page in D)
     GIVEN("set A and output 1 is on")
     {
         Out8Device dev(Out8Config::setA());

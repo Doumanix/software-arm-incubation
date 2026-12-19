@@ -11,7 +11,7 @@ compiles src/app_in.cpp so that In16TestFixture can reset its channel and logic 
 | File | Content |
 |---|---|
 | images/setA.eep.txt ... setG.eep.txt | user EEPROM 0x3f00-0x4905 after the ETS download of the sets A to G |
-| src/in16_device.h/.cpp | `In16Device` (steps and observations), the times of the catalogue |
+| src/in16_device.h/.cpp | `In16Device` (steps and observations), the times of the scenarios |
 | src/in16_ets_image.cpp | the application starts on every image, group addresses of the ETS project |
 | src/catalog_switch.cpp | groups EP (debouncing), S (switching), Z (send state, cyclic), V (delays), WS (send value), GS (grouped switching), sets A and B |
 | src/catalog_short_long.cpp | groups KL (switch short/long) and SZ (scene), set B |
@@ -23,30 +23,30 @@ compiles src/app_in.cpp so that In16TestFixture can reset its channel and logic 
 | src/catalog_startup.cpp | groups W (start-up, bus voltage return), sets A, C and G, and R (telegram rate), set A |
 | src/in16.h, src/fixture.cpp | `In16TestFixture` |
 
-The scenarios follow the "Szenariokatalog in16 (MDT Binäreingang BE-16xxx.01)" of the project
-coordination, confirmed with its decisions F1 to F18. Each scenario carries the ID of its catalogue row
-in its name (`Scenario: S-01 ...`) and the source of the expectation as a comment: H is the MDT
-technical manual of the binary inputs BE (7/2013), P the ETS product database of the application.
-Catalogue row R-01 is dropped in the catalogue; there is no set H.
+The scenarios are derived from the manual of the MDT binary input BE-16xxx.01. Each scenario carries
+its ID in its name (`Scenario: S-01 ...`) and the source of the expectation as a comment: H is the MDT
+technical manual of the binary inputs BE (7/2013), P the ETS product database of the application, and
+"assumption:" marks a reading where the manual is silent or ambiguous. Scenario R-01 is dropped;
+there is no set H.
 
 `In16Device` builds on `ScenarioDevice` of tests/common. It loads the image of a set with
 `loadEepromImage()` and starts the application on it; group addresses come from the image
 (`mask0701GroupAddressOfObject()`, the ETS project links object k of set X to 5/x/(k+1)), object numbers
-are those of the catalogue. It sets the channels 'A' to 'P' (an edge is valid after the debounce time of
-30 ms, this is time 0 of the catalogue), receives group writes, group responses and read requests, lets the time pass in
+are those of the ETS. It sets the channels 'A' to 'P' (an edge is valid after the debounce time of
+30 ms, this is time 0 of the scenarios), receives group writes, group responses and read requests, lets the time pass in
 steps of 1 ms and records the time of every sent telegram. The clock starts at the end of the device
 start-up time, or at the begin of the power-up when the power-up telegrams are kept. Channels can be 1
 already at the begin of the power-up or change once during the start-up time (`PowerUpInputs`, groups W
 and L). Times are checked
 against the parameter value with a tolerance of 2 %, at least 2 ms (`withinCatalogTolerance()`).
 
-Rows dropped in the catalogue have no scenario (L-03: the ETS hides object 81 while ext. 1B of logic 1
+Dropped scenarios have no test (L-03: the ETS hides object 81 while ext. 1B of logic 1
 is not active, so it never has a group address).
 
 ## ETS images
 
 The images hold the user EEPROM 0x3f00-0x4905 of the application after the ETS download of the sets A
-to G of the catalogue in its ETS project. They were read from the LPC test module
+to G in their ETS project. They were read from the LPC test module
 with the in16 firmware (set C from its flash backup), in the text format of
 tests/common (the last line holds 6 bytes). The header of each file names the source, the SHA-256 of the
 read bytes and of the image:

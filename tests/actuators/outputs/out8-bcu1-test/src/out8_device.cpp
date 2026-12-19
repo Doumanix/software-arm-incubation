@@ -13,55 +13,54 @@
 #include <cstring>
 #include <exception>
 
-extern unsigned int wfiSystemTimeInc;
+extern uint32_t wfiSystemTimeInc;
 
 namespace
 {
-    constexpr unsigned eepromStart = 0x100;
-    constexpr unsigned eepromSize = 0x100;
+    constexpr uint32_t EEPROM_IMAGE_START = 0x100;
+    constexpr uint32_t EEPROM_IMAGE_SIZE = 0x100;
 
     // Layout of the default image of the ETS product database (ets2.vd_, SHA-256
     // C6EE38BC956F25D36E98E62CF0A46D1F1658C05FC5073906086A8A6AAC0C20BD), program "Schalten RM, VK, ZF 206001":
-    constexpr unsigned addrTableCount = 0x116; //!< number of addresses incl. the own address, then 2 bytes per address
-    constexpr unsigned assocTable = 0x159;     //!< number of associations, then (address index, object) pairs
-    constexpr unsigned objectTable = 0x19A;    //!< number of objects, RAM pointer, then 3 bytes per object
-    constexpr unsigned objectTypeOffset = 2;   //!< type byte inside the 3 bytes of an object
+    constexpr uint32_t ADDR_TABLE_COUNT = 0x116; //!< number of addresses incl. the own address, then 2 bytes each
+    constexpr uint32_t ASSOC_TABLE = 0x159;     //!< number of associations, then (address index, object) pairs
+    constexpr uint32_t OBJECT_TABLE = 0x19A;    //!< number of objects, RAM pointer, then 3 bytes per object
+    constexpr uint32_t OBJECT_TYPE_OFFSET = 2;   //!< type byte inside the 3 bytes of an object
 
     // Communication objects of the application, see the associations in Out8Config::eepromImage()
-    constexpr unsigned firstSwitchingObject = 0;
-    constexpr unsigned firstAdditionalObject = 8;
-    constexpr unsigned firstFeedbackObject = 12;
+    constexpr uint32_t FIRST_SWITCHING_OBJECT = 0;
+    constexpr uint32_t FIRST_ADDITIONAL_OBJECT = 8;
+    constexpr uint32_t FIRST_FEEDBACK_OBJECT = 12;
 
-    constexpr uint16_t ownAddress = 0x1101;
-    constexpr unsigned maxAddresses = 23;
-    constexpr unsigned maxAssociations = 29;
+    constexpr uint16_t OWN_ADDRESS = 0x1101;
+    constexpr uint32_t MAX_ADDRESSES = 23;
+    constexpr uint32_t MAX_ASSOCIATIONS = 29;
 
-    // Parameter locations of the catalogue, section 2
-    constexpr unsigned additionalOutput = 0x1D8;
-    constexpr unsigned onDelayFactor = 0x1DA;
-    constexpr unsigned offDelayFactor = 0x1E2;
-    constexpr unsigned timedFunctionBits = 0x1EA;
-    constexpr unsigned ignoreOffBits = 0x1EB;
-    constexpr unsigned additionalFunction = 0x1ED;
-    constexpr unsigned logicKind = 0x1EE;
-    constexpr unsigned lockActions = 0x1EF;
-    constexpr unsigned lockPolarity = 0x1F1;
-    constexpr unsigned openerBits = 0x1F2;
-    constexpr unsigned feedbackInvertBits = 0x1F3;
-    constexpr unsigned failureReaction = 0x1F4;
-    constexpr unsigned returnReaction = 0x1F6;
-    constexpr unsigned timeBase = 0x1F9;
-    constexpr unsigned AdditionalObjectCount = 4;
-    constexpr unsigned AdditionalFunctionWidth = 2; //!< bits per additional object at additionalFunction
-    constexpr unsigned AdditionalFunctionMask = 0x03;
-    constexpr unsigned LockPolarityMask = 0x01; //!< one bit per additional object at lockPolarity
+    // Parameter locations used by the scenarios
+    constexpr uint32_t ADDITIONAL_OUTPUT = 0x1D8;
+    constexpr uint32_t ON_DELAY_FACTOR = 0x1DA;
+    constexpr uint32_t OFF_DELAY_FACTOR = 0x1E2;
+    constexpr uint32_t TIMED_FUNCTION_BITS = 0x1EA;
+    constexpr uint32_t IGNORE_OFF_BITS = 0x1EB;
+    constexpr uint32_t ADDITIONAL_FUNCTION = 0x1ED;
+    constexpr uint32_t LOGIC_KIND = 0x1EE;
+    constexpr uint32_t LOCK_ACTIONS = 0x1EF;
+    constexpr uint32_t LOCK_POLARITY = 0x1F1;
+    constexpr uint32_t OPENER_BITS = 0x1F2;
+    constexpr uint32_t FEEDBACK_INVERT_BITS = 0x1F3;
+    constexpr uint32_t FAILURE_REACTION = 0x1F4;
+    constexpr uint32_t RETURN_REACTION = 0x1F6;
+    constexpr uint32_t TIME_BASE = 0x1F9;
+    constexpr uint32_t ADDITIONAL_FUNCTION_WIDTH = 2; //!< bits per additional object at ADDITIONAL_FUNCTION
+    constexpr uint32_t ADDITIONAL_FUNCTION_MASK = 0x03;
+    constexpr uint32_t LOCK_POLARITY_MASK = 0x01; //!< one bit per additional object at LOCK_POLARITY
 
     // Reaction after bus voltage return the ETS downloads for every output: 1 (open) in each 2 bit field, read back as
     // 1F6=55 1F7=55 from all four devices (images/set*.eep.txt), the default image above holds 0 (last value) there
-    constexpr uint8_t etsReturnReaction = 0x55;
+    constexpr uint8_t ETS_RETURN_REACTION = 0x55;
 
     // Default image of the ETS product database for the EEPROM range 0x100..0x1FF
-    const uint8_t defaultImage[eepromSize] =
+    const uint8_t defaultImage[EEPROM_IMAGE_SIZE] =
     {
         0xff, 0x00, 0x00, 0x00, 0x0a, 0x00, 0x00, 0x00, 0xfe, 0x11, 0x40, 0x00, 0x00, 0xff, 0xe0, 0x63,
         0xa7, 0x59, 0x9a, 0x00, 0x00, 0x00, 0x15, 0xff, 0xff, 0x00, 0x01, 0x00, 0x02, 0x00, 0x03, 0x00,
@@ -81,16 +80,16 @@ namespace
         0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xcd, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
     };
 
-    void requireValidOutput(unsigned output)
+    void requireValidOutput(uint32_t output)
     {
         REQUIRE(output >= 1);
-        REQUIRE(output <= 8);
+        REQUIRE(output <= OUT8_OUTPUTS);
     }
 
-    void requireValidObject(unsigned object)
+    void requireValidObject(uint32_t object)
     {
         REQUIRE(object >= 1);
-        REQUIRE(object <= 4);
+        REQUIRE(object <= OUT8_ADDITIONAL_OBJECTS);
     }
 } // namespace
 
@@ -99,24 +98,24 @@ namespace
 // ---------------------------------------------------------------------------------------------------------------------
 
 Out8Config::Out8Config() :
-    image_(defaultImage, defaultImage + eepromSize),
-    central_(false)
+    image(defaultImage, defaultImage + EEPROM_IMAGE_SIZE),
+    central(false)
 {
-    image_[returnReaction - eepromStart] = etsReturnReaction;
-    image_[returnReaction + 1 - eepromStart] = etsReturnReaction;
-    for (unsigned i = 0; i < 8; i++)
+    image[RETURN_REACTION - EEPROM_IMAGE_START] = ETS_RETURN_REACTION;
+    image[RETURN_REACTION + 1 - EEPROM_IMAGE_START] = ETS_RETURN_REACTION;
+    for (uint32_t i = 0; i < OUT8_OUTPUTS; i++)
     {
-        feedbackPresent_[i] = true;
+        feedbackPresent[i] = true;
     }
-    for (unsigned i = 0; i < 4; i++)
+    for (uint32_t i = 0; i < OUT8_ADDITIONAL_OBJECTS; i++)
     {
-        forced_[i] = false;
+        forced[i] = false;
     }
 }
 
-void Out8Config::setBit(unsigned address, unsigned bit, bool value)
+void Out8Config::setBit(uint32_t address, uint32_t bit, bool value)
 {
-    uint8_t& byte = image_[address - eepromStart];
+    uint8_t& byte = image[address - EEPROM_IMAGE_START];
     if (value)
     {
         byte |= static_cast<uint8_t>(1u << bit);
@@ -127,16 +126,16 @@ void Out8Config::setBit(unsigned address, unsigned bit, bool value)
     }
 }
 
-void Out8Config::setField(unsigned address, unsigned shift, unsigned mask, unsigned value)
+void Out8Config::setField(uint32_t address, uint32_t shift, uint32_t mask, uint32_t value)
 {
-    uint8_t& byte = image_[address - eepromStart];
+    uint8_t& byte = image[address - EEPROM_IMAGE_START];
     byte = static_cast<uint8_t>((byte & ~(mask << shift)) | ((value & mask) << shift));
 }
 
-void Out8Config::setTimeBase(unsigned output, unsigned base)
+void Out8Config::setTimeBase(uint32_t output, uint32_t base)
 {
-    const unsigned o = output - 1;
-    unsigned shift;
+    const uint32_t o = output - 1;
+    uint32_t shift;
     if ((o & 1) != 0)
     {
         shift = 0;
@@ -145,149 +144,149 @@ void Out8Config::setTimeBase(unsigned output, unsigned base)
     {
         shift = 4;
     }
-    setField(timeBase + ((o + 1) >> 1), shift, 0x0F, base);
+    setField(TIME_BASE + ((o + 1) >> 1), shift, 0x0F, base);
 }
 
-Out8Config& Out8Config::opener(unsigned output)
+Out8Config& Out8Config::opener(uint32_t output)
 {
     requireValidOutput(output);
-    setBit(openerBits, output - 1, true);
+    setBit(OPENER_BITS, output - 1, true);
     return *this;
 }
 
-Out8Config& Out8Config::feedbackInverted(unsigned output)
+Out8Config& Out8Config::feedbackInverted(uint32_t output)
 {
     requireValidOutput(output);
-    setBit(feedbackInvertBits, output - 1, true);
+    setBit(FEEDBACK_INVERT_BITS, output - 1, true);
     return *this;
 }
 
-Out8Config& Out8Config::noFeedback(unsigned output)
+Out8Config& Out8Config::noFeedback(uint32_t output)
 {
     requireValidOutput(output);
-    feedbackPresent_[output - 1] = false;
+    feedbackPresent[output - 1] = false;
     return *this;
 }
 
-Out8Config& Out8Config::alsoSwitchedBy(unsigned output, uint16_t address)
+Out8Config& Out8Config::alsoSwitchedBy(uint32_t output, uint16_t address)
 {
     requireValidOutput(output);
-    extraAssociations_.push_back(std::make_pair(address, output));
+    extraAssociations.push_back(std::make_pair(address, output));
     return *this;
 }
 
 Out8Config& Out8Config::centralAddressForAll()
 {
-    central_ = true;
+    central = true;
     return *this;
 }
 
-Out8Config& Out8Config::onDelay(unsigned output, unsigned factor, unsigned base)
+Out8Config& Out8Config::onDelay(uint32_t output, uint32_t factor, uint32_t base)
 {
     requireValidOutput(output);
-    const unsigned o = output - 1;
-    setField(onDelayFactor + o, 0, 0x7F, factor);
+    const uint32_t o = output - 1;
+    setField(ON_DELAY_FACTOR + o, 0, 0x7F, factor);
     setTimeBase(output, base);
     return *this;
 }
 
-Out8Config& Out8Config::offDelay(unsigned output, unsigned factor, unsigned base)
+Out8Config& Out8Config::offDelay(uint32_t output, uint32_t factor, uint32_t base)
 {
     requireValidOutput(output);
-    const unsigned o = output - 1;
-    setField(offDelayFactor + o, 0, 0x7F, factor);
+    const uint32_t o = output - 1;
+    setField(OFF_DELAY_FACTOR + o, 0, 0x7F, factor);
     setTimeBase(output, base);
     return *this;
 }
 
-Out8Config& Out8Config::timedFunction(unsigned output, unsigned onFactor, unsigned offFactor, bool ignoreOff)
+Out8Config& Out8Config::timedFunction(uint32_t output, uint32_t onFactor, uint32_t offFactor, bool ignoreOff)
 {
     requireValidOutput(output);
-    const unsigned o = output - 1;
-    setBit(timedFunctionBits, o, true);
-    setBit(ignoreOffBits, o, ignoreOff);
-    setField(onDelayFactor + o, 0, 0x7F, onFactor);
-    setField(offDelayFactor + o, 0, 0x7F, offFactor);
+    const uint32_t o = output - 1;
+    setBit(TIMED_FUNCTION_BITS, o, true);
+    setBit(IGNORE_OFF_BITS, o, ignoreOff);
+    setField(ON_DELAY_FACTOR + o, 0, 0x7F, onFactor);
+    setField(OFF_DELAY_FACTOR + o, 0, 0x7F, offFactor);
     setTimeBase(output, 0);
     return *this;
 }
 
-Out8Config& Out8Config::logic(unsigned object, unsigned output, LogicKind kind)
+Out8Config& Out8Config::logic(uint32_t object, uint32_t output, LogicKind kind)
 {
     requireValidObject(object);
     requireValidOutput(output);
-    const unsigned j = object - 1;
-    setField(additionalOutput + (j >> 1), (j & 1) * 4, 0x0F, output);
-    setField(additionalFunction, j * 2, 0x03, static_cast<unsigned>(AdditionalFunction::Logic));
-    setField(logicKind, j * 2, 0x03, static_cast<unsigned>(kind));
+    const uint32_t j = object - 1;
+    setField(ADDITIONAL_OUTPUT + (j >> 1), (j & 1) * 4, 0x0F, output);
+    setField(ADDITIONAL_FUNCTION, j * 2, 0x03, static_cast<uint32_t>(AdditionalFunction::Logic));
+    setField(LOGIC_KIND, j * 2, 0x03, static_cast<uint32_t>(kind));
     return *this;
 }
 
-Out8Config& Out8Config::lock(unsigned object, unsigned output, LockAction atBegin, LockAction atEnd, bool lockedIsOne)
+Out8Config& Out8Config::lock(uint32_t object, uint32_t output, LockAction atBegin, LockAction atEnd, bool lockedIsOne)
 {
     requireValidObject(object);
     requireValidOutput(output);
-    const unsigned j = object - 1;
-    setField(additionalOutput + (j >> 1), (j & 1) * 4, 0x0F, output);
-    setField(additionalFunction, j * 2, 0x03, static_cast<unsigned>(AdditionalFunction::Lock));
-    setField(lockActions + (j >> 1), (j & 1) * 4, 0x03, static_cast<unsigned>(atBegin));
-    setField(lockActions + (j >> 1), (j & 1) * 4 + 2, 0x03, static_cast<unsigned>(atEnd));
-    setBit(lockPolarity, j, !lockedIsOne);
+    const uint32_t j = object - 1;
+    setField(ADDITIONAL_OUTPUT + (j >> 1), (j & 1) * 4, 0x0F, output);
+    setField(ADDITIONAL_FUNCTION, j * 2, 0x03, static_cast<uint32_t>(AdditionalFunction::Lock));
+    setField(LOCK_ACTIONS + (j >> 1), (j & 1) * 4, 0x03, static_cast<uint32_t>(atBegin));
+    setField(LOCK_ACTIONS + (j >> 1), (j & 1) * 4 + 2, 0x03, static_cast<uint32_t>(atEnd));
+    setBit(LOCK_POLARITY, j, !lockedIsOne);
     return *this;
 }
 
-Out8Config& Out8Config::forcedPositioning(unsigned object, unsigned output)
+Out8Config& Out8Config::forcedPositioning(uint32_t object, uint32_t output)
 {
     requireValidObject(object);
     requireValidOutput(output);
-    const unsigned j = object - 1;
-    setField(additionalOutput + (j >> 1), (j & 1) * 4, 0x0F, output);
-    setField(additionalFunction, j * 2, 0x03, static_cast<unsigned>(AdditionalFunction::ForcedPositioning));
-    forced_[j] = true;
+    const uint32_t j = object - 1;
+    setField(ADDITIONAL_OUTPUT + (j >> 1), (j & 1) * 4, 0x0F, output);
+    setField(ADDITIONAL_FUNCTION, j * 2, 0x03, static_cast<uint32_t>(AdditionalFunction::ForcedPositioning));
+    forced[j] = true;
     return *this;
 }
 
-Out8Config& Out8Config::reactionAfterReturn(unsigned output, PowerReaction reaction)
+Out8Config& Out8Config::reactionAfterReturn(uint32_t output, PowerReaction reaction)
 {
     requireValidOutput(output);
-    const unsigned o = output - 1;
-    setField(returnReaction + (o >> 2), (o & 3) * 2, 0x03, static_cast<unsigned>(reaction));
+    const uint32_t o = output - 1;
+    setField(RETURN_REACTION + (o >> 2), (o & 3) * 2, 0x03, static_cast<uint32_t>(reaction));
     return *this;
 }
 
-Out8Config& Out8Config::reactionOnFailure(unsigned output, PowerReaction reaction)
+Out8Config& Out8Config::reactionOnFailure(uint32_t output, PowerReaction reaction)
 {
     requireValidOutput(output);
-    const unsigned o = output - 1;
-    setField(failureReaction + (o >> 2), (o & 3) * 2, 0x03, static_cast<unsigned>(reaction));
+    const uint32_t o = output - 1;
+    setField(FAILURE_REACTION + (o >> 2), (o & 3) * 2, 0x03, static_cast<uint32_t>(reaction));
     return *this;
 }
 
 std::vector<uint8_t> Out8Config::eepromImage() const
 {
-    std::vector<uint8_t> image(image_);
+    std::vector<uint8_t> result(image);
 
     // Associations of group addresses with communication objects: 0..7 outputs, 8..11 additional, 12..19 feedback
-    std::vector<std::pair<uint16_t, unsigned>> associations;
-    for (unsigned n = 1; n <= 8; n++)
+    std::vector<std::pair<uint16_t, uint32_t>> associations;
+    for (uint32_t n = 1; n <= OUT8_OUTPUTS; n++)
     {
         associations.push_back(std::make_pair(catalogueSwitchingAddress(n), n - 1));
-        if (central_)
+        if (central)
         {
             associations.push_back(std::make_pair(centralAddress(), n - 1));
         }
-        if (feedbackPresent_[n - 1])
+        if (feedbackPresent[n - 1])
         {
             associations.push_back(std::make_pair(feedbackAddress(n), 11 + n));
         }
     }
-    for (unsigned k = 1; k <= 4; k++)
+    for (uint32_t k = 1; k <= OUT8_ADDITIONAL_OBJECTS; k++)
     {
         associations.push_back(std::make_pair(catalogueAdditionalAddress(k), 7 + k));
     }
-    for (size_t i = 0; i < extraAssociations_.size(); i++)
+    for (size_t i = 0; i < extraAssociations.size(); i++)
     {
-        associations.push_back(std::make_pair(extraAssociations_[i].first, extraAssociations_[i].second - 1));
+        associations.push_back(std::make_pair(extraAssociations[i].first, extraAssociations[i].second - 1));
     }
 
     // The address table is sorted, the own address comes first
@@ -298,48 +297,48 @@ std::vector<uint8_t> Out8Config::eepromImage() const
     }
     std::sort(addresses.begin(), addresses.end());
     addresses.erase(std::unique(addresses.begin(), addresses.end()), addresses.end());
-    REQUIRE(addresses.size() + 1 <= maxAddresses);
-    REQUIRE(associations.size() <= maxAssociations);
+    REQUIRE(addresses.size() + 1 <= MAX_ADDRESSES);
+    REQUIRE(associations.size() <= MAX_ASSOCIATIONS);
 
     // Clear the tables, the default image holds 20 placeholder addresses
-    std::memset(&image[addrTableCount - eepromStart], 0, assocTable - addrTableCount);
-    std::memset(&image[assocTable - eepromStart], 0, objectTable - assocTable);
+    std::memset(&result[ADDR_TABLE_COUNT - EEPROM_IMAGE_START], 0, ASSOC_TABLE - ADDR_TABLE_COUNT);
+    std::memset(&result[ASSOC_TABLE - EEPROM_IMAGE_START], 0, OBJECT_TABLE - ASSOC_TABLE);
 
-    image[addrTableCount - eepromStart] = static_cast<uint8_t>(addresses.size() + 1);
-    image[addrTableCount - eepromStart + 1] = ownAddress >> 8;
-    image[addrTableCount - eepromStart + 2] = ownAddress & 0xFF;
+    result[ADDR_TABLE_COUNT - EEPROM_IMAGE_START] = static_cast<uint8_t>(addresses.size() + 1);
+    result[ADDR_TABLE_COUNT - EEPROM_IMAGE_START + 1] = highOctet(OWN_ADDRESS);
+    result[ADDR_TABLE_COUNT - EEPROM_IMAGE_START + 2] = lowOctet(OWN_ADDRESS);
     for (size_t i = 0; i < addresses.size(); i++)
     {
-        image[addrTableCount - eepromStart + 3 + 2 * i] = addresses[i] >> 8;
-        image[addrTableCount - eepromStart + 4 + 2 * i] = addresses[i] & 0xFF;
+        result[ADDR_TABLE_COUNT - EEPROM_IMAGE_START + 3 + 2 * i] = highOctet(addresses[i]);
+        result[ADDR_TABLE_COUNT - EEPROM_IMAGE_START + 4 + 2 * i] = lowOctet(addresses[i]);
     }
 
     // Association table sorted by the index of the group address (the own address has index 0)
-    std::vector<std::pair<unsigned, unsigned>> pairs;
+    std::vector<std::pair<uint32_t, uint32_t>> pairs;
     for (size_t i = 0; i < associations.size(); i++)
     {
         const size_t index = std::find(addresses.begin(), addresses.end(), associations[i].first) - addresses.begin();
-        pairs.push_back(std::make_pair(static_cast<unsigned>(index + 1), associations[i].second));
+        pairs.push_back(std::make_pair(static_cast<uint32_t>(index + 1), associations[i].second));
     }
     std::sort(pairs.begin(), pairs.end());
-    image[assocTable - eepromStart] = static_cast<uint8_t>(pairs.size());
+    result[ASSOC_TABLE - EEPROM_IMAGE_START] = static_cast<uint8_t>(pairs.size());
     for (size_t i = 0; i < pairs.size(); i++)
     {
-        image[assocTable - eepromStart + 1 + 2 * i] = static_cast<uint8_t>(pairs[i].first);
-        image[assocTable - eepromStart + 2 + 2 * i] = static_cast<uint8_t>(pairs[i].second);
+        result[ASSOC_TABLE - EEPROM_IMAGE_START + 1 + 2 * i] = static_cast<uint8_t>(pairs[i].first);
+        result[ASSOC_TABLE - EEPROM_IMAGE_START + 2 + 2 * i] = static_cast<uint8_t>(pairs[i].second);
     }
 
     // The ETS makes the additional objects 2 bit objects for forced positioning and 1 bit objects otherwise
-    for (unsigned j = 0; j < 4; j++)
+    for (uint32_t j = 0; j < OUT8_ADDITIONAL_OBJECTS; j++)
     {
         uint8_t type = 0;
-        if (forced_[j])
+        if (forced[j])
         {
             type = 1;
         }
-        image[objectTable - eepromStart + 2 + 3 * (8 + j) + objectTypeOffset] = type;
+        result[OBJECT_TABLE - EEPROM_IMAGE_START + 2 + 3 * (8 + j) + OBJECT_TYPE_OFFSET] = type;
     }
-    return image;
+    return result;
 }
 
 Out8Config Out8Config::setA()
@@ -363,7 +362,7 @@ Out8Config Out8Config::setB()
     config.timedFunction(4, 0, 20, false);
     config.timedFunction(5, 0, 20, true);
     config.timedFunction(6, 10, 20, false);
-    config.onDelay(7, 3, 3); // base index 3 = 8 * 130 ms = 1.04 s, the nearest to the 1.0 s of the catalogue
+    config.onDelay(7, 3, 3); // base index 3 = 8 * 130 ms = 1.04 s, the nearest to the 1.0 s of the documentation
     return config;
 }
 
@@ -410,7 +409,7 @@ Out8Config Out8Config::setC4()
 
 Out8Config Out8Config::setC5()
 {
-    // Logic behind a delay (catalogue section 8): OR with off delay on output 1, AND with on delay on output 2
+    // Logic behind a delay: OR with off delay on output 1, AND with on delay on output 2
     Out8Config config;
     config.logic(1, 1, LogicKind::Or);
     config.offDelay(1, 10);
@@ -421,7 +420,7 @@ Out8Config Out8Config::setC5()
 
 Out8Config Out8Config::setC6()
 {
-    // Timed function with logic (catalogue section 8): OR on output 1 and AND on output 2, timed function 2.6 s;
+    // Timed function with logic: OR on output 1 and AND on output 2, timed function 2.6 s;
     // OR on output 3, timed function with on delay 1.3 s and duration 2.6 s; OFF switches off on all three
     Out8Config config;
     config.logic(1, 1, LogicKind::Or);
@@ -451,7 +450,7 @@ Out8Config Out8Config::setD()
 
 Out8Config Out8Config::setD2()
 {
-    // As set D, but opener output 4 opens after bus voltage return (catalogue section 8)
+    // As set D, but opener output 4 opens after bus voltage return
     Out8Config config = setD();
     config.reactionAfterReturn(4, PowerReaction::Open);
     return config;
@@ -463,38 +462,38 @@ Out8Config Out8Config::setD2()
 
 Out8Device::Out8Device(const Out8Config& config) :
     ScenarioDevice(&bcu),
-    image_(config.eepromImage())
+    image(config.eepromImage())
 {
-    for (unsigned n = 1; n <= 8; n++)
+    for (uint32_t n = 1; n <= OUT8_OUTPUTS; n++)
     {
-        switchingAddresses_[n - 1] = catalogueSwitchingAddress(n);
-        feedbackAddresses_[n - 1] = feedbackAddress(n);
+        switchingAddresses[n - 1] = catalogueSwitchingAddress(n);
+        feedbackAddresses[n - 1] = feedbackAddress(n);
     }
-    for (unsigned k = 1; k <= 4; k++)
+    for (uint32_t k = 1; k <= OUT8_ADDITIONAL_OBJECTS; k++)
     {
-        additionalAddresses_[k - 1] = catalogueAdditionalAddress(k);
+        additionalAddresses[k - 1] = catalogueAdditionalAddress(k);
     }
-    REQUIRE(bcu.userEeprom->startAddr() == eepromStart);
-    start(image_, MANUFACTURER, DEVICETYPE, APPVERSION);
+    REQUIRE(bcu.userEeprom->startAddr() == EEPROM_IMAGE_START);
+    start(image, MANUFACTURER, DEVICETYPE, APPVERSION);
 }
 
 Out8Device::Out8Device(const EepromImage& etsImage) :
     ScenarioDevice(&bcu),
-    image_(etsImage.bytes)
+    image(etsImage.bytes)
 {
-    REQUIRE(etsImage.startAddress == eepromStart);
-    REQUIRE(image_.size() == eepromSize);
-    for (unsigned n = 1; n <= 8; n++)
+    REQUIRE(etsImage.startAddress == EEPROM_IMAGE_START);
+    REQUIRE(image.size() == EEPROM_IMAGE_SIZE);
+    for (uint32_t n = 1; n <= OUT8_OUTPUTS; n++)
     {
-        switchingAddresses_[n - 1] = bcu1GroupAddressOfObject(etsImage, firstSwitchingObject + n - 1);
-        feedbackAddresses_[n - 1] = bcu1GroupAddressOfObject(etsImage, firstFeedbackObject + n - 1);
+        switchingAddresses[n - 1] = bcu1GroupAddressOfObject(etsImage, FIRST_SWITCHING_OBJECT + n - 1);
+        feedbackAddresses[n - 1] = bcu1GroupAddressOfObject(etsImage, FIRST_FEEDBACK_OBJECT + n - 1);
     }
-    for (unsigned k = 1; k <= 4; k++)
+    for (uint32_t k = 1; k <= OUT8_ADDITIONAL_OBJECTS; k++)
     {
-        additionalAddresses_[k - 1] = bcu1GroupAddressOfObject(etsImage, firstAdditionalObject + k - 1);
+        additionalAddresses[k - 1] = bcu1GroupAddressOfObject(etsImage, FIRST_ADDITIONAL_OBJECT + k - 1);
     }
-    REQUIRE(bcu.userEeprom->startAddr() == eepromStart);
-    start(image_, MANUFACTURER, DEVICETYPE, APPVERSION);
+    REQUIRE(bcu.userEeprom->startAddr() == EEPROM_IMAGE_START);
+    start(image, MANUFACTURER, DEVICETYPE, APPVERSION);
 }
 
 Out8Device::~Out8Device()
@@ -506,32 +505,32 @@ Out8Device::~Out8Device()
     {
         return;
     }
-    for (unsigned k = 1; k <= AdditionalObjectCount; k++)
+    for (uint32_t k = 1; k <= OUT8_ADDITIONAL_OBJECTS; k++)
     {
-        const unsigned shift = (k - 1) * AdditionalFunctionWidth;
-        const unsigned function = (image_[additionalFunction - eepromStart] >> shift) & AdditionalFunctionMask;
-        if (function != static_cast<unsigned>(AdditionalFunction::Lock))
+        const uint32_t shift = (k - 1) * ADDITIONAL_FUNCTION_WIDTH;
+        const uint32_t function = (image[ADDITIONAL_FUNCTION - EEPROM_IMAGE_START] >> shift) & ADDITIONAL_FUNCTION_MASK;
+        if (function != static_cast<uint32_t>(AdditionalFunction::Lock))
         {
             continue;
         }
-        const unsigned unlocked = (image_[lockPolarity - eepromStart] >> (k - 1)) & LockPolarityMask;
+        const uint32_t unlocked = (image[LOCK_POLARITY - EEPROM_IMAGE_START] >> (k - 1)) & LOCK_POLARITY_MASK;
         receiveAdditional(k, unlocked);
     }
 }
 
-void Out8Device::receiveSwitching(unsigned output, unsigned value)
+void Out8Device::receiveSwitching(uint32_t output, uint32_t value)
 {
     requireValidOutput(output);
-    receiveWrite(switchingAddresses_[output - 1], value);
+    receiveWrite(switchingAddresses[output - 1], value);
 }
 
-void Out8Device::receiveAdditional(unsigned object, unsigned value)
+void Out8Device::receiveAdditional(uint32_t object, uint32_t value)
 {
     requireValidObject(object);
-    receiveWrite(additionalAddresses_[object - 1], value);
+    receiveWrite(additionalAddresses[object - 1], value);
 }
 
-void Out8Device::receiveOn(uint16_t address, unsigned value)
+void Out8Device::receiveOn(uint16_t address, uint32_t value)
 {
     receiveWrite(address, value);
 }
@@ -552,33 +551,33 @@ void Out8Device::restart()
     // As the device on a bus voltage failure and return: the relay state is kept, stopApplication() stops the
     // application (timers stopped, all coils off) and the bus, the bus is started again and the application
     // initialises with the kept state.
-    const unsigned lastRelayState = getRelaysState();
+    const uint32_t lastRelayState = getRelaysState();
     stopApplication();
     bcu.begin(MANUFACTURER, DEVICETYPE, APPVERSION);
     startBus();
     wfiSystemTimeInc = 1;
-    initApplication(static_cast<int>(lastRelayState));
+    initApplication(static_cast<int32_t>(lastRelayState));
     wfiSystemTimeInc = 0;
     settle();
 }
 
-bool Out8Device::contactClosed(unsigned output) const
+bool Out8Device::contactClosed(uint32_t output) const
 {
     requireValidOutput(output);
     return digitalRead(outputPins[output - 1]) != 0;
 }
 
-bool Out8Device::on(unsigned output) const
+bool Out8Device::on(uint32_t output) const
 {
     requireValidOutput(output);
-    const bool opener = (image_[openerBits - eepromStart] >> (output - 1)) & 0x01;
+    const bool opener = bitIsSet(image[OPENER_BITS - EEPROM_IMAGE_START], output - 1);
     return contactClosed(output) != opener;
 }
 
-unsigned Out8Device::onMask() const
+uint32_t Out8Device::onMask() const
 {
-    unsigned mask = 0;
-    for (unsigned output = 1; output <= 8; output++)
+    uint32_t mask = 0;
+    for (uint32_t output = 1; output <= 8; output++)
     {
         if (on(output))
         {
@@ -588,10 +587,10 @@ unsigned Out8Device::onMask() const
     return mask;
 }
 
-std::vector<unsigned> Out8Device::sentFeedback(unsigned output) const
+std::vector<uint32_t> Out8Device::sentFeedback(uint32_t output) const
 {
     requireValidOutput(output);
-    return sentValues(feedbackAddresses_[output - 1], APCI_GROUP_VALUE_WRITE_PDU);
+    return sentValues(feedbackAddresses[output - 1], APCI_GROUP_VALUE_WRITE_PDU);
 }
 
 size_t Out8Device::sentResponses(uint16_t address) const

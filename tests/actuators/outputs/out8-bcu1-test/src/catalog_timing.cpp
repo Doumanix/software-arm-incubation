@@ -9,7 +9,7 @@
 #include "out8_device.h"
 #include "catch.hpp"
 
-// Source D: Jung 2138.10 REG technical documentation (de_2138.10reg_td.pdf), catalogue pages as given per scenario.
+// Source D: Jung 2138.10 REG technical documentation (de_2138.10reg_td.pdf), pages as given per scenario.
 // Time = base * factor, in set B 130 ms * 10 = 1.3 s and 130 ms * 20 = 2.6 s. The simulated time is exact: a time
 // function has not run out 1 ms before its time and has run out at its time.
 
@@ -203,7 +203,7 @@ SCENARIO("T-11 feedback 1 follows the switching of the output not the telegram",
 
                 THEN("feedback 1 sends 1")
                 {
-                    REQUIRE(dev.sentFeedback(1) == std::vector<unsigned>{1});
+                    REQUIRE(dev.sentFeedback(1) == std::vector<uint32_t>{1});
                 }
             }
         }
@@ -212,7 +212,7 @@ SCENARIO("T-11 feedback 1 follows the switching of the output not the telegram",
 
 SCENARIO("T-05 on delay with time base 1.0 s - output 7 is on after 3.12 s", "[out8][katalog][T]")
 {
-    // Source: D p. 298; set value of decision F2 of 2026-11-13: 130 ms * 2^3 * 3 = 3.12 s
+    // Source: D p. 298; assumption: set value 130 ms * 2^n * factor: 130 ms * 2^3 * 3 = 3.12 s
     GIVEN("set B and output 7 (on delay 3 x 1.04 s) is off")
     {
         Out8Device dev(Out8Config::setB());
@@ -236,7 +236,7 @@ SCENARIO("T-05 on delay with time base 1.0 s - output 7 is on after 3.12 s", "[o
 
 SCENARIO("T-06 on delay - switching OFF before it has run out keeps output 1 off", "[out8][katalog][T]")
 {
-    // Source: interpretation confirmed on 2026-11-13 (no page in D)
+    // Source: assumption (no page in D)
     GIVEN("set B and the on delay of output 1 is running")
     {
         Out8Device dev(Out8Config::setB());
@@ -314,7 +314,7 @@ SCENARIO("T-10 timed function with on delay - output 6 is on after 1.3 s and off
 
 SCENARIO("T-12 timed function with on delay - OFF during the on delay keeps output 6 off", "[out8][katalog][T]")
 {
-    // Source: catalogue section 8, as T-06; applies to "OFF switches off"
+    // Source: as T-06; applies to "OFF switches off"
     GIVEN("set B and output 6 (timed function with on delay, OFF switches off) is off")
     {
         Out8Device dev(Out8Config::setB());

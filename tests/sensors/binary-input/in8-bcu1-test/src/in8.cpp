@@ -2,7 +2,6 @@
  *  in8.cpp - Intrastructure for the test cases
  *
  *  Copyright (c) 2014 Martin Glück <martin@mangari.org>
- *  Copyright (c) 2026 Doumanix <doumanix@gmx.de>
  *
  *  This program is free software; you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License version 3 as

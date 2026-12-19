@@ -2,7 +2,6 @@
  *  dimenc.cpp - Test the 8in dim encoder
  *
  *  Copyright (c) 2014 Martin Glück <martin@mangari.org>
- *  Copyright (c) 2026 Doumanix <doumanix@gmx.de>
  *
  *  This program is free software; you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License version 3 as
@@ -362,60 +361,75 @@ static Telegram tel_input_as_dim_encoder_locking[] =
 // check bus return telegram
 /*   1 */   {TIMER_TICK     ,    0,  0,  0, (StepFunction *) _loop               , {}}
           // Bus return action for channel 1
-/*   2 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               , {0xBC, 0x11, 0x01, 0x08, 0x1E, 0xE2, 0x00, 0x80, 0x8E}}
+/*   2 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               ,
+             {0xBC, 0x11, 0x01, 0x08, 0x1E, 0xE2, 0x00, 0x80, 0x8E}}
           // Bus return action for channel 2
-/*   3 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               , {0xBC, 0x11, 0x01, 0x08, 0x1F, 0xE2, 0x00, 0x80, 0x8D}}
+/*   3 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               ,
+             {0xBC, 0x11, 0x01, 0x08, 0x1F, 0xE2, 0x00, 0x80, 0x8D}}
           // Bus return action for channel 3
-/*   4 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               , {0xBC, 0x11, 0x01, 0x08, 0x20, 0xE2, 0x00, 0x80, 0x8C}}
+/*   4 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               ,
+             {0xBC, 0x11, 0x01, 0x08, 0x20, 0xE2, 0x00, 0x80, 0x8C}}
 
 // Test locking of channel 1
           // Activate the lock
-/*   5 */ , {TEL_RX         ,    8,  0,  0, (StepFunction *) _loop               , {0xBC, 0x11, 0x14, 0x08, 0x32, 0xE1, 0x00, 0x81}}
+/*   5 */ , {TEL_RX         ,    8,  0,  0, (StepFunction *) _loop               ,
+             {0xBC, 0x11, 0x14, 0x08, 0x32, 0xE1, 0x00, 0x81}}
 /*   6 */ , {TIMER_TICK     ,    0,  0,  0, (StepFunction *) _loop               , {}}
           // After lock ON -> send rising value
-/*   7 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               , {0xBC, 0x11, 0x01, 0x08, 0x1E, 0xE2, 0x00, 0x80, 0x8E}}
+/*   7 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               ,
+             {0xBC, 0x11, 0x01, 0x08, 0x1E, 0xE2, 0x00, 0x80, 0x8E}}
 /*   8 */ , {TIMER_TICK     ,    0,  0,  0, (StepFunction *) _loop               , {}}
 /*   9 */ , {TIMER_TICK     ,    0,  0,  0, (StepFunction *) _loop               , {}}
           // Deactivate the lock
-/*  10 */ , {TEL_RX         ,    8,  0,  0, (StepFunction *) _loop               , {0xBC, 0x11, 0x14, 0x08, 0x32, 0xE1, 0x00, 0x80}}
+/*  10 */ , {TEL_RX         ,    8,  0,  0, (StepFunction *) _loop               ,
+             {0xBC, 0x11, 0x14, 0x08, 0x32, 0xE1, 0x00, 0x80}}
 /*  11 */ , {TIMER_TICK     ,    0,  0,  0, (StepFunction *) _loop               , {}}
 /*  12 */ , {TIMER_TICK     ,    0,  0,  0, (StepFunction *) _loop               , {}}
 /*  13 */ , {TIMER_TICK     ,    0,  0,  0, (StepFunction *) _loop               , {}}
 
 // Test locking of channel 2
           // Activate the lock
-/*  14 */ , {TEL_RX         ,    8,  0,  0, (StepFunction *) _loop               , {0xBC, 0x11, 0x14, 0x08, 0x33, 0xE1, 0x00, 0x81}}
+/*  14 */ , {TEL_RX         ,    8,  0,  0, (StepFunction *) _loop               ,
+             {0xBC, 0x11, 0x14, 0x08, 0x33, 0xE1, 0x00, 0x81}}
 /*  15 */ , {TIMER_TICK     ,    0,  0,  0, (StepFunction *) _loop               , {}}
 /*  16 */ , {TIMER_TICK     ,    0,  0,  0, (StepFunction *) _loop               , {}}
 /*  17 */ , {TIMER_TICK     ,    0,  0,  0, (StepFunction *) _loop               , {}}
           // Deactivate the lock
-/*  18 */ , {TEL_RX         ,    8,  0,  0, (StepFunction *) _loop               , {0xBC, 0x11, 0x14, 0x08, 0x33, 0xE1, 0x00, 0x80}}
+/*  18 */ , {TEL_RX         ,    8,  0,  0, (StepFunction *) _loop               ,
+             {0xBC, 0x11, 0x14, 0x08, 0x33, 0xE1, 0x00, 0x80}}
 /*  19 */ , {TIMER_TICK     ,    0,  0,  0, (StepFunction *) _loop               , {}}
           // After lock ON -> send falling value
-/*  20 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               , {0xBC, 0x11, 0x01, 0x08, 0x1F, 0xE2, 0x00, 0x80, 0x8D}}
+/*  20 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               ,
+             {0xBC, 0x11, 0x01, 0x08, 0x1F, 0xE2, 0x00, 0x80, 0x8D}}
 /*  21 */ , {TIMER_TICK     ,    0,  0,  0, (StepFunction *) _loop               , {}}
 /*  22 */ , {TIMER_TICK     ,    0,  0,  0, (StepFunction *) _loop               , {}}
 
 // Test locking of channel 3
           // Activate the lock
-/*  23 */ , {TEL_RX         ,    8,  0,  0, (StepFunction *) _loop               , {0xBC, 0x11, 0x14, 0x08, 0x34, 0xE1, 0x00, 0x80}}
+/*  23 */ , {TEL_RX         ,    8,  0,  0, (StepFunction *) _loop               ,
+             {0xBC, 0x11, 0x14, 0x08, 0x34, 0xE1, 0x00, 0x80}}
 /*  24 */ , {TIMER_TICK     ,    0,  0,  0, (StepFunction *) _loop               , {}}
           // After lock ON -> send falling value
-/*  25 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               , {0xBC, 0x11, 0x01, 0x08, 0x20, 0xE2, 0x00, 0x80, 0x90}}
+/*  25 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               ,
+             {0xBC, 0x11, 0x01, 0x08, 0x20, 0xE2, 0x00, 0x80, 0x90}}
 /*  26 */ , {TIMER_TICK     ,    0,  0,  0, (StepFunction *) _loop               , {}}
 /*  27 */ , {TIMER_TICK     ,    0,  0,  0, (StepFunction *) _loop               , {}}
           // Deactivate the lock
-/*  28 */ , {TEL_RX         ,    8,  0,  0, (StepFunction *) _loop               , {0xBC, 0x11, 0x14, 0x08, 0x34, 0xE1, 0x00, 0x81}}
+/*  28 */ , {TEL_RX         ,    8,  0,  0, (StepFunction *) _loop               ,
+             {0xBC, 0x11, 0x14, 0x08, 0x34, 0xE1, 0x00, 0x81}}
 /*  29 */ , {TIMER_TICK     ,    0,  0,  0, (StepFunction *) _loop               , {}}
           // After lock ON -> send falling value
-/*  30 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               , {0xBC, 0x11, 0x01, 0x08, 0x20, 0xE2, 0x00, 0x80, 0x8C}}
+/*  30 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               ,
+             {0xBC, 0x11, 0x01, 0x08, 0x20, 0xE2, 0x00, 0x80, 0x8C}}
 /*  31 */ , {TIMER_TICK     ,    0,  0,  0, (StepFunction *) _loop               , {}}
 /*  32 */ , {TIMER_TICK     ,    0,  0,  0, (StepFunction *) _loop               , {}}
           // Activate the lock
-/*  33 */ , {TEL_RX         ,    8,  0,  0, (StepFunction *) _loop               , {0xBC, 0x11, 0x14, 0x08, 0x34, 0xE1, 0x00, 0x80}}
+/*  33 */ , {TEL_RX         ,    8,  0,  0, (StepFunction *) _loop               ,
+             {0xBC, 0x11, 0x14, 0x08, 0x34, 0xE1, 0x00, 0x80}}
 /*  34 */ , {TIMER_TICK     ,    0,  0,  0, (StepFunction *) _loop               , {}}
           // After lock ON -> send falling value
-/*  35 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               , {0xBC, 0x11, 0x01, 0x08, 0x20, 0xE2, 0x00, 0x80, 0x90}}
+/*  35 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               ,
+             {0xBC, 0x11, 0x01, 0x08, 0x20, 0xE2, 0x00, 0x80, 0x90}}
 /*  36 */ , {TIMER_TICK     ,    0,  0,  0, (StepFunction *) _loop               , {}}
 /*  37 */ , {TIMER_TICK     ,    0,  0,  0, (StepFunction *) _loop               , {}}
           // Rising edge on channel 3
@@ -424,10 +438,12 @@ static Telegram tel_input_as_dim_encoder_locking[] =
 /*  40 */ , {TIMER_TICK     ,    0,  0,  0, (StepFunction *) _loop               , {}}
 /*  41 */ , {TIMER_TICK     ,    0,  0,  0, (StepFunction *) _loop               , {}}
           // Deactivate the lock
-/*  42 */ , {TEL_RX         ,    8,  0,  0, (StepFunction *) _loop               , {0xBC, 0x11, 0x14, 0x08, 0x34, 0xE1, 0x00, 0x81}}
+/*  42 */ , {TEL_RX         ,    8,  0,  0, (StepFunction *) _loop               ,
+             {0xBC, 0x11, 0x14, 0x08, 0x34, 0xE1, 0x00, 0x81}}
 /*  43 */ , {TIMER_TICK     ,    0,  0,  0, (StepFunction *) _loop               , {}}
           // After lock ON -> send falling value
-/*  44 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               , {0xBC, 0x11, 0x01, 0x08, 0x20, 0xE2, 0x00, 0x80, 0x90}}
+/*  44 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               ,
+             {0xBC, 0x11, 0x01, 0x08, 0x20, 0xE2, 0x00, 0x80, 0x90}}
 /*  45 */ , {TIMER_TICK     ,    0,  0,  0, (StepFunction *) _loop               , {}}
 /*  46 */ , {TIMER_TICK     ,    0,  0,  0, (StepFunction *) _loop               , {}}
 , {END}
@@ -446,7 +462,7 @@ static Test_Case input_as_dim_encoder_locking_tc =
 };
 
 #if 1
-// Deviation of the product (catalogue in8, section 8): input 3 is locked = 0; channelLockChanged() inverts the lock
+// Deviation of the product: input 3 is locked = 0; channelLockChanged() inverts the lock
 // (app_in8.cpp:82), inputChanged() checks the raw value (app_in8.cpp:50), so the locked input sends in step 41.
 TEST_CASE_METHOD(In8TestFixture, "IN8 - Dim Encoder Locking","[APP][IN8][DIMENC][DIMENC_LOCK][.][in8-abweichung]")
 {
@@ -802,11 +818,14 @@ static Telegram tel_input_as_dim_encoder[] =
 // check bus return telegram
 /*   1 */   {TIMER_TICK     ,    0,  0,  0, (StepFunction *) _loop               , {}}
           // Bus return action for channel 1
-/*   2 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               , {0xBC, 0x11, 0x01, 0x08, 0x1E, 0xE2, 0x00, 0x80, 0x8E}}
+/*   2 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               ,
+             {0xBC, 0x11, 0x01, 0x08, 0x1E, 0xE2, 0x00, 0x80, 0x8E}}
           // Bus return action for channel 2
-/*   3 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               , {0xBC, 0x11, 0x01, 0x08, 0x1F, 0xE2, 0x00, 0x80, 0x8D}}
+/*   3 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               ,
+             {0xBC, 0x11, 0x01, 0x08, 0x1F, 0xE2, 0x00, 0x80, 0x8D}}
           // Bus return action for channel 3
-/*   4 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               , {0xBC, 0x11, 0x01, 0x08, 0x20, 0xE2, 0x00, 0x80, 0x8C}}
+/*   4 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               ,
+             {0xBC, 0x11, 0x01, 0x08, 0x20, 0xE2, 0x00, 0x80, 0x8C}}
 
 // Channel 1 sends at rising edge
           // Rising edge on channel 1
@@ -815,7 +834,8 @@ static Telegram tel_input_as_dim_encoder[] =
           // One additional loop to put the telegram into the queue
 /*   7 */ , {TIMER_TICK     ,    0,  0,  0, (StepFunction *) _loop               , {}}
           // After debounce set value
-/*   8 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               , {0xBC, 0x11, 0x01, 0x08, 0x1E, 0xE2, 0x00, 0x80, 0x8E}}
+/*   8 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               ,
+             {0xBC, 0x11, 0x01, 0x08, 0x1E, 0xE2, 0x00, 0x80, 0x8E}}
 /*   9 */ , {TIMER_TICK     ,  100,  0,  0, (StepFunction *) _loop               , {}}
 /*  10 */ , {TIMER_TICK     ,    0,  0,  0, (StepFunction *) _loop               , {}}
 /*  11 */ , {TIMER_TICK     ,    0,  0,  0, (StepFunction *) _loop               , {}}
@@ -834,7 +854,8 @@ static Telegram tel_input_as_dim_encoder[] =
           // One additional loop to put the telegram into the queue
 /*  21 */ , {TIMER_TICK     ,    0,  0,  0, (StepFunction *) _loop               , {}}
           // After debounce set value
-/*  22 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               , {0xBC, 0x11, 0x01, 0x08, 0x1E, 0xE2, 0x00, 0x80, 0x8E}}
+/*  22 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               ,
+             {0xBC, 0x11, 0x01, 0x08, 0x1E, 0xE2, 0x00, 0x80, 0x8E}}
 /*  23 */ , {TIMER_TICK     ,  100,  0,  0, (StepFunction *) _loop               , {}}
 /*  24 */ , {TIMER_TICK     ,    0,  0,  0, (StepFunction *) _loop               , {}}
 /*  25 */ , {TIMER_TICK     ,    0,  0,  0, (StepFunction *) _loop               , {}}
@@ -863,7 +884,8 @@ static Telegram tel_input_as_dim_encoder[] =
           // One additional loop to put the telegram into the queue
 /*  42 */ , {TIMER_TICK     ,    0,  0,  0, (StepFunction *) _loop               , {}}
           // After debounce set value
-/*  43 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               , {0xBC, 0x11, 0x01, 0x08, 0x1F, 0xE2, 0x00, 0x80, 0x8D}}
+/*  43 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               ,
+             {0xBC, 0x11, 0x01, 0x08, 0x1F, 0xE2, 0x00, 0x80, 0x8D}}
 /*  44 */ , {TIMER_TICK     ,    0,  0,  0, (StepFunction *) _loop               , {}}
 /*  45 */ , {TIMER_TICK     ,    0,  0,  0, (StepFunction *) _loop               , {}}
           // Rising edge on channel 2
@@ -880,7 +902,8 @@ static Telegram tel_input_as_dim_encoder[] =
           // One additional loop to put the telegram into the queue
 /*  55 */ , {TIMER_TICK     ,    0,  0,  0, (StepFunction *) _loop               , {}}
           // After debounce set value
-/*  56 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               , {0xBC, 0x11, 0x01, 0x08, 0x1F, 0xE2, 0x00, 0x80, 0x8D}}
+/*  56 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               ,
+             {0xBC, 0x11, 0x01, 0x08, 0x1F, 0xE2, 0x00, 0x80, 0x8D}}
 /*  57 */ , {TIMER_TICK     ,    0,  0,  0, (StepFunction *) _loop               , {}}
 /*  58 */ , {TIMER_TICK     ,    0,  0,  0, (StepFunction *) _loop               , {}}
 
@@ -891,7 +914,8 @@ static Telegram tel_input_as_dim_encoder[] =
           // One additional loop to put the telegram into the queue
 /*  61 */ , {TIMER_TICK     ,    0,  0,  0, (StepFunction *) _loop               , {}}
           // After debounce set value
-/*  62 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               , {0xBC, 0x11, 0x01, 0x08, 0x20, 0xE2, 0x00, 0x80, 0x90}}
+/*  62 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               ,
+             {0xBC, 0x11, 0x01, 0x08, 0x20, 0xE2, 0x00, 0x80, 0x90}}
 /*  63 */ , {TIMER_TICK     , 5000,  0,  0, (StepFunction *) _loop               , {}}
 /*  64 */ , {TIMER_TICK     ,    0,  0,  0, (StepFunction *) _loop               , {}}
 /*  65 */ , {TIMER_TICK     ,    0,  0,  0, (StepFunction *) _loop               , {}}
@@ -901,7 +925,8 @@ static Telegram tel_input_as_dim_encoder[] =
           // One additional loop to put the telegram into the queue
 /*  68 */ , {TIMER_TICK     ,    0,  0,  0, (StepFunction *) _loop               , {}}
           // After debounce set value
-/*  69 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               , {0xBC, 0x11, 0x01, 0x08, 0x20, 0xE2, 0x00, 0x80, 0x8C}}
+/*  69 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               ,
+             {0xBC, 0x11, 0x01, 0x08, 0x20, 0xE2, 0x00, 0x80, 0x8C}}
 /*  70 */ , {TIMER_TICK     ,    0,  0,  0, (StepFunction *) _loop               , {}}
 /*  71 */ , {TIMER_TICK     ,    0,  0,  0, (StepFunction *) _loop               , {}}
           // Rising edge on channel 3
@@ -910,7 +935,8 @@ static Telegram tel_input_as_dim_encoder[] =
           // One additional loop to put the telegram into the queue
 /*  74 */ , {TIMER_TICK     ,    0,  0,  0, (StepFunction *) _loop               , {}}
           // After debounce set value
-/*  75 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               , {0xBC, 0x11, 0x01, 0x08, 0x20, 0xE2, 0x00, 0x80, 0x90}}
+/*  75 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               ,
+             {0xBC, 0x11, 0x01, 0x08, 0x20, 0xE2, 0x00, 0x80, 0x90}}
 /*  76 */ , {TIMER_TICK     , 5000,  0,  0, (StepFunction *) _loop               , {}}
 /*  77 */ , {TIMER_TICK     ,    0,  0,  0, (StepFunction *) _loop               , {}}
 /*  78 */ , {TIMER_TICK     ,    0,  0,  0, (StepFunction *) _loop               , {}}
@@ -920,7 +946,8 @@ static Telegram tel_input_as_dim_encoder[] =
           // One additional loop to put the telegram into the queue
 /*  81 */ , {TIMER_TICK     ,    0,  0,  0, (StepFunction *) _loop               , {}}
           // After debounce set value
-/*  82 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               , {0xBC, 0x11, 0x01, 0x08, 0x20, 0xE2, 0x00, 0x80, 0x8C}}
+/*  82 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               ,
+             {0xBC, 0x11, 0x01, 0x08, 0x20, 0xE2, 0x00, 0x80, 0x8C}}
 /*  83 */ , {TIMER_TICK     ,    0,  0,  0, (StepFunction *) _loop               , {}}
 /*  84 */ , {TIMER_TICK     ,    0,  0,  0, (StepFunction *) _loop               , {}}
 
@@ -931,25 +958,29 @@ static Telegram tel_input_as_dim_encoder[] =
           // One additional loop to put the telegram into the queue
 /*  87 */ , {TIMER_TICK     ,    0,  0,  0, (StepFunction *) _loop               , {}}
           // After debounce set value
-/*  88 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               , {0xBC, 0x11, 0x01, 0x08, 0x21, 0xE2, 0x00, 0x80, 0x21}}
+/*  88 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               ,
+             {0xBC, 0x11, 0x01, 0x08, 0x21, 0xE2, 0x00, 0x80, 0x21}}
           // Long time press -> should not change the value
 /*  89 */ , {TIMER_TICK     , 5000,  0,  0, (StepFunction *) _loop               , {}}
           // One additional loop to put the telegram into the queue
 /*  90 */ , {TIMER_TICK     ,    0,  0,  0, (StepFunction *) _loop               , {}}
           // After debounce set value
-/*  91 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               , {0xBC, 0x11, 0x01, 0x08, 0x21, 0xE2, 0x00, 0x80, 0x12}}
+/*  91 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               ,
+             {0xBC, 0x11, 0x01, 0x08, 0x21, 0xE2, 0x00, 0x80, 0x12}}
           // Long time press -> should change the value
 /*  92 */ , {TIMER_TICK     , 10560,  0,  0, (StepFunction *) _loop               , {}}
           // One additional loop to put the telegram into the queue
 /*  93 */ , {TIMER_TICK     ,    0,  0,  0, (StepFunction *) _loop               , {}}
           // After debounce set value
-/*  94 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               , {0xBC, 0x11, 0x01, 0x08, 0x21, 0xE2, 0x00, 0x80, 0x03}}
+/*  94 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               ,
+             {0xBC, 0x11, 0x01, 0x08, 0x21, 0xE2, 0x00, 0x80, 0x03}}
           // Long time press -> should change the value
 /*  95 */ , {TIMER_TICK     , 10560,  0,  0, (StepFunction *) _loop               , {}}
           // One additional loop to put the telegram into the queue
 /*  96 */ , {TIMER_TICK     ,    0,  0,  0, (StepFunction *) _loop               , {}}
           // After debounce set value
-/*  97 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               , {0xBC, 0x11, 0x01, 0x08, 0x21, 0xE2, 0x00, 0x80, 0x00}}
+/*  97 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               ,
+             {0xBC, 0x11, 0x01, 0x08, 0x21, 0xE2, 0x00, 0x80, 0x00}}
           // Long time press -> should not change the value
 /*  98 */ , {TIMER_TICK     , 10560,  0,  0, (StepFunction *) _loop               , {}}
 /*  99 */ , {TIMER_TICK     ,    0,  0,  0, (StepFunction *) _loop               , {}}
@@ -968,115 +999,134 @@ static Telegram tel_input_as_dim_encoder[] =
           // One additional loop to put the telegram into the queue
 /* 107 */ , {TIMER_TICK     ,    0,  0,  0, (StepFunction *) _loop               , {}}
           // After debounce set value
-/* 108 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               , {0xBC, 0x11, 0x01, 0x08, 0x21, 0xE2, 0x00, 0x80, 0x00}}
+/* 108 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               ,
+             {0xBC, 0x11, 0x01, 0x08, 0x21, 0xE2, 0x00, 0x80, 0x00}}
           // Long time press -> should not change the value
 /* 109 */ , {TIMER_TICK     , 5000,  0,  0, (StepFunction *) _loop               , {}}
           // One additional loop to put the telegram into the queue
 /* 110 */ , {TIMER_TICK     ,    0,  0,  0, (StepFunction *) _loop               , {}}
           // After debounce set value
-/* 111 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               , {0xBC, 0x11, 0x01, 0x08, 0x21, 0xE2, 0x00, 0x80, 0x03}}
+/* 111 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               ,
+             {0xBC, 0x11, 0x01, 0x08, 0x21, 0xE2, 0x00, 0x80, 0x03}}
           // Long time press -> should change the value
 /* 112 */ , {TIMER_TICK     , 10560,  0,  0, (StepFunction *) _loop               , {}}
           // One additional loop to put the telegram into the queue
 /* 113 */ , {TIMER_TICK     ,    0,  0,  0, (StepFunction *) _loop               , {}}
           // After debounce set value
-/* 114 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               , {0xBC, 0x11, 0x01, 0x08, 0x21, 0xE2, 0x00, 0x80, 0x12}}
+/* 114 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               ,
+             {0xBC, 0x11, 0x01, 0x08, 0x21, 0xE2, 0x00, 0x80, 0x12}}
           // Long time press -> should change the value
 /* 115 */ , {TIMER_TICK     , 10560,  0,  0, (StepFunction *) _loop               , {}}
           // One additional loop to put the telegram into the queue
 /* 116 */ , {TIMER_TICK     ,    0,  0,  0, (StepFunction *) _loop               , {}}
           // After debounce set value
-/* 117 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               , {0xBC, 0x11, 0x01, 0x08, 0x21, 0xE2, 0x00, 0x80, 0x21}}
+/* 117 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               ,
+             {0xBC, 0x11, 0x01, 0x08, 0x21, 0xE2, 0x00, 0x80, 0x21}}
           // Long time press -> should change the value
 /* 118 */ , {TIMER_TICK     , 10560,  0,  0, (StepFunction *) _loop               , {}}
           // One additional loop to put the telegram into the queue
 /* 119 */ , {TIMER_TICK     ,    0,  0,  0, (StepFunction *) _loop               , {}}
           // After debounce set value
-/* 120 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               , {0xBC, 0x11, 0x01, 0x08, 0x21, 0xE2, 0x00, 0x80, 0x30}}
+/* 120 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               ,
+             {0xBC, 0x11, 0x01, 0x08, 0x21, 0xE2, 0x00, 0x80, 0x30}}
           // Long time press -> should change the value
 /* 121 */ , {TIMER_TICK     , 10560,  0,  0, (StepFunction *) _loop               , {}}
           // One additional loop to put the telegram into the queue
 /* 122 */ , {TIMER_TICK     ,    0,  0,  0, (StepFunction *) _loop               , {}}
           // After debounce set value
-/* 123 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               , {0xBC, 0x11, 0x01, 0x08, 0x21, 0xE2, 0x00, 0x80, 0x3F}}
+/* 123 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               ,
+             {0xBC, 0x11, 0x01, 0x08, 0x21, 0xE2, 0x00, 0x80, 0x3F}}
           // Long time press -> should change the value
 /* 124 */ , {TIMER_TICK     , 10560,  0,  0, (StepFunction *) _loop               , {}}
           // One additional loop to put the telegram into the queue
 /* 125 */ , {TIMER_TICK     ,    0,  0,  0, (StepFunction *) _loop               , {}}
           // After debounce set value
-/* 126 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               , {0xBC, 0x11, 0x01, 0x08, 0x21, 0xE2, 0x00, 0x80, 0x4E}}
+/* 126 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               ,
+             {0xBC, 0x11, 0x01, 0x08, 0x21, 0xE2, 0x00, 0x80, 0x4E}}
           // Long time press -> should change the value
 /* 127 */ , {TIMER_TICK     , 10560,  0,  0, (StepFunction *) _loop               , {}}
           // One additional loop to put the telegram into the queue
 /* 128 */ , {TIMER_TICK     ,    0,  0,  0, (StepFunction *) _loop               , {}}
           // After debounce set value
-/* 129 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               , {0xBC, 0x11, 0x01, 0x08, 0x21, 0xE2, 0x00, 0x80, 0x5D}}
+/* 129 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               ,
+             {0xBC, 0x11, 0x01, 0x08, 0x21, 0xE2, 0x00, 0x80, 0x5D}}
           // Long time press -> should change the value
 /* 130 */ , {TIMER_TICK     , 10560,  0,  0, (StepFunction *) _loop               , {}}
           // One additional loop to put the telegram into the queue
 /* 131 */ , {TIMER_TICK     ,    0,  0,  0, (StepFunction *) _loop               , {}}
           // After debounce set value
-/* 132 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               , {0xBC, 0x11, 0x01, 0x08, 0x21, 0xE2, 0x00, 0x80, 0x6C}}
+/* 132 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               ,
+             {0xBC, 0x11, 0x01, 0x08, 0x21, 0xE2, 0x00, 0x80, 0x6C}}
           // Long time press -> should change the value
 /* 133 */ , {TIMER_TICK     , 10560,  0,  0, (StepFunction *) _loop               , {}}
           // One additional loop to put the telegram into the queue
 /* 134 */ , {TIMER_TICK     ,    0,  0,  0, (StepFunction *) _loop               , {}}
           // After debounce set value
-/* 135 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               , {0xBC, 0x11, 0x01, 0x08, 0x21, 0xE2, 0x00, 0x80, 0x7B}}
+/* 135 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               ,
+             {0xBC, 0x11, 0x01, 0x08, 0x21, 0xE2, 0x00, 0x80, 0x7B}}
           // Long time press -> should change the value
 /* 136 */ , {TIMER_TICK     , 10560,  0,  0, (StepFunction *) _loop               , {}}
           // One additional loop to put the telegram into the queue
 /* 137 */ , {TIMER_TICK     ,    0,  0,  0, (StepFunction *) _loop               , {}}
           // After debounce set value
-/* 138 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               , {0xBC, 0x11, 0x01, 0x08, 0x21, 0xE2, 0x00, 0x80, 0x8A}}
+/* 138 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               ,
+             {0xBC, 0x11, 0x01, 0x08, 0x21, 0xE2, 0x00, 0x80, 0x8A}}
           // Long time press -> should change the value
 /* 139 */ , {TIMER_TICK     , 10560,  0,  0, (StepFunction *) _loop               , {}}
           // One additional loop to put the telegram into the queue
 /* 140 */ , {TIMER_TICK     ,    0,  0,  0, (StepFunction *) _loop               , {}}
           // After debounce set value
-/* 141 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               , {0xBC, 0x11, 0x01, 0x08, 0x21, 0xE2, 0x00, 0x80, 0x99}}
+/* 141 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               ,
+             {0xBC, 0x11, 0x01, 0x08, 0x21, 0xE2, 0x00, 0x80, 0x99}}
           // Long time press -> should change the value
 /* 142 */ , {TIMER_TICK     , 10560,  0,  0, (StepFunction *) _loop               , {}}
           // One additional loop to put the telegram into the queue
 /* 143 */ , {TIMER_TICK     ,    0,  0,  0, (StepFunction *) _loop               , {}}
           // After debounce set value
-/* 144 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               , {0xBC, 0x11, 0x01, 0x08, 0x21, 0xE2, 0x00, 0x80, 0xA8}}
+/* 144 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               ,
+             {0xBC, 0x11, 0x01, 0x08, 0x21, 0xE2, 0x00, 0x80, 0xA8}}
           // Long time press -> should change the value
 /* 145 */ , {TIMER_TICK     , 10560,  0,  0, (StepFunction *) _loop               , {}}
           // One additional loop to put the telegram into the queue
 /* 146 */ , {TIMER_TICK     ,    0,  0,  0, (StepFunction *) _loop               , {}}
           // After debounce set value
-/* 147 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               , {0xBC, 0x11, 0x01, 0x08, 0x21, 0xE2, 0x00, 0x80, 0xB7}}
+/* 147 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               ,
+             {0xBC, 0x11, 0x01, 0x08, 0x21, 0xE2, 0x00, 0x80, 0xB7}}
           // Long time press -> should change the value
 /* 148 */ , {TIMER_TICK     , 10560,  0,  0, (StepFunction *) _loop               , {}}
           // One additional loop to put the telegram into the queue
 /* 149 */ , {TIMER_TICK     ,    0,  0,  0, (StepFunction *) _loop               , {}}
           // After debounce set value
-/* 150 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               , {0xBC, 0x11, 0x01, 0x08, 0x21, 0xE2, 0x00, 0x80, 0xC6}}
+/* 150 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               ,
+             {0xBC, 0x11, 0x01, 0x08, 0x21, 0xE2, 0x00, 0x80, 0xC6}}
           // Long time press -> should change the value
 /* 151 */ , {TIMER_TICK     , 10560,  0,  0, (StepFunction *) _loop               , {}}
           // One additional loop to put the telegram into the queue
 /* 152 */ , {TIMER_TICK     ,    0,  0,  0, (StepFunction *) _loop               , {}}
           // After debounce set value
-/* 153 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               , {0xBC, 0x11, 0x01, 0x08, 0x21, 0xE2, 0x00, 0x80, 0xD5}}
+/* 153 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               ,
+             {0xBC, 0x11, 0x01, 0x08, 0x21, 0xE2, 0x00, 0x80, 0xD5}}
           // Long time press -> should change the value
 /* 154 */ , {TIMER_TICK     , 10560,  0,  0, (StepFunction *) _loop               , {}}
           // One additional loop to put the telegram into the queue
 /* 155 */ , {TIMER_TICK     ,    0,  0,  0, (StepFunction *) _loop               , {}}
           // After debounce set value
-/* 156 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               , {0xBC, 0x11, 0x01, 0x08, 0x21, 0xE2, 0x00, 0x80, 0xE4}}
+/* 156 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               ,
+             {0xBC, 0x11, 0x01, 0x08, 0x21, 0xE2, 0x00, 0x80, 0xE4}}
           // Long time press -> should change the value
 /* 157 */ , {TIMER_TICK     , 10560,  0,  0, (StepFunction *) _loop               , {}}
           // One additional loop to put the telegram into the queue
 /* 158 */ , {TIMER_TICK     ,    0,  0,  0, (StepFunction *) _loop               , {}}
           // After debounce set value
-/* 159 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               , {0xBC, 0x11, 0x01, 0x08, 0x21, 0xE2, 0x00, 0x80, 0xF3}}
+/* 159 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               ,
+             {0xBC, 0x11, 0x01, 0x08, 0x21, 0xE2, 0x00, 0x80, 0xF3}}
           // Long time press -> should change the value
 /* 160 */ , {TIMER_TICK     , 10560,  0,  0, (StepFunction *) _loop               , {}}
           // One additional loop to put the telegram into the queue
 /* 161 */ , {TIMER_TICK     ,    0,  0,  0, (StepFunction *) _loop               , {}}
           // After debounce set value
-/* 162 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               , {0xBC, 0x11, 0x01, 0x08, 0x21, 0xE2, 0x00, 0x80, 0xFF}}
+/* 162 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               ,
+             {0xBC, 0x11, 0x01, 0x08, 0x21, 0xE2, 0x00, 0x80, 0xFF}}
           // Long time press -> should not change the value
 /* 163 */ , {TIMER_TICK     , 10560,  0,  0, (StepFunction *) _loop               , {}}
 /* 164 */ , {TIMER_TICK     ,    0,  0,  0, (StepFunction *) _loop               , {}}
@@ -1095,31 +1145,36 @@ static Telegram tel_input_as_dim_encoder[] =
           // One additional loop to put the telegram into the queue
 /* 172 */ , {TIMER_TICK     ,    0,  0,  0, (StepFunction *) _loop               , {}}
           // After debounce set value
-/* 173 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               , {0xBC, 0x11, 0x01, 0x08, 0x21, 0xE2, 0x00, 0x80, 0xFF}}
+/* 173 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               ,
+             {0xBC, 0x11, 0x01, 0x08, 0x21, 0xE2, 0x00, 0x80, 0xFF}}
           // Long time press -> should not change the value
 /* 174 */ , {TIMER_TICK     , 5000,  0,  0, (StepFunction *) _loop               , {}}
           // One additional loop to put the telegram into the queue
 /* 175 */ , {TIMER_TICK     ,    0,  0,  0, (StepFunction *) _loop               , {}}
           // After debounce set value
-/* 176 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               , {0xBC, 0x11, 0x01, 0x08, 0x21, 0xE2, 0x00, 0x80, 0xF3}}
+/* 176 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               ,
+             {0xBC, 0x11, 0x01, 0x08, 0x21, 0xE2, 0x00, 0x80, 0xF3}}
           // Long time press -> should change the value
 /* 177 */ , {TIMER_TICK     , 10560,  0,  0, (StepFunction *) _loop               , {}}
           // One additional loop to put the telegram into the queue
 /* 178 */ , {TIMER_TICK     ,    0,  0,  0, (StepFunction *) _loop               , {}}
           // After debounce set value
-/* 179 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               , {0xBC, 0x11, 0x01, 0x08, 0x21, 0xE2, 0x00, 0x80, 0xE4}}
+/* 179 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               ,
+             {0xBC, 0x11, 0x01, 0x08, 0x21, 0xE2, 0x00, 0x80, 0xE4}}
           // Long time press -> should change the value
 /* 180 */ , {TIMER_TICK     , 10560,  0,  0, (StepFunction *) _loop               , {}}
           // One additional loop to put the telegram into the queue
 /* 181 */ , {TIMER_TICK     ,    0,  0,  0, (StepFunction *) _loop               , {}}
           // After debounce set value
-/* 182 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               , {0xBC, 0x11, 0x01, 0x08, 0x21, 0xE2, 0x00, 0x80, 0xD5}}
+/* 182 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               ,
+             {0xBC, 0x11, 0x01, 0x08, 0x21, 0xE2, 0x00, 0x80, 0xD5}}
           // Long time press -> should change the value
 /* 183 */ , {TIMER_TICK     , 10560,  0,  0, (StepFunction *) _loop               , {}}
           // One additional loop to put the telegram into the queue
 /* 184 */ , {TIMER_TICK     ,    0,  0,  0, (StepFunction *) _loop               , {}}
           // After debounce set value
-/* 185 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               , {0xBC, 0x11, 0x01, 0x08, 0x21, 0xE2, 0x00, 0x80, 0xC6}}
+/* 185 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               ,
+             {0xBC, 0x11, 0x01, 0x08, 0x21, 0xE2, 0x00, 0x80, 0xC6}}
           // Falling edge on channel 4
 /* 186 */ , {TIMER_TICK     ,    0,  0,  0, (StepFunction *) _input4Clear        , {}}
 /* 187 */ , {TIMER_TICK     ,   10,  0,  0, (StepFunction *) _loop               , {}}
@@ -1138,7 +1193,8 @@ static Telegram tel_input_as_dim_encoder[] =
           // One additional loop to put the telegram into the queue
 /* 196 */ , {TIMER_TICK     ,    0,  0,  0, (StepFunction *) _loop               , {}}
           // After debounce set value
-/* 197 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               , {0xBC, 0x11, 0x01, 0x08, 0x22, 0xE2, 0x00, 0x80, 0x00}}
+/* 197 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               ,
+             {0xBC, 0x11, 0x01, 0x08, 0x22, 0xE2, 0x00, 0x80, 0x00}}
           // Long time press -> should not change the value
 /* 198 */ , {TIMER_TICK     , 11088,  0,  0, (StepFunction *) _loop               , {}}
 /* 199 */ , {TIMER_TICK     ,    0,  0,  0, (StepFunction *) _loop               , {}}
@@ -1150,7 +1206,8 @@ static Telegram tel_input_as_dim_encoder[] =
           // One additional loop to put the telegram into the queue
 /* 203 */ , {TIMER_TICK     ,    0,  0,  0, (StepFunction *) _loop               , {}}
           // After debounce set value
-/* 204 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               , {0xBC, 0x11, 0x01, 0x08, 0x22, 0xE2, 0x00, 0x80, 0x00}}
+/* 204 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               ,
+             {0xBC, 0x11, 0x01, 0x08, 0x22, 0xE2, 0x00, 0x80, 0x00}}
 /* 205 */ , {TIMER_TICK     ,    0,  0,  0, (StepFunction *) _loop               , {}}
 /* 206 */ , {TIMER_TICK     ,    0,  0,  0, (StepFunction *) _loop               , {}}
 
@@ -1166,115 +1223,134 @@ static Telegram tel_input_as_dim_encoder[] =
           // One additional loop to put the telegram into the queue
 /* 213 */ , {TIMER_TICK     ,    0,  0,  0, (StepFunction *) _loop               , {}}
           // After debounce set value
-/* 214 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               , {0xBC, 0x11, 0x01, 0x08, 0x22, 0xE2, 0x00, 0x80, 0x0C}}
+/* 214 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               ,
+             {0xBC, 0x11, 0x01, 0x08, 0x22, 0xE2, 0x00, 0x80, 0x0C}}
           // Long time press -> should change the value
 /* 215 */ , {TIMER_TICK     , 11088,  0,  0, (StepFunction *) _loop               , {}}
           // One additional loop to put the telegram into the queue
 /* 216 */ , {TIMER_TICK     ,    0,  0,  0, (StepFunction *) _loop               , {}}
           // After debounce set value
-/* 217 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               , {0xBC, 0x11, 0x01, 0x08, 0x22, 0xE2, 0x00, 0x80, 0x1A}}
+/* 217 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               ,
+             {0xBC, 0x11, 0x01, 0x08, 0x22, 0xE2, 0x00, 0x80, 0x1A}}
           // Long time press -> should change the value
 /* 218 */ , {TIMER_TICK     , 11088,  0,  0, (StepFunction *) _loop               , {}}
           // One additional loop to put the telegram into the queue
 /* 219 */ , {TIMER_TICK     ,    0,  0,  0, (StepFunction *) _loop               , {}}
           // After debounce set value
-/* 220 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               , {0xBC, 0x11, 0x01, 0x08, 0x22, 0xE2, 0x00, 0x80, 0x28}}
+/* 220 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               ,
+             {0xBC, 0x11, 0x01, 0x08, 0x22, 0xE2, 0x00, 0x80, 0x28}}
           // Long time press -> should change the value
 /* 221 */ , {TIMER_TICK     , 11088,  0,  0, (StepFunction *) _loop               , {}}
           // One additional loop to put the telegram into the queue
 /* 222 */ , {TIMER_TICK     ,    0,  0,  0, (StepFunction *) _loop               , {}}
           // After debounce set value
-/* 223 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               , {0xBC, 0x11, 0x01, 0x08, 0x22, 0xE2, 0x00, 0x80, 0x36}}
+/* 223 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               ,
+             {0xBC, 0x11, 0x01, 0x08, 0x22, 0xE2, 0x00, 0x80, 0x36}}
           // Long time press -> should change the value
 /* 224 */ , {TIMER_TICK     , 11088,  0,  0, (StepFunction *) _loop               , {}}
           // One additional loop to put the telegram into the queue
 /* 225 */ , {TIMER_TICK     ,    0,  0,  0, (StepFunction *) _loop               , {}}
           // After debounce set value
-/* 226 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               , {0xBC, 0x11, 0x01, 0x08, 0x22, 0xE2, 0x00, 0x80, 0x44}}
+/* 226 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               ,
+             {0xBC, 0x11, 0x01, 0x08, 0x22, 0xE2, 0x00, 0x80, 0x44}}
           // Long time press -> should change the value
 /* 227 */ , {TIMER_TICK     , 11088,  0,  0, (StepFunction *) _loop               , {}}
           // One additional loop to put the telegram into the queue
 /* 228 */ , {TIMER_TICK     ,    0,  0,  0, (StepFunction *) _loop               , {}}
           // After debounce set value
-/* 229 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               , {0xBC, 0x11, 0x01, 0x08, 0x22, 0xE2, 0x00, 0x80, 0x52}}
+/* 229 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               ,
+             {0xBC, 0x11, 0x01, 0x08, 0x22, 0xE2, 0x00, 0x80, 0x52}}
           // Long time press -> should change the value
 /* 230 */ , {TIMER_TICK     , 11088,  0,  0, (StepFunction *) _loop               , {}}
           // One additional loop to put the telegram into the queue
 /* 231 */ , {TIMER_TICK     ,    0,  0,  0, (StepFunction *) _loop               , {}}
           // After debounce set value
-/* 232 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               , {0xBC, 0x11, 0x01, 0x08, 0x22, 0xE2, 0x00, 0x80, 0x60}}
+/* 232 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               ,
+             {0xBC, 0x11, 0x01, 0x08, 0x22, 0xE2, 0x00, 0x80, 0x60}}
           // Long time press -> should change the value
 /* 233 */ , {TIMER_TICK     , 11088,  0,  0, (StepFunction *) _loop               , {}}
           // One additional loop to put the telegram into the queue
 /* 234 */ , {TIMER_TICK     ,    0,  0,  0, (StepFunction *) _loop               , {}}
           // After debounce set value
-/* 235 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               , {0xBC, 0x11, 0x01, 0x08, 0x22, 0xE2, 0x00, 0x80, 0x6E}}
+/* 235 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               ,
+             {0xBC, 0x11, 0x01, 0x08, 0x22, 0xE2, 0x00, 0x80, 0x6E}}
           // Long time press -> should change the value
 /* 236 */ , {TIMER_TICK     , 11088,  0,  0, (StepFunction *) _loop               , {}}
           // One additional loop to put the telegram into the queue
 /* 237 */ , {TIMER_TICK     ,    0,  0,  0, (StepFunction *) _loop               , {}}
           // After debounce set value
-/* 238 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               , {0xBC, 0x11, 0x01, 0x08, 0x22, 0xE2, 0x00, 0x80, 0x7C}}
+/* 238 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               ,
+             {0xBC, 0x11, 0x01, 0x08, 0x22, 0xE2, 0x00, 0x80, 0x7C}}
           // Long time press -> should change the value
 /* 239 */ , {TIMER_TICK     , 11088,  0,  0, (StepFunction *) _loop               , {}}
           // One additional loop to put the telegram into the queue
 /* 240 */ , {TIMER_TICK     ,    0,  0,  0, (StepFunction *) _loop               , {}}
           // After debounce set value
-/* 241 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               , {0xBC, 0x11, 0x01, 0x08, 0x22, 0xE2, 0x00, 0x80, 0x8A}}
+/* 241 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               ,
+             {0xBC, 0x11, 0x01, 0x08, 0x22, 0xE2, 0x00, 0x80, 0x8A}}
           // Long time press -> should change the value
 /* 242 */ , {TIMER_TICK     , 11088,  0,  0, (StepFunction *) _loop               , {}}
           // One additional loop to put the telegram into the queue
 /* 243 */ , {TIMER_TICK     ,    0,  0,  0, (StepFunction *) _loop               , {}}
           // After debounce set value
-/* 244 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               , {0xBC, 0x11, 0x01, 0x08, 0x22, 0xE2, 0x00, 0x80, 0x98}}
+/* 244 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               ,
+             {0xBC, 0x11, 0x01, 0x08, 0x22, 0xE2, 0x00, 0x80, 0x98}}
           // Long time press -> should change the value
 /* 245 */ , {TIMER_TICK     , 11088,  0,  0, (StepFunction *) _loop               , {}}
           // One additional loop to put the telegram into the queue
 /* 246 */ , {TIMER_TICK     ,    0,  0,  0, (StepFunction *) _loop               , {}}
           // After debounce set value
-/* 247 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               , {0xBC, 0x11, 0x01, 0x08, 0x22, 0xE2, 0x00, 0x80, 0xA6}}
+/* 247 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               ,
+             {0xBC, 0x11, 0x01, 0x08, 0x22, 0xE2, 0x00, 0x80, 0xA6}}
           // Long time press -> should change the value
 /* 248 */ , {TIMER_TICK     , 11088,  0,  0, (StepFunction *) _loop               , {}}
           // One additional loop to put the telegram into the queue
 /* 249 */ , {TIMER_TICK     ,    0,  0,  0, (StepFunction *) _loop               , {}}
           // After debounce set value
-/* 250 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               , {0xBC, 0x11, 0x01, 0x08, 0x22, 0xE2, 0x00, 0x80, 0xB4}}
+/* 250 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               ,
+             {0xBC, 0x11, 0x01, 0x08, 0x22, 0xE2, 0x00, 0x80, 0xB4}}
           // Long time press -> should change the value
 /* 251 */ , {TIMER_TICK     , 11088,  0,  0, (StepFunction *) _loop               , {}}
           // One additional loop to put the telegram into the queue
 /* 252 */ , {TIMER_TICK     ,    0,  0,  0, (StepFunction *) _loop               , {}}
           // After debounce set value
-/* 253 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               , {0xBC, 0x11, 0x01, 0x08, 0x22, 0xE2, 0x00, 0x80, 0xC2}}
+/* 253 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               ,
+             {0xBC, 0x11, 0x01, 0x08, 0x22, 0xE2, 0x00, 0x80, 0xC2}}
           // Long time press -> should change the value
 /* 254 */ , {TIMER_TICK     , 11088,  0,  0, (StepFunction *) _loop               , {}}
           // One additional loop to put the telegram into the queue
 /* 255 */ , {TIMER_TICK     ,    0,  0,  0, (StepFunction *) _loop               , {}}
           // After debounce set value
-/* 256 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               , {0xBC, 0x11, 0x01, 0x08, 0x22, 0xE2, 0x00, 0x80, 0xD0}}
+/* 256 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               ,
+             {0xBC, 0x11, 0x01, 0x08, 0x22, 0xE2, 0x00, 0x80, 0xD0}}
           // Long time press -> should change the value
 /* 257 */ , {TIMER_TICK     , 11088,  0,  0, (StepFunction *) _loop               , {}}
           // One additional loop to put the telegram into the queue
 /* 258 */ , {TIMER_TICK     ,    0,  0,  0, (StepFunction *) _loop               , {}}
           // After debounce set value
-/* 259 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               , {0xBC, 0x11, 0x01, 0x08, 0x22, 0xE2, 0x00, 0x80, 0xDE}}
+/* 259 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               ,
+             {0xBC, 0x11, 0x01, 0x08, 0x22, 0xE2, 0x00, 0x80, 0xDE}}
           // Long time press -> should change the value
 /* 260 */ , {TIMER_TICK     , 11088,  0,  0, (StepFunction *) _loop               , {}}
           // One additional loop to put the telegram into the queue
 /* 261 */ , {TIMER_TICK     ,    0,  0,  0, (StepFunction *) _loop               , {}}
           // After debounce set value
-/* 262 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               , {0xBC, 0x11, 0x01, 0x08, 0x22, 0xE2, 0x00, 0x80, 0xEC}}
+/* 262 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               ,
+             {0xBC, 0x11, 0x01, 0x08, 0x22, 0xE2, 0x00, 0x80, 0xEC}}
           // Long time press -> should change the value
 /* 263 */ , {TIMER_TICK     , 11088,  0,  0, (StepFunction *) _loop               , {}}
           // One additional loop to put the telegram into the queue
 /* 264 */ , {TIMER_TICK     ,    0,  0,  0, (StepFunction *) _loop               , {}}
           // After debounce set value
-/* 265 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               , {0xBC, 0x11, 0x01, 0x08, 0x22, 0xE2, 0x00, 0x80, 0xFA}}
+/* 265 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               ,
+             {0xBC, 0x11, 0x01, 0x08, 0x22, 0xE2, 0x00, 0x80, 0xFA}}
           // Long time press -> should change the value
 /* 266 */ , {TIMER_TICK     , 11088,  0,  0, (StepFunction *) _loop               , {}}
           // One additional loop to put the telegram into the queue
 /* 267 */ , {TIMER_TICK     ,    0,  0,  0, (StepFunction *) _loop               , {}}
           // After debounce set value
-/* 268 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               , {0xBC, 0x11, 0x01, 0x08, 0x22, 0xE2, 0x00, 0x80, 0xFF}}
+/* 268 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               ,
+             {0xBC, 0x11, 0x01, 0x08, 0x22, 0xE2, 0x00, 0x80, 0xFF}}
           // Long time press -> should not change the value
 /* 269 */ , {TIMER_TICK     , 11088,  0,  0, (StepFunction *) _loop               , {}}
 /* 270 */ , {TIMER_TICK     ,    0,  0,  0, (StepFunction *) _loop               , {}}
@@ -1286,7 +1362,8 @@ static Telegram tel_input_as_dim_encoder[] =
           // One additional loop to put the telegram into the queue
 /* 274 */ , {TIMER_TICK     ,    0,  0,  0, (StepFunction *) _loop               , {}}
           // After debounce set value
-/* 275 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               , {0xBC, 0x11, 0x01, 0x08, 0x22, 0xE2, 0x00, 0x80, 0xFF}}
+/* 275 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               ,
+             {0xBC, 0x11, 0x01, 0x08, 0x22, 0xE2, 0x00, 0x80, 0xFF}}
 /* 276 */ , {TIMER_TICK     ,    0,  0,  0, (StepFunction *) _loop               , {}}
 /* 277 */ , {TIMER_TICK     ,    0,  0,  0, (StepFunction *) _loop               , {}}
 
@@ -1302,38 +1379,44 @@ static Telegram tel_input_as_dim_encoder[] =
           // One additional loop to put the telegram into the queue
 /* 284 */ , {TIMER_TICK     ,    0,  0,  0, (StepFunction *) _loop               , {}}
           // After debounce set value
-/* 285 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               , {0xBC, 0x11, 0x01, 0x08, 0x22, 0xE2, 0x00, 0x80, 0xFA}}
+/* 285 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               ,
+             {0xBC, 0x11, 0x01, 0x08, 0x22, 0xE2, 0x00, 0x80, 0xFA}}
           // Long time press -> should change the value
 /* 286 */ , {TIMER_TICK     , 11088,  0,  0, (StepFunction *) _loop               , {}}
           // One additional loop to put the telegram into the queue
 /* 287 */ , {TIMER_TICK     ,    0,  0,  0, (StepFunction *) _loop               , {}}
           // After debounce set value
-/* 288 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               , {0xBC, 0x11, 0x01, 0x08, 0x22, 0xE2, 0x00, 0x80, 0xEC}}
+/* 288 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               ,
+             {0xBC, 0x11, 0x01, 0x08, 0x22, 0xE2, 0x00, 0x80, 0xEC}}
           // Long time press -> should change the value
 /* 289 */ , {TIMER_TICK     , 11088,  0,  0, (StepFunction *) _loop               , {}}
           // One additional loop to put the telegram into the queue
 /* 290 */ , {TIMER_TICK     ,    0,  0,  0, (StepFunction *) _loop               , {}}
           // After debounce set value
-/* 291 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               , {0xBC, 0x11, 0x01, 0x08, 0x22, 0xE2, 0x00, 0x80, 0xDE}}
+/* 291 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               ,
+             {0xBC, 0x11, 0x01, 0x08, 0x22, 0xE2, 0x00, 0x80, 0xDE}}
           // Long time press -> should change the value
 /* 292 */ , {TIMER_TICK     , 11088,  0,  0, (StepFunction *) _loop               , {}}
           // One additional loop to put the telegram into the queue
 /* 293 */ , {TIMER_TICK     ,    0,  0,  0, (StepFunction *) _loop               , {}}
           // After debounce set value
-/* 294 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               , {0xBC, 0x11, 0x01, 0x08, 0x22, 0xE2, 0x00, 0x80, 0xD0}}
+/* 294 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               ,
+             {0xBC, 0x11, 0x01, 0x08, 0x22, 0xE2, 0x00, 0x80, 0xD0}}
           // Long time press -> should change the value
 /* 295 */ , {TIMER_TICK     , 11088,  0,  0, (StepFunction *) _loop               , {}}
           // One additional loop to put the telegram into the queue
 /* 296 */ , {TIMER_TICK     ,    0,  0,  0, (StepFunction *) _loop               , {}}
           // After debounce set value
-/* 297 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               , {0xBC, 0x11, 0x01, 0x08, 0x22, 0xE2, 0x00, 0x80, 0xC2}}
+/* 297 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               ,
+             {0xBC, 0x11, 0x01, 0x08, 0x22, 0xE2, 0x00, 0x80, 0xC2}}
           // Falling edge on channel 5
 /* 298 */ , {TIMER_TICK     ,    0,  0,  0, (StepFunction *) _input5Clear        , {}}
 /* 299 */ , {TIMER_TICK     ,   10,  0,  0, (StepFunction *) _loop               , {}}
           // One additional loop to put the telegram into the queue
 /* 300 */ , {TIMER_TICK     ,    0,  0,  0, (StepFunction *) _loop               , {}}
           // After debounce set value
-/* 301 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               , {0xBC, 0x11, 0x01, 0x08, 0x22, 0xE2, 0x00, 0x80, 0xC2}}
+/* 301 */ , {TEL_TX         ,    9,  0,  0, (StepFunction *) _loop               ,
+             {0xBC, 0x11, 0x01, 0x08, 0x22, 0xE2, 0x00, 0x80, 0xC2}}
 /* 302 */ , {TIMER_TICK     ,    0,  0,  0, (StepFunction *) _loop               , {}}
 /* 303 */ , {TIMER_TICK     ,    0,  0,  0, (StepFunction *) _loop               , {}}
 , {END}

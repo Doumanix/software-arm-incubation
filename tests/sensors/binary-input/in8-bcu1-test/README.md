@@ -20,11 +20,13 @@ build with DIRECT_IO; src/direct_io_build.h is force-included into app_main.cpp 
 | src/dim.cpp, src/dimenc.cpp | generated cases of 2014/15 (Dimmer locking, Dim Encoder, Dim Encoder Locking) |
 | tests/*.tc, tests/*.device, Jung_2118.py | sources of the generated cases |
 
-The scenarios follow the "Szenariokatalog in8 (Jung 2118 REG)" of the project coordination. Each
-scenario carries the ID of its catalogue row in its name (`Scenario: S-01 ...`) and the source of the
-expectation as a comment. `In8Config` starts from the default image of the ETS product database and
-writes the parameter bytes of the catalogue; every object k has the group address
-3/(k div 8)/(k mod 8 + 1). `In8Device` builds on `ScenarioDevice` of tests/common: it sets inputs
+The scenarios are derived from the manual of the Jung 2118 REG. Each scenario carries its ID in its
+name (`Scenario: S-01 ...`) and the source of the expectation as a comment: "D p. 110" is a page of
+the technical documentation `en_2114reg_2118reg_2126reg_td.pdf`, "V 161506" a parameter ID of the
+ETS product database `ets2.vd_`, "P0" to "P3" the parameter bytes of an input, and "assumption:"
+marks a reading where the documentation is silent or ambiguous. `In8Config` starts from the default
+image of the ETS product database and writes the parameter bytes of the scenarios; every object k
+has the group address 3/(k div 8)/(k mod 8 + 1). `In8Device` builds on `ScenarioDevice` of tests/common: it sets inputs
 (the edge is valid after the debounce time of 5 ms), receives group telegrams, lets the time pass in
 steps of 1 ms and records the time of every sent telegram. Times are checked against the nominal
 time 130 ms * 2^base * factor with a tolerance of 2 % (`withinCatalogTolerance()`).

@@ -2,7 +2,6 @@
  *  dim.cpp - Test the 8in dimmer functions
  *
  *  Copyright (c) 2014 Martin Glück <martin@mangari.org>
- *  Copyright (c) 2026 Doumanix <doumanix@gmx.de>
  *
  *  This program is free software; you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License version 3 as
@@ -362,62 +361,84 @@ static Telegram tel_input_as_dimmer_locking[] =
 // check bus return telegram
 /*   1 */   {TIMER_TICK     ,    0,  0,  0, (StepFunction *) _loop               , {}}
           // Bus return action for channel 1
-/*   2 */ , {TEL_TX         ,    8,  0,  0, (StepFunction *) _loop               , {0xBC, 0x11, 0x01, 0x08, 0x1E, 0xE1, 0x00, 0x80}}
+/*   2 */ , {TEL_TX         ,    8,  0,  0, (StepFunction *) _loop               ,
+             {0xBC, 0x11, 0x01, 0x08, 0x1E, 0xE1, 0x00, 0x80}}
           // Bus return action for channel 2
-/*   3 */ , {TEL_TX         ,    8,  0,  0, (StepFunction *) _loop               , {0xBC, 0x11, 0x01, 0x08, 0x1F, 0xE1, 0x00, 0x81}}
+/*   3 */ , {TEL_TX         ,    8,  0,  0, (StepFunction *) _loop               ,
+             {0xBC, 0x11, 0x01, 0x08, 0x1F, 0xE1, 0x00, 0x81}}
 
 // Test channel 2
-/*   4 */ , {TEL_RX         ,    8,  0,  0, (StepFunction *) _loop               , {0xBC, 0x11, 0x14, 0x08, 0x33, 0xE1, 0x00, 0x81}}
+/*   4 */ , {TEL_RX         ,    8,  0,  0, (StepFunction *) _loop               ,
+             {0xBC, 0x11, 0x14, 0x08, 0x33, 0xE1, 0x00, 0x81}}
 /*   5 */ , {TIMER_TICK     ,    0,  0,  0, (StepFunction *) _loop               , {}}
           // After lock ON -> send ON
-/*   6 */ , {TEL_TX         ,    8,  0,  0, (StepFunction *) _loop               , {0xBC, 0x11, 0x01, 0x08, 0x1F, 0xE1, 0x00, 0x81}}
-/*   7 */ , {TEL_RX         ,    8,  0,  0, (StepFunction *) _loop               , {0xBC, 0x11, 0x14, 0x08, 0x33, 0xE1, 0x00, 0x80}}
+/*   6 */ , {TEL_TX         ,    8,  0,  0, (StepFunction *) _loop               ,
+             {0xBC, 0x11, 0x01, 0x08, 0x1F, 0xE1, 0x00, 0x81}}
+/*   7 */ , {TEL_RX         ,    8,  0,  0, (StepFunction *) _loop               ,
+             {0xBC, 0x11, 0x14, 0x08, 0x33, 0xE1, 0x00, 0x80}}
 /*   8 */ , {TIMER_TICK     ,    0,  0,  0, (StepFunction *) _loop               , {}}
           // After lock OFF -> send OFF
-/*   9 */ , {TEL_TX         ,    8,  0,  0, (StepFunction *) _loop               , {0xBC, 0x11, 0x01, 0x08, 0x1F, 0xE1, 0x00, 0x80}}
-/*  10 */ , {TEL_RX         ,    8,  0,  0, (StepFunction *) _loop               , {0xBC, 0x11, 0x14, 0x08, 0x33, 0xE1, 0x00, 0x81}}
+/*   9 */ , {TEL_TX         ,    8,  0,  0, (StepFunction *) _loop               ,
+             {0xBC, 0x11, 0x01, 0x08, 0x1F, 0xE1, 0x00, 0x80}}
+/*  10 */ , {TEL_RX         ,    8,  0,  0, (StepFunction *) _loop               ,
+             {0xBC, 0x11, 0x14, 0x08, 0x33, 0xE1, 0x00, 0x81}}
 /*  11 */ , {TIMER_TICK     ,    0,  0,  0, (StepFunction *) _loop               , {}}
           // After lock ON -> send ON
-/*  12 */ , {TEL_TX         ,    8,  0,  0, (StepFunction *) _loop               , {0xBC, 0x11, 0x01, 0x08, 0x1F, 0xE1, 0x00, 0x81}}
-/*  13 */ , {TEL_RX         ,    8,  0,  0, (StepFunction *) _loop               , {0xBC, 0x11, 0x14, 0x08, 0x33, 0xE1, 0x00, 0x80}}
+/*  12 */ , {TEL_TX         ,    8,  0,  0, (StepFunction *) _loop               ,
+             {0xBC, 0x11, 0x01, 0x08, 0x1F, 0xE1, 0x00, 0x81}}
+/*  13 */ , {TEL_RX         ,    8,  0,  0, (StepFunction *) _loop               ,
+             {0xBC, 0x11, 0x14, 0x08, 0x33, 0xE1, 0x00, 0x80}}
 /*  14 */ , {TIMER_TICK     ,    0,  0,  0, (StepFunction *) _loop               , {}}
           // After lock OFF -> send OFF
-/*  15 */ , {TEL_TX         ,    8,  0,  0, (StepFunction *) _loop               , {0xBC, 0x11, 0x01, 0x08, 0x1F, 0xE1, 0x00, 0x80}}
+/*  15 */ , {TEL_TX         ,    8,  0,  0, (StepFunction *) _loop               ,
+             {0xBC, 0x11, 0x01, 0x08, 0x1F, 0xE1, 0x00, 0x80}}
 
 // Test channel 3
           // Inverted -> 0 lock on, 1 -> lock off
-/*  16 */ , {TEL_RX         ,    8,  0,  0, (StepFunction *) _loop               , {0xBC, 0x11, 0x14, 0x08, 0x34, 0xE1, 0x00, 0x80}}
+/*  16 */ , {TEL_RX         ,    8,  0,  0, (StepFunction *) _loop               ,
+             {0xBC, 0x11, 0x14, 0x08, 0x34, 0xE1, 0x00, 0x80}}
 /*  17 */ , {TIMER_TICK     ,    0,  0,  0, (StepFunction *) _loop               , {}}
           // After lock ON -> send OFF
-/*  18 */ , {TEL_TX         ,    8,  0,  0, (StepFunction *) _loop               , {0xBC, 0x11, 0x01, 0x08, 0x20, 0xE1, 0x00, 0x80}}
-/*  19 */ , {TEL_RX         ,    8,  0,  0, (StepFunction *) _loop               , {0xBC, 0x11, 0x14, 0x08, 0x34, 0xE1, 0x00, 0x81}}
+/*  18 */ , {TEL_TX         ,    8,  0,  0, (StepFunction *) _loop               ,
+             {0xBC, 0x11, 0x01, 0x08, 0x20, 0xE1, 0x00, 0x80}}
+/*  19 */ , {TEL_RX         ,    8,  0,  0, (StepFunction *) _loop               ,
+             {0xBC, 0x11, 0x14, 0x08, 0x34, 0xE1, 0x00, 0x81}}
 /*  20 */ , {TIMER_TICK     ,    0,  0,  0, (StepFunction *) _loop               , {}}
           // After lock off -> no reaction
 /*  21 */ , {TIMER_TICK     ,    0,  0,  0, (StepFunction *) _loop               , {}}
           // Inverted -> 0 lock on, 1 -> lock off
-/*  22 */ , {TEL_RX         ,    8,  0,  0, (StepFunction *) _loop               , {0xBC, 0x11, 0x14, 0x08, 0x34, 0xE1, 0x00, 0x80}}
+/*  22 */ , {TEL_RX         ,    8,  0,  0, (StepFunction *) _loop               ,
+             {0xBC, 0x11, 0x14, 0x08, 0x34, 0xE1, 0x00, 0x80}}
 /*  23 */ , {TIMER_TICK     ,    0,  0,  0, (StepFunction *) _loop               , {}}
           // After lock ON -> send OFF
-/*  24 */ , {TEL_TX         ,    8,  0,  0, (StepFunction *) _loop               , {0xBC, 0x11, 0x01, 0x08, 0x20, 0xE1, 0x00, 0x80}}
-/*  25 */ , {TEL_RX         ,    8,  0,  0, (StepFunction *) _loop               , {0xBC, 0x11, 0x14, 0x08, 0x34, 0xE1, 0x00, 0x81}}
+/*  24 */ , {TEL_TX         ,    8,  0,  0, (StepFunction *) _loop               ,
+             {0xBC, 0x11, 0x01, 0x08, 0x20, 0xE1, 0x00, 0x80}}
+/*  25 */ , {TEL_RX         ,    8,  0,  0, (StepFunction *) _loop               ,
+             {0xBC, 0x11, 0x14, 0x08, 0x34, 0xE1, 0x00, 0x81}}
 /*  26 */ , {TIMER_TICK     ,    0,  0,  0, (StepFunction *) _loop               , {}}
           // After lock off -> no reaction
 /*  27 */ , {TIMER_TICK     ,    0,  0,  0, (StepFunction *) _loop               , {}}
 
 // Test channel 4
-/*  28 */ , {TEL_RX         ,    8,  0,  0, (StepFunction *) _loop               , {0xBC, 0x11, 0x14, 0x08, 0x35, 0xE1, 0x00, 0x81}}
+/*  28 */ , {TEL_RX         ,    8,  0,  0, (StepFunction *) _loop               ,
+             {0xBC, 0x11, 0x14, 0x08, 0x35, 0xE1, 0x00, 0x81}}
 /*  29 */ , {TIMER_TICK     ,    0,  0,  0, (StepFunction *) _loop               , {}}
           // After lock ON -> toggle value
-/*  30 */ , {TEL_TX         ,    8,  0,  0, (StepFunction *) _loop               , {0xBC, 0x11, 0x01, 0x08, 0x21, 0xE1, 0x00, 0x81}}
-/*  31 */ , {TEL_RX         ,    8,  0,  0, (StepFunction *) _loop               , {0xBC, 0x11, 0x14, 0x08, 0x35, 0xE1, 0x00, 0x80}}
+/*  30 */ , {TEL_TX         ,    8,  0,  0, (StepFunction *) _loop               ,
+             {0xBC, 0x11, 0x01, 0x08, 0x21, 0xE1, 0x00, 0x81}}
+/*  31 */ , {TEL_RX         ,    8,  0,  0, (StepFunction *) _loop               ,
+             {0xBC, 0x11, 0x14, 0x08, 0x35, 0xE1, 0x00, 0x80}}
 /*  32 */ , {TIMER_TICK     ,    0,  0,  0, (StepFunction *) _loop               , {}}
           // After lock off -> no reaction
 /*  33 */ , {TIMER_TICK     ,    0,  0,  0, (StepFunction *) _loop               , {}}
-/*  34 */ , {TEL_RX         ,    8,  0,  0, (StepFunction *) _loop               , {0xBC, 0x11, 0x14, 0x08, 0x35, 0xE1, 0x00, 0x81}}
+/*  34 */ , {TEL_RX         ,    8,  0,  0, (StepFunction *) _loop               ,
+             {0xBC, 0x11, 0x14, 0x08, 0x35, 0xE1, 0x00, 0x81}}
 /*  35 */ , {TIMER_TICK     ,    0,  0,  0, (StepFunction *) _loop               , {}}
           // After lock ON -> toggle value
-/*  36 */ , {TEL_TX         ,    8,  0,  0, (StepFunction *) _loop               , {0xBC, 0x11, 0x01, 0x08, 0x21, 0xE1, 0x00, 0x80}}
-/*  37 */ , {TEL_RX         ,    8,  0,  0, (StepFunction *) _loop               , {0xBC, 0x11, 0x14, 0x08, 0x35, 0xE1, 0x00, 0x80}}
+/*  36 */ , {TEL_TX         ,    8,  0,  0, (StepFunction *) _loop               ,
+             {0xBC, 0x11, 0x01, 0x08, 0x21, 0xE1, 0x00, 0x80}}
+/*  37 */ , {TEL_RX         ,    8,  0,  0, (StepFunction *) _loop               ,
+             {0xBC, 0x11, 0x14, 0x08, 0x35, 0xE1, 0x00, 0x80}}
 /*  38 */ , {TIMER_TICK     ,    0,  0,  0, (StepFunction *) _loop               , {}}
           // After lock off -> no reaction
 /*  39 */ , {TIMER_TICK     ,    0,  0,  0, (StepFunction *) _loop               , {}}

@@ -11,19 +11,19 @@
 
 // Source H: MDT technical manual binary inputs BE, 7/2013 (MDT_THB_Binaereingang_01.pdf), pages as given per scenario.
 // Source P: ETS product database MDT_KP_BE_01_Binary_Input_V20a.knxprod, application M-0083_A-0030-20.
-// Set A (catalogue 3.2): A switch rising ON, B falling OFF, C toggle rising (object 11 value for toggling), D toggle
+// Set A: A switch rising ON, B falling OFF, C toggle rising (object 11 value for toggling), D toggle
 // falling (object 16), E send state 1/0 with bus return, F send state 0/1 cyclic every 10 s, G switch-on delay 5 s,
 // H switch-off delay 5 s, I value 10 rising, J value 100 falling, K value 10/100 both edges, L 2 bit 3/0, M 2 bit 2
 // rising, N inactive, O/P grouped ON/OFF on object 70. Time 0 is the moment the edge is valid after the debounce time;
-// the clock starts at the end of the device start-up time (decision F17).
+// the clock starts at the end of the device start-up time (assumption).
 
 // ---------------------------------------------------------------------------------------------------------------------
-// 4.1 EP debouncing
+// EP debouncing
 // ---------------------------------------------------------------------------------------------------------------------
 
 SCENARIO("EP-01 a pulse shorter than the debounce time sends nothing", "[in16][katalog][ep]")
 {
-    // Source: H p. 14-15, P 0x4574 (30 ms); catalogue 4.1 EP-01
+    // Source: H p. 14-15, P 0x4574 (30 ms)
     GIVEN("set A and A = 0")
     {
         In16Device dev('A');
@@ -45,7 +45,7 @@ SCENARIO("EP-01 a pulse shorter than the debounce time sends nothing", "[in16][k
 
 SCENARIO("EP-02 an input that stays sends after the debounce time", "[in16][katalog][ep]")
 {
-    // Source: H p. 14; catalogue 4.1 EP-02
+    // Source: H p. 14
     GIVEN("set A and A = 0")
     {
         In16Device dev('A');
@@ -54,14 +54,14 @@ SCENARIO("EP-02 an input that stays sends after the debounce time", "[in16][kata
         {
             dev.setInputPin('A', true);
             dev.resetClock();
-            dev.runFor(CatalogDebounceMs + 20);
+            dev.runFor(CATALOG_DEBOUNCE_MS + 20);
 
             THEN("30 ms after the edge object 0 is 1")
             {
-                REQUIRE(dev.sentOn(0) == std::vector<unsigned>{1});
-                const unsigned time = dev.sentTimesOn(0)[0];
+                REQUIRE(dev.sentOn(0) == std::vector<uint32_t>{1});
+                const uint32_t time = dev.sentTimesOn(0)[0];
                 CAPTURE(time);
-                REQUIRE(withinCatalogTolerance(time, CatalogDebounceMs));
+                REQUIRE(withinCatalogTolerance(time, CATALOG_DEBOUNCE_MS));
                 REQUIRE(dev.sentCount() == 1);
             }
         }
@@ -69,12 +69,12 @@ SCENARIO("EP-02 an input that stays sends after the debounce time", "[in16][kata
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
-// 4.2 S switching and toggling
+// S switching and toggling
 // ---------------------------------------------------------------------------------------------------------------------
 
 SCENARIO("S-01 A sends ON on the rising edge and nothing on the falling edge", "[in16][katalog][s]")
 {
-    // Source: H p. 23; catalogue 4.2 S-01
+    // Source: H p. 23
     GIVEN("set A")
     {
         In16Device dev('A');
@@ -85,7 +85,7 @@ SCENARIO("S-01 A sends ON on the rising edge and nothing on the falling edge", "
 
             THEN("object 0 is 1")
             {
-                REQUIRE(dev.sentOn(0) == std::vector<unsigned>{1});
+                REQUIRE(dev.sentOn(0) == std::vector<uint32_t>{1});
                 REQUIRE(dev.sentCount() == 1);
             }
 
@@ -107,7 +107,7 @@ SCENARIO("S-01 A sends ON on the rising edge and nothing on the falling edge", "
 
 SCENARIO("S-02 B sends OFF only on the falling edge", "[in16][katalog][s]")
 {
-    // Source: H p. 23, table 14; catalogue 4.2 S-02
+    // Source: H p. 23, table 14
     GIVEN("set A")
     {
         In16Device dev('A');
@@ -121,7 +121,7 @@ SCENARIO("S-02 B sends OFF only on the falling edge", "[in16][katalog][s]")
 
             THEN("only on the falling edge object 5 is 0")
             {
-                REQUIRE(dev.sentOn(5) == std::vector<unsigned>{0});
+                REQUIRE(dev.sentOn(5) == std::vector<uint32_t>{0});
                 REQUIRE(dev.sentCount() == 1);
             }
         }
@@ -130,7 +130,7 @@ SCENARIO("S-02 B sends OFF only on the falling edge", "[in16][katalog][s]")
 
 SCENARIO("S-03 C toggles on the rising edge with value 0 for toggling", "[in16][katalog][s]")
 {
-    // Source: H p. 24; catalogue 4.2 S-03
+    // Source: H p. 24
     GIVEN("set A and object 11 = 0 from the bus")
     {
         In16Device dev('A');
@@ -145,7 +145,7 @@ SCENARIO("S-03 C toggles on the rising edge with value 0 for toggling", "[in16][
 
             THEN("on the rising edge object 10 is 1, nothing else")
             {
-                REQUIRE(dev.sentOn(10) == std::vector<unsigned>{1});
+                REQUIRE(dev.sentOn(10) == std::vector<uint32_t>{1});
                 REQUIRE(dev.sentCount() == 1);
             }
         }
@@ -154,7 +154,7 @@ SCENARIO("S-03 C toggles on the rising edge with value 0 for toggling", "[in16][
 
 SCENARIO("S-04 C toggles on the rising edge with value 1 for toggling", "[in16][katalog][s]")
 {
-    // Source: H p. 24-25; catalogue 4.2 S-04
+    // Source: H p. 24-25
     GIVEN("set A and object 11 = 1 from the bus")
     {
         In16Device dev('A');
@@ -166,7 +166,7 @@ SCENARIO("S-04 C toggles on the rising edge with value 1 for toggling", "[in16][
 
             THEN("object 10 is 0")
             {
-                REQUIRE(dev.sentOn(10) == std::vector<unsigned>{0});
+                REQUIRE(dev.sentOn(10) == std::vector<uint32_t>{0});
                 REQUIRE(dev.sentCount() == 1);
             }
         }
@@ -175,22 +175,22 @@ SCENARIO("S-04 C toggles on the rising edge with value 1 for toggling", "[in16][
 
 SCENARIO("S-05 own sending does not change the value for toggling", "[in16][katalog][s]")
 {
-    // Source: H p. 15, p. 25; catalogue 4.2 S-05
+    // Source: H p. 15, p. 25
     GIVEN("set A, never a telegram on object 11")
     {
         In16Device dev('A');
 
         WHEN("C rises three times")
         {
-            for (int i = 0; i < 3; i++)
+            for (int32_t i = 0; i < 3; i++)
             {
-                dev.press('C', CatalogShortHoldMs);
+                dev.press('C', CATALOG_SHORT_HOLD_MS);
                 dev.runFor(300);
             }
 
             THEN("three times object 10 is 1")
             {
-                REQUIRE(dev.sentOn(10) == std::vector<unsigned>{1, 1, 1});
+                REQUIRE(dev.sentOn(10) == std::vector<uint32_t>{1, 1, 1});
                 REQUIRE(dev.sentCount() == 3);
             }
         }
@@ -199,7 +199,7 @@ SCENARIO("S-05 own sending does not change the value for toggling", "[in16][kata
 
 SCENARIO("S-06 D toggles on the falling edge", "[in16][katalog][s]")
 {
-    // Source: H p. 24; catalogue 4.2 S-06
+    // Source: H p. 24
     GIVEN("set A and object 16 = 0 from the bus")
     {
         In16Device dev('A');
@@ -214,7 +214,7 @@ SCENARIO("S-06 D toggles on the falling edge", "[in16][katalog][s]")
 
             THEN("only on the falling edge object 15 is 1")
             {
-                REQUIRE(dev.sentOn(15) == std::vector<unsigned>{1});
+                REQUIRE(dev.sentOn(15) == std::vector<uint32_t>{1});
                 REQUIRE(dev.sentCount() == 1);
             }
         }
@@ -223,14 +223,14 @@ SCENARIO("S-06 D toggles on the falling edge", "[in16][katalog][s]")
 
 SCENARIO("S-07 an inactive channel sends nothing", "[in16][katalog][s]")
 {
-    // Source: H p. 16, p. 22 (inactive); catalogue 4.2 S-07
+    // Source: H p. 16, p. 22 (inactive)
     GIVEN("set A")
     {
         In16Device dev('A');
 
         WHEN("N rises and falls")
         {
-            dev.press('N', CatalogShortHoldMs);
+            dev.press('N', CATALOG_SHORT_HOLD_MS);
             dev.runFor(100);
 
             THEN("no telegram is sent")
@@ -242,23 +242,23 @@ SCENARIO("S-07 an inactive channel sends nothing", "[in16][katalog][s]")
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
-// 4.3 Z send state, cyclic
+// Z send state, cyclic
 // ---------------------------------------------------------------------------------------------------------------------
 
 SCENARIO("Z-01 E sends its state on both edges", "[in16][katalog][z]")
 {
-    // Source: H p. 26-27; catalogue 4.3 Z-01
+    // Source: H p. 26-27
     GIVEN("set A")
     {
         In16Device dev('A');
 
         WHEN("E rises and falls")
         {
-            dev.press('E', CatalogShortHoldMs);
+            dev.press('E', CATALOG_SHORT_HOLD_MS);
 
             THEN("object 20 is 1, then 0")
             {
-                REQUIRE(dev.sentOn(20) == std::vector<unsigned>{1, 0});
+                REQUIRE(dev.sentOn(20) == std::vector<uint32_t>{1, 0});
                 REQUIRE(dev.sentCount() == 2);
             }
         }
@@ -267,18 +267,18 @@ SCENARIO("Z-01 E sends its state on both edges", "[in16][katalog][z]")
 
 SCENARIO("Z-02 F sends the values of its parameters on both edges", "[in16][katalog][z]")
 {
-    // Source: H p. 27 (example 0/1); catalogue 4.3 Z-02
+    // Source: H p. 27 (example 0/1)
     GIVEN("set A")
     {
         In16Device dev('A');
 
         WHEN("F rises and falls")
         {
-            dev.press('F', CatalogShortHoldMs);
+            dev.press('F', CATALOG_SHORT_HOLD_MS);
 
             THEN("object 25 is 0, then 1")
             {
-                REQUIRE(dev.sentOn(25) == std::vector<unsigned>{0, 1});
+                REQUIRE(dev.sentOn(25) == std::vector<uint32_t>{0, 1});
                 REQUIRE(dev.sentCount() == 2);
             }
         }
@@ -287,8 +287,8 @@ SCENARIO("Z-02 F sends the values of its parameters on both edges", "[in16][kata
 
 SCENARIO("Z-03 F repeats its state every 10 s in the cycle since the start", "[in16][katalog][z]")
 {
-    // Source: H p. 26-27, decision F4 (cycle free from the start, the end of the start-up time by F17); catalogue 4.3
-    // Z-03. The edge lies at 4 s, so that a cycle from the edge and a cycle from the start differ.
+    // Source: H p. 26-27; assumption: cycle free from the start, that is the end of the start-up time. The edge
+    // lies at 4 s, so that a cycle from the edge and a cycle from the start differ.
     GIVEN("set A")
     {
         In16Device dev('A');
@@ -300,13 +300,13 @@ SCENARIO("Z-03 F repeats its state every 10 s in the cycle since the start", "[i
 
             THEN("object 25 is 0 at 4 s and then at 10, 20 and 30 s")
             {
-                REQUIRE(dev.sentOn(25) == std::vector<unsigned>{0, 0, 0, 0});
-                const std::vector<unsigned> times = dev.sentTimesOn(25);
+                REQUIRE(dev.sentOn(25) == std::vector<uint32_t>{0, 0, 0, 0});
+                const std::vector<uint32_t> times = dev.sentTimesOn(25);
                 CAPTURE(times);
                 REQUIRE(withinCatalogTolerance(times[0], 4000));
-                REQUIRE(withinCatalogTolerance(times[1], CatalogCycleMs));
-                REQUIRE(withinCatalogTolerance(times[2], 2 * CatalogCycleMs));
-                REQUIRE(withinCatalogTolerance(times[3], 3 * CatalogCycleMs));
+                REQUIRE(withinCatalogTolerance(times[1], CATALOG_CYCLE_MS));
+                REQUIRE(withinCatalogTolerance(times[2], 2 * CATALOG_CYCLE_MS));
+                REQUIRE(withinCatalogTolerance(times[3], 3 * CATALOG_CYCLE_MS));
             }
         }
     }
@@ -315,7 +315,7 @@ SCENARIO("Z-03 F repeats its state every 10 s in the cycle since the start", "[i
 SCENARIO("Z-04 after the falling edge F repeats the new state in the cycle since the start",
          "[in16][katalog][z]")
 {
-    // Source: H p. 27, decision F4; catalogue 4.3 Z-04
+    // Source: H p. 27; assumption: cycle free from the start
     GIVEN("set A, F rose at 4 s and the cycle runs")
     {
         In16Device dev('A');
@@ -323,20 +323,20 @@ SCENARIO("Z-04 after the falling edge F repeats the new state in the cycle since
 
         WHEN("F falls at 15 s and the time runs until 40 s")
         {
-            dev.runUntil(15000 - CatalogDebounceMs - 1);
+            dev.runUntil(15000 - CATALOG_DEBOUNCE_MS - 1);
             dev.clearSent();
             dev.edgeAt('F', false, 15000);
-            dev.runUntil(4 * CatalogCycleMs + CatalogCycleMs * CatalogTolerancePercent / 100);
+            dev.runUntil(4 * CATALOG_CYCLE_MS + CATALOG_CYCLE_MS * CATALOG_TOLERANCE_PERCENT / 100);
 
             THEN("object 25 is 1 at once and at 20, 30 and 40 s")
             {
-                REQUIRE(dev.sentOn(25) == std::vector<unsigned>{1, 1, 1, 1});
-                const std::vector<unsigned> times = dev.sentTimesOn(25);
+                REQUIRE(dev.sentOn(25) == std::vector<uint32_t>{1, 1, 1, 1});
+                const std::vector<uint32_t> times = dev.sentTimesOn(25);
                 CAPTURE(times);
                 REQUIRE(withinCatalogTolerance(times[0], 15000));
-                REQUIRE(withinCatalogTolerance(times[1], 2 * CatalogCycleMs));
-                REQUIRE(withinCatalogTolerance(times[2], 3 * CatalogCycleMs));
-                REQUIRE(withinCatalogTolerance(times[3], 4 * CatalogCycleMs));
+                REQUIRE(withinCatalogTolerance(times[1], 2 * CATALOG_CYCLE_MS));
+                REQUIRE(withinCatalogTolerance(times[2], 3 * CATALOG_CYCLE_MS));
+                REQUIRE(withinCatalogTolerance(times[3], 4 * CATALOG_CYCLE_MS));
             }
         }
     }
@@ -344,7 +344,7 @@ SCENARIO("Z-04 after the falling edge F repeats the new state in the cycle since
 
 SCENARIO("Z-05 E without cyclic sending does not repeat", "[in16][katalog][z]")
 {
-    // Source: P d_SendCyclic off (K+0x20 = 0C); catalogue 4.3 Z-05
+    // Source: P d_SendCyclic off (K+0x20 = 0C)
     GIVEN("set A")
     {
         In16Device dev('A');
@@ -357,7 +357,7 @@ SCENARIO("Z-05 E without cyclic sending does not repeat", "[in16][katalog][z]")
             THEN("only object 20 = 1, no repetition")
             {
                 // F sends its cycle on object 25 meanwhile (Z-06)
-                REQUIRE(dev.sentOn(20) == std::vector<unsigned>{1});
+                REQUIRE(dev.sentOn(20) == std::vector<uint32_t>{1});
             }
         }
     }
@@ -365,7 +365,7 @@ SCENARIO("Z-05 E without cyclic sending does not repeat", "[in16][katalog][z]")
 
 SCENARIO("Z-06 the cycle sends the value of the input state also before the first edge", "[in16][katalog][z]")
 {
-    // Source: H p. 27 ("Zustand des Eingangs"); catalogue 4.3 Z-06
+    // Source: H p. 27 ("Zustand des Eingangs")
     GIVEN("set A, F = 0 since the start")
     {
         In16Device dev('A');
@@ -376,23 +376,23 @@ SCENARIO("Z-06 the cycle sends the value of the input state also before the firs
 
             THEN("in the cycle object 25 is 1 (value of the falling edge)")
             {
-                REQUIRE(dev.sentOn(25) == std::vector<unsigned>{1, 1});
-                const std::vector<unsigned> times = dev.sentTimesOn(25);
+                REQUIRE(dev.sentOn(25) == std::vector<uint32_t>{1, 1});
+                const std::vector<uint32_t> times = dev.sentTimesOn(25);
                 CAPTURE(times);
-                REQUIRE(withinCatalogTolerance(times[0], CatalogCycleMs));
-                REQUIRE(withinCatalogTolerance(times[1], 2 * CatalogCycleMs));
+                REQUIRE(withinCatalogTolerance(times[0], CATALOG_CYCLE_MS));
+                REQUIRE(withinCatalogTolerance(times[1], 2 * CATALOG_CYCLE_MS));
             }
         }
     }
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
-// 4.4 V switch-on and switch-off delay (5 s)
+// V switch-on and switch-off delay (5 s)
 // ---------------------------------------------------------------------------------------------------------------------
 
 SCENARIO("V-01 G sends ON after the switch-on delay", "[in16][katalog][v]")
 {
-    // Source: H p. 30; catalogue 4.4 V-01
+    // Source: H p. 30
     GIVEN("set A")
     {
         In16Device dev('A');
@@ -405,11 +405,11 @@ SCENARIO("V-01 G sends ON after the switch-on delay", "[in16][katalog][v]")
 
             THEN("object 30 is 1 at 5 s, nothing before")
             {
-                REQUIRE(dev.sentOn(30) == std::vector<unsigned>{1});
+                REQUIRE(dev.sentOn(30) == std::vector<uint32_t>{1});
                 REQUIRE(dev.sentCount() == 1);
-                const unsigned time = dev.sentTimesOn(30)[0];
+                const uint32_t time = dev.sentTimesOn(30)[0];
                 CAPTURE(time);
-                REQUIRE(withinCatalogTolerance(time, CatalogDelayMs));
+                REQUIRE(withinCatalogTolerance(time, CATALOG_DELAY_MS));
             }
         }
     }
@@ -417,7 +417,7 @@ SCENARIO("V-01 G sends ON after the switch-on delay", "[in16][katalog][v]")
 
 SCENARIO("V-02 a switch-on delay ends with the falling edge", "[in16][katalog][v]")
 {
-    // Source: H p. 30, decision F7 (nothing is sent); catalogue 4.4 V-02
+    // Source: H p. 30; assumption: nothing is sent
     GIVEN("set A")
     {
         In16Device dev('A');
@@ -432,7 +432,7 @@ SCENARIO("V-02 a switch-on delay ends with the falling edge", "[in16][katalog][v
             THEN("nothing is sent on object 30")
             {
                 // F sends its cycle on object 25 meanwhile (Z-06)
-                REQUIRE(dev.sentOn(30) == std::vector<unsigned>{});
+                REQUIRE(dev.sentOn(30) == std::vector<uint32_t>{});
             }
         }
     }
@@ -440,13 +440,13 @@ SCENARIO("V-02 a switch-on delay ends with the falling edge", "[in16][katalog][v
 
 SCENARIO("V-03 G sends OFF at once after the switch-on delay", "[in16][katalog][v]")
 {
-    // Source: H p. 30 ("immer der aktuelle Zustand"); catalogue 4.4 V-03, after V-01
+    // Source: H p. 30 ("immer der aktuelle Zustand"), after V-01
     GIVEN("set A after V-01")
     {
         In16Device dev('A');
         dev.setInput('G', true);
         dev.runFor(8000);
-        REQUIRE(dev.sentOn(30) == std::vector<unsigned>{1});
+        REQUIRE(dev.sentOn(30) == std::vector<uint32_t>{1});
         dev.clearSent();
 
         WHEN("G falls")
@@ -455,7 +455,7 @@ SCENARIO("V-03 G sends OFF at once after the switch-on delay", "[in16][katalog][
 
             THEN("object 30 is 0 at once")
             {
-                REQUIRE(dev.sentOn(30) == std::vector<unsigned>{0});
+                REQUIRE(dev.sentOn(30) == std::vector<uint32_t>{0});
                 REQUIRE(dev.sentCount() == 1);
             }
         }
@@ -464,7 +464,7 @@ SCENARIO("V-03 G sends OFF at once after the switch-on delay", "[in16][katalog][
 
 SCENARIO("V-04 H sends OFF after the switch-off delay", "[in16][katalog][v]")
 {
-    // Source: H p. 30; catalogue 4.4 V-04
+    // Source: H p. 30
     GIVEN("set A")
     {
         In16Device dev('A');
@@ -478,12 +478,12 @@ SCENARIO("V-04 H sends OFF after the switch-off delay", "[in16][katalog][v]")
 
             THEN("object 35 is 1 at once and 0 at 6 s")
             {
-                REQUIRE(dev.sentOn(35) == std::vector<unsigned>{1, 0});
+                REQUIRE(dev.sentOn(35) == std::vector<uint32_t>{1, 0});
                 REQUIRE(dev.sentCount() == 2);
-                const std::vector<unsigned> times = dev.sentTimesOn(35);
+                const std::vector<uint32_t> times = dev.sentTimesOn(35);
                 CAPTURE(times);
                 REQUIRE(withinCatalogTolerance(times[0], 0));
-                REQUIRE(withinCatalogTolerance(times[1], 1000 + CatalogDelayMs));
+                REQUIRE(withinCatalogTolerance(times[1], 1000 + CATALOG_DELAY_MS));
             }
         }
     }
@@ -491,7 +491,7 @@ SCENARIO("V-04 H sends OFF after the switch-off delay", "[in16][katalog][v]")
 
 SCENARIO("V-05 a switch-off delay ends with the next rising edge", "[in16][katalog][v]")
 {
-    // Source: H p. 30, decision F7 (nothing is sent); catalogue 4.4 V-05
+    // Source: H p. 30; assumption: nothing is sent
     GIVEN("set A")
     {
         In16Device dev('A');
@@ -507,7 +507,7 @@ SCENARIO("V-05 a switch-off delay ends with the next rising edge", "[in16][katal
             THEN("object 35 is 1 at the first rising edge only, no object 35 = 0")
             {
                 // F sends its cycle on object 25 meanwhile (Z-06)
-                REQUIRE(dev.sentOn(35) == std::vector<unsigned>{1});
+                REQUIRE(dev.sentOn(35) == std::vector<uint32_t>{1});
             }
         }
     }
@@ -515,7 +515,7 @@ SCENARIO("V-05 a switch-off delay ends with the next rising edge", "[in16][katal
 
 SCENARIO("V-06 the switch-on delay sends once", "[in16][katalog][v]")
 {
-    // Source: H p. 30; catalogue 4.4 V-06 (K+0x20 = 00 in the image, F2)
+    // Source: H p. 30 (K+0x20 = 00 in the image; assumption: hidden bits as in the static data of P)
     GIVEN("set A")
     {
         In16Device dev('A');
@@ -528,30 +528,30 @@ SCENARIO("V-06 the switch-on delay sends once", "[in16][katalog][v]")
             THEN("exactly one object 30 = 1")
             {
                 // F sends its cycle on object 25 meanwhile (Z-06)
-                REQUIRE(dev.sentOn(30) == std::vector<unsigned>{1});
+                REQUIRE(dev.sentOn(30) == std::vector<uint32_t>{1});
             }
         }
     }
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
-// 4.5 WS send value
+// WS send value
 // ---------------------------------------------------------------------------------------------------------------------
 
 SCENARIO("WS-01 I sends the value 10 on the rising edge", "[in16][katalog][ws]")
 {
-    // Source: H p. 28; catalogue 4.5 WS-01
+    // Source: H p. 28
     GIVEN("set A")
     {
         In16Device dev('A');
 
         WHEN("I rises and falls")
         {
-            dev.press('I', CatalogShortHoldMs);
+            dev.press('I', CATALOG_SHORT_HOLD_MS);
 
             THEN("object 40 is 10 on the rising edge, nothing else")
             {
-                REQUIRE(dev.sentOn(40) == std::vector<unsigned>{10});
+                REQUIRE(dev.sentOn(40) == std::vector<uint32_t>{10});
                 REQUIRE(dev.sentCount() == 1);
             }
         }
@@ -560,7 +560,7 @@ SCENARIO("WS-01 I sends the value 10 on the rising edge", "[in16][katalog][ws]")
 
 SCENARIO("WS-02 J sends the value 100 on the falling edge", "[in16][katalog][ws]")
 {
-    // Source: H p. 28; catalogue 4.5 WS-02
+    // Source: H p. 28
     GIVEN("set A")
     {
         In16Device dev('A');
@@ -574,7 +574,7 @@ SCENARIO("WS-02 J sends the value 100 on the falling edge", "[in16][katalog][ws]
 
             THEN("object 45 is 100 on the falling edge")
             {
-                REQUIRE(dev.sentOn(45) == std::vector<unsigned>{100});
+                REQUIRE(dev.sentOn(45) == std::vector<uint32_t>{100});
                 REQUIRE(dev.sentCount() == 1);
             }
         }
@@ -583,18 +583,18 @@ SCENARIO("WS-02 J sends the value 100 on the falling edge", "[in16][katalog][ws]
 
 SCENARIO("WS-03 K sends 10 on the rising and 100 on the falling edge", "[in16][katalog][ws]")
 {
-    // Source: H p. 28; catalogue 4.5 WS-03
+    // Source: H p. 28
     GIVEN("set A")
     {
         In16Device dev('A');
 
         WHEN("K rises and falls")
         {
-            dev.press('K', CatalogShortHoldMs);
+            dev.press('K', CATALOG_SHORT_HOLD_MS);
 
             THEN("object 50 is 10, then 100")
             {
-                REQUIRE(dev.sentOn(50) == std::vector<unsigned>{10, 100});
+                REQUIRE(dev.sentOn(50) == std::vector<uint32_t>{10, 100});
                 REQUIRE(dev.sentCount() == 2);
             }
         }
@@ -603,18 +603,18 @@ SCENARIO("WS-03 K sends 10 on the rising and 100 on the falling edge", "[in16][k
 
 SCENARIO("WS-04 L sends forced positioning ON and not active", "[in16][katalog][ws]")
 {
-    // Source: H p. 29, table 22; catalogue 4.5 WS-04
+    // Source: H p. 29, table 22
     GIVEN("set A")
     {
         In16Device dev('A');
 
         WHEN("L rises and falls")
         {
-            dev.press('L', CatalogShortHoldMs);
+            dev.press('L', CATALOG_SHORT_HOLD_MS);
 
             THEN("object 55 (2 bit) is 3, then 0")
             {
-                REQUIRE(dev.sentOn(55) == std::vector<unsigned>{3, 0});
+                REQUIRE(dev.sentOn(55) == std::vector<uint32_t>{3, 0});
                 REQUIRE(dev.sentCount() == 2);
             }
         }
@@ -623,7 +623,7 @@ SCENARIO("WS-04 L sends forced positioning ON and not active", "[in16][katalog][
 
 SCENARIO("WS-05 M sends forced positioning OFF", "[in16][katalog][ws]")
 {
-    // Source: H p. 29; catalogue 4.5 WS-05
+    // Source: H p. 29
     GIVEN("set A")
     {
         In16Device dev('A');
@@ -634,7 +634,7 @@ SCENARIO("WS-05 M sends forced positioning OFF", "[in16][katalog][ws]")
 
             THEN("object 60 (2 bit) is 2")
             {
-                REQUIRE(dev.sentOn(60) == std::vector<unsigned>{2});
+                REQUIRE(dev.sentOn(60) == std::vector<uint32_t>{2});
                 REQUIRE(dev.sentCount() == 1);
             }
         }
@@ -643,20 +643,20 @@ SCENARIO("WS-05 M sends forced positioning OFF", "[in16][katalog][ws]")
 
 SCENARIO("WS-06 I sends its value on every rising edge", "[in16][katalog][ws]")
 {
-    // Source: H p. 28; catalogue 4.5 WS-06
+    // Source: H p. 28
     GIVEN("set A")
     {
         In16Device dev('A');
 
         WHEN("I is pressed short twice")
         {
-            dev.press('I', CatalogShortHoldMs);
+            dev.press('I', CATALOG_SHORT_HOLD_MS);
             dev.runFor(300);
-            dev.press('I', CatalogShortHoldMs);
+            dev.press('I', CATALOG_SHORT_HOLD_MS);
 
             THEN("twice object 40 is 10")
             {
-                REQUIRE(dev.sentOn(40) == std::vector<unsigned>{10, 10});
+                REQUIRE(dev.sentOn(40) == std::vector<uint32_t>{10, 10});
                 REQUIRE(dev.sentCount() == 2);
             }
         }
@@ -664,23 +664,23 @@ SCENARIO("WS-06 I sends its value on every rising edge", "[in16][katalog][ws]")
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
-// 4.6 GS grouped switching
+// GS grouped switching
 // ---------------------------------------------------------------------------------------------------------------------
 
 SCENARIO("GS-01 O sends ON on the rising edge on the object of the pair", "[in16][katalog][gs]")
 {
-    // Source: H p. 21; catalogue 4.6 GS-01
+    // Source: H p. 21
     GIVEN("set A")
     {
         In16Device dev('A');
 
         WHEN("O rises and falls")
         {
-            dev.press('O', CatalogShortHoldMs);
+            dev.press('O', CATALOG_SHORT_HOLD_MS);
 
             THEN("object 70 is 1 on the rising edge, nothing else")
             {
-                REQUIRE(dev.sentOn(70) == std::vector<unsigned>{1});
+                REQUIRE(dev.sentOn(70) == std::vector<uint32_t>{1});
                 REQUIRE(dev.sentCount() == 1);
             }
         }
@@ -689,7 +689,7 @@ SCENARIO("GS-01 O sends ON on the rising edge on the object of the pair", "[in16
 
 SCENARIO("GS-02 P sends OFF on the object of the pair", "[in16][katalog][gs]")
 {
-    // Source: H p. 21, p. 11; catalogue 4.6 GS-02. Object 75 has no group address in set A; no other telegram is sent.
+    // Source: H p. 21, p. 11. Object 75 has no group address in set A; no other telegram is sent.
     GIVEN("set A")
     {
         In16Device dev('A');
@@ -700,7 +700,7 @@ SCENARIO("GS-02 P sends OFF on the object of the pair", "[in16][katalog][gs]")
 
             THEN("object 70 is 0, object 75 never")
             {
-                REQUIRE(dev.sentOn(70) == std::vector<unsigned>{0});
+                REQUIRE(dev.sentOn(70) == std::vector<uint32_t>{0});
                 REQUIRE(dev.sentCount() == 1);
             }
         }
@@ -709,7 +709,7 @@ SCENARIO("GS-02 P sends OFF on the object of the pair", "[in16][katalog][gs]")
 
 SCENARIO("GS-03 the pair O/P in set B is turned round", "[in16][katalog][gs]")
 {
-    // Source: H p. 21 ("umgedreht"); catalogue 4.6 GS-03
+    // Source: H p. 21 ("umgedreht")
     GIVEN("set B")
     {
         In16Device dev('B');
@@ -722,7 +722,7 @@ SCENARIO("GS-03 the pair O/P in set B is turned round", "[in16][katalog][gs]")
 
             THEN("object 70 is 0, then 1")
             {
-                REQUIRE(dev.sentOn(70) == std::vector<unsigned>{0, 1});
+                REQUIRE(dev.sentOn(70) == std::vector<uint32_t>{0, 1});
                 REQUIRE(dev.sentCount() == 2);
             }
         }

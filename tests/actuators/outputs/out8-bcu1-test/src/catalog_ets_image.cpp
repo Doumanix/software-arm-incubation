@@ -12,7 +12,7 @@
 #include <vector>
 #include "catch.hpp"
 
-// Source D: Jung 2138.10 REG technical documentation (de_2138.10reg_td.pdf), catalogue pages as given per scenario.
+// Source D: Jung 2138.10 REG technical documentation (de_2138.10reg_td.pdf), pages as given per scenario.
 // Each scenario repeats the steps and expectations of the catalogue scenario with the same number (catalog_timing.cpp,
 // catalog_forced.cpp), but the device runs on the image of images/ that the test board held after the ETS download
 // of the set. The group addresses come from the address and association tables of that image (2/0/n).
@@ -73,7 +73,7 @@ SCENARIO("T-11 ETS image - feedback 1 follows the switching of the output not th
 
                 THEN("feedback 1 sends 1")
                 {
-                    REQUIRE(dev.sentFeedback(1) == std::vector<unsigned>{1});
+                    REQUIRE(dev.sentFeedback(1) == std::vector<uint32_t>{1});
                 }
             }
         }
@@ -116,7 +116,7 @@ SCENARIO("Z-07 ETS image - on delay runs while the output is forced off the outp
 
 SCENARIO("K-04 ETS image - OR with off delay - output 1 stays on for 1.3 s after OFF", "[out8][katalog][K][ets-abbild]")
 {
-    // Source: D p. 296 (function diagram: time function before the logic), catalogue section 8
+    // Source: D p. 296 (function diagram: time function before the logic)
     GIVEN("the ETS image of set C5, output 1 (OR, off delay 1.3 s) is on by switching ON and logic object 1 is 0")
     {
         Out8Device dev(etsImage("setC5.eep.txt"));
@@ -142,7 +142,8 @@ SCENARIO("K-04 ETS image - OR with off delay - output 1 stays on for 1.3 s after
 SCENARIO("K-08 ETS image - OR with timed function - logic object 1 = 1 keeps output 1 on beyond the 2.6 s",
          "[out8][katalog][K][ets-abbild]")
 {
-    // Source: D p. 296 (function diagram: time function before the logic), interpretation A13, catalogue section 8
+    // Source: D p. 296 (function diagram: time function before the logic); assumption: the timed function only
+    // sees the switching object, the logic works on its output
     GIVEN("the ETS image of set C6, output 1 (OR, timed function 2.6 s) is off and logic object 1 is 0")
     {
         Out8Device dev(etsImage("setC6.eep.txt"));

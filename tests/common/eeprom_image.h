@@ -66,21 +66,20 @@ uint16_t bcu1GroupAddressOfObject(const EepromImage& image, unsigned object);
 
 /**
  * @brief Group address of a communication object of a MASK0701 (BIM112) image, as the device sends it.
- * @details The counterpart of bcu1GroupAddressOfObject(): the same search as ComObjects::firstObjectAddr()
- *          (sblib/src/eib/com_objects.cpp:331), but the tables lie where the system fields of the image point to.
- *          The user EEPROM starts at 0x3f00 (sblib/inc/sblib/eib/userEepromMASK0701.h:25), its system fields are those of
- *          the BCU2 moved down by 0x300 (userEepromMASK0701.h:40, userEepromBCU2.h:181): 0x3f78 address of the address
- *          table, 0x3f7a address of the association table (userEepromBCU2.h:260, 261), 2 bytes each with the low byte
- *          first (UserEeprom::field16(), sblib/src/eib/userEeprom.cpp:234). Both tables are laid out as at the BCU1:
- *          MASK0701 uses AddrTablesMASK0701 (sblib/src/eib/mask0701.cpp:16), that is AddrTablesBCU2 with the layout of
- *          AddrTables() (sblib/inc/sblib/eib/addr_tablesMASK0701.h:21, addr_tablesBCU2.h:20, addr_tables.h:71): 1 octet
- *          number of entries, the first entry of the address table is the own individual address.
+ * @details The counterpart of bcu1GroupAddressOfObject(): the same search as ComObjects::firstObjectAddr(), but the
+ *          tables lie where the system fields of the image point to. The user EEPROM starts at 0x3f00 (constructor of
+ *          UserEepromMASK0701), its system fields are those of the BCU2 moved down by
+ *          UserEepromMASK0701::FieldsShiftMask0701 (0x300): 0x3f78 address of the address table, 0x3f7a address of the
+ *          association table (UserEepromBCU2::addrTabAddr() and assocTabAddr()), 2 bytes each with the low byte first
+ *          (UserEeprom::field16()). Both tables are laid out as at the BCU1: the constructor of MASK0701 uses
+ *          AddrTablesMASK0701, that is AddrTablesBCU2 with the layout of the protected constructor AddrTables():
+ *          1 octet number of entries, the first entry of the address table is the own individual address.
  *
  * @param image - an image of the MASK0701 user EEPROM from 0x3f00
  * @param object - number of the communication object
  * @return the group address, 0 if the object has none
  * @throws std::runtime_error if the image does not start at 0x3f00 or a pointer or table lies outside the image
  */
-uint16_t mask0701GroupAddressOfObject(const EepromImage& image, unsigned object);
+uint16_t mask0701GroupAddressOfObject(const EepromImage& image, uint32_t object);
 
 #endif /* EEPROM_IMAGE_H_ */

@@ -15,17 +15,20 @@
 #include <cstdint>
 #include <vector>
 
-/** Group addresses of the catalogue (section 3): switching n = 1/0/n, additional object k = 1/0/(9+k), feedback n =
+constexpr uint8_t OUT8_OUTPUTS = 8;            //!< outputs and switching objects of the Jung 2138.10
+constexpr uint8_t OUT8_ADDITIONAL_OBJECTS = 4; //!< additional objects (logic, lock or forced positioning)
+
+/** Group addresses of the scenarios: switching n = 1/0/n, additional object k = 1/0/(9+k), feedback n =
  *  1/0/(20+n), central address 1/0/30. */
-constexpr uint16_t catalogueSwitchingAddress(unsigned output)
+constexpr uint16_t catalogueSwitchingAddress(uint32_t output)
 {
     return groupAddress(1, 0, output);
 }
-constexpr uint16_t catalogueAdditionalAddress(unsigned object)
+constexpr uint16_t catalogueAdditionalAddress(uint32_t object)
 {
     return groupAddress(1, 0, 9 + object);
 }
-constexpr uint16_t feedbackAddress(unsigned output)
+constexpr uint16_t feedbackAddress(uint32_t output)
 {
     return groupAddress(1, 0, 20 + output);
 }
@@ -69,9 +72,9 @@ enum class PowerReaction : uint8_t
 /**
  * @brief EEPROM image of the Jung 2138.10 application "Schalten RM, VK, ZF 206001" and its group addresses.
  * @details Starts from the default image of the ETS product database (ets2.vd_, SHA-256 C6EE38BC...0C20BD),
- *          overlays the parameter locations of the scenario catalogue (section 2) and builds the address, association
- *          and communication object tables for the group addresses of catalogue section 3. Outputs and additional
- *          objects are counted from 1 as in the catalogue.
+ *          overlays the parameter locations used by the scenarios and builds the address, association
+ *          and communication object tables for the group addresses of the scenarios. Outputs and additional
+ *          objects are counted from 1 as in the documentation.
  */
 class Out8Config
 {
@@ -80,30 +83,30 @@ public:
      *  every contact opens after bus voltage return (the value the ETS downloads, not the 0 of the default image). */
     Out8Config();
 
-    Out8Config& opener(unsigned output);
-    Out8Config& feedbackInverted(unsigned output);
-    Out8Config& noFeedback(unsigned output);
+    Out8Config& opener(uint32_t output);
+    Out8Config& feedbackInverted(uint32_t output);
+    Out8Config& noFeedback(uint32_t output);
     /** Additional switching address for an output, e.g. 1/0/3 for output 4 (set A). */
-    Out8Config& alsoSwitchedBy(unsigned output, uint16_t address);
+    Out8Config& alsoSwitchedBy(uint32_t output, uint16_t address);
     /** All eight switching objects also listen to the central address 1/0/30 (set A). */
     Out8Config& centralAddressForAll();
 
-    Out8Config& onDelay(unsigned output, unsigned factor, unsigned base = 0);
-    Out8Config& offDelay(unsigned output, unsigned factor, unsigned base = 0);
+    Out8Config& onDelay(uint32_t output, uint32_t factor, uint32_t base = 0);
+    Out8Config& offDelay(uint32_t output, uint32_t factor, uint32_t base = 0);
     /** Timed function (staircase): optional on delay, duration = factor * base. */
-    Out8Config& timedFunction(unsigned output, unsigned onFactor, unsigned offFactor, bool ignoreOff);
+    Out8Config& timedFunction(uint32_t output, uint32_t onFactor, uint32_t offFactor, bool ignoreOff);
 
-    Out8Config& logic(unsigned object, unsigned output, LogicKind kind);
-    Out8Config& lock(unsigned object, unsigned output, LockAction atBegin, LockAction atEnd, bool lockedIsOne);
-    Out8Config& forcedPositioning(unsigned object, unsigned output);
+    Out8Config& logic(uint32_t object, uint32_t output, LogicKind kind);
+    Out8Config& lock(uint32_t object, uint32_t output, LockAction atBegin, LockAction atEnd, bool lockedIsOne);
+    Out8Config& forcedPositioning(uint32_t object, uint32_t output);
 
-    Out8Config& reactionAfterReturn(unsigned output, PowerReaction reaction);
-    Out8Config& reactionOnFailure(unsigned output, PowerReaction reaction);
+    Out8Config& reactionAfterReturn(uint32_t output, PowerReaction reaction);
+    Out8Config& reactionOnFailure(uint32_t output, PowerReaction reaction);
 
     /** Builds the 256 byte image for the EEPROM range 0x100..0x1FF. */
     std::vector<uint8_t> eepromImage() const;
 
-    // Parameter sets of the catalogue, section 3
+    // Parameter sets of the scenarios
     static Out8Config setA();
     static Out8Config setB();
     static Out8Config setC();
@@ -116,15 +119,15 @@ public:
     static Out8Config setD2();
 
 private:
-    void setBit(unsigned address, unsigned bit, bool value);
-    void setField(unsigned address, unsigned shift, unsigned mask, unsigned value);
-    void setTimeBase(unsigned output, unsigned base);
+    void setBit(uint32_t address, uint32_t bit, bool value);
+    void setField(uint32_t address, uint32_t shift, uint32_t mask, uint32_t value);
+    void setTimeBase(uint32_t output, uint32_t base);
 
-    std::vector<uint8_t> image_;                     //!< 0x100..0x1FF
-    bool feedbackPresent_[8];
-    bool central_;
-    std::vector<std::pair<uint16_t, unsigned>> extraAssociations_; //!< group address, output
-    bool forced_[4];
+    std::vector<uint8_t> image;                     //!< 0x100..0x1FF
+    bool feedbackPresent[OUT8_OUTPUTS];
+    bool central;
+    std::vector<std::pair<uint16_t, uint32_t>> extraAssociations; //!< group address, output
+    bool forced[OUT8_ADDITIONAL_OBJECTS];
 };
 
 /**
@@ -132,7 +135,7 @@ private:
  * @details Builds on Out8TestFixture and ScenarioDevice of tests/common. One instance per scenario. Time only
  *          passes in advanceTime(); the application cycle runs after every step until nothing more is sent.
  *          receiveRead(), advanceTime(), sentCount() and clearSent() come from ScenarioDevice.
- *          With an Out8Config the steps use the group addresses of the catalogue (section 3), with an image read
+ *          With an Out8Config the steps use the group addresses of the scenarios, with an image read
  *          from a device those of its address and association tables.
  */
 class Out8Device : public ScenarioDevice
@@ -146,11 +149,11 @@ public:
 
     // --- steps ---
     /** Switching object of an output receives a value. */
-    void receiveSwitching(unsigned output, unsigned value);
+    void receiveSwitching(uint32_t output, uint32_t value);
     /** Additional object (1..4) receives a value: logic input, lock object or forced positioning (2 bit). */
-    void receiveAdditional(unsigned object, unsigned value);
+    void receiveAdditional(uint32_t object, uint32_t value);
     /** A group write telegram with the given 1 bit value on any group address. */
-    void receiveOn(uint16_t address, unsigned value);
+    void receiveOn(uint16_t address, uint32_t value);
     /** Bus power fails and returns: application stops, the relay state is kept, the application starts again. */
     void restartAfterPowerLoss();
     /** As restartAfterPowerLoss(), but the telegrams sent while the application starts again stay observable. */
@@ -158,24 +161,24 @@ public:
 
     // --- observations ---
     /** Contact of the output is closed (pin of the relay driver high). */
-    bool contactClosed(unsigned output) const;
+    bool contactClosed(uint32_t output) const;
     /** Switching state of the output as the catalogue means "on": the contact is closed, for an opener it is open. */
-    bool on(unsigned output) const;
+    bool on(uint32_t output) const;
     /** Bit n-1 is set when output n is on. */
-    unsigned onMask() const;
+    uint32_t onMask() const;
     /** Values of the group write telegrams sent on the feedback address of an output since the last clearSent(). */
-    std::vector<unsigned> sentFeedback(unsigned output) const;
+    std::vector<uint32_t> sentFeedback(uint32_t output) const;
     /** Number of group response telegrams sent on the group address since the last clearSent(). */
     size_t sentResponses(uint16_t address) const;
 
 private:
     void restart();
 
-    Out8TestFixture fixture_;
-    std::vector<uint8_t> image_;
-    uint16_t switchingAddresses_[8];  //!< group address of switching object n at n - 1
-    uint16_t additionalAddresses_[4]; //!< group address of additional object k at k - 1
-    uint16_t feedbackAddresses_[8];   //!< group address of feedback object n at n - 1
+    Out8TestFixture fixture;
+    std::vector<uint8_t> image;
+    uint16_t switchingAddresses[OUT8_OUTPUTS];             //!< group address of switching object n at n - 1
+    uint16_t additionalAddresses[OUT8_ADDITIONAL_OBJECTS]; //!< group address of additional object k at k - 1
+    uint16_t feedbackAddresses[OUT8_OUTPUTS];              //!< group address of feedback object n at n - 1
 };
 
 #endif /* OUT8_DEVICE_H_ */

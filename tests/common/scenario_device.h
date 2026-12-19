@@ -21,6 +21,28 @@ constexpr uint16_t groupAddress(unsigned main, unsigned middle, unsigned sub)
     return static_cast<uint16_t>((main << 11) | (middle << 8) | sub);
 }
 
+constexpr uint8_t OCTET_BITS = 8;          //!< bits of an octet
+constexpr uint16_t LOW_OCTET_MASK = 0x00FF; //!< low octet of a 16 bit value
+constexpr uint32_t LOWEST_BIT_MASK = 0x01;  //!< bit 0
+
+/** High octet of a 16 bit value, which tables and telegrams hold first. */
+constexpr uint8_t highOctet(const uint16_t value)
+{
+    return static_cast<uint8_t>(value >> OCTET_BITS);
+}
+
+/** Low octet of a 16 bit value. */
+constexpr uint8_t lowOctet(const uint16_t value)
+{
+    return static_cast<uint8_t>(value & LOW_OCTET_MASK);
+}
+
+/** True if bit number bit (0 = least significant bit) of value is set. */
+constexpr bool bitIsSet(const uint32_t value, const uint8_t bit)
+{
+    return ((value >> bit) & LOWEST_BIT_MASK) != 0;
+}
+
 /** A telegram the device under test has sent. */
 struct SentTelegram
 {
@@ -62,7 +84,8 @@ public:
      * @brief As start(), but the telegrams the application sends while starting stay observable, e.g. the
      *        reaction after bus voltage return.
      */
-    void startKeepingSent(const std::vector<uint8_t>& eepromImage, int manufacturer, int deviceType, int version);
+    void startKeepingSent(const std::vector<uint8_t>& eepromImage, int32_t manufacturer, int32_t deviceType,
+                          int32_t version);
 
     // --- steps ---
     /** A group write telegram with a 6 bit value (DPT 1, 2, 3) on the group address. */
@@ -73,9 +96,9 @@ public:
      * @brief A group response telegram with a 6 bit value on the group address, e.g. the answer to a read request
      *        the device has sent.
      * @details The object takes the value only if its update flag is set, a group write needs its write flag
-     *          (sblib/src/eib/com_objectsBCU1.cpp:140-150).
+     *          (ComObjectsBCU1::processGroupTelegram()).
      */
-    void receiveResponse(uint16_t address, unsigned value);
+    void receiveResponse(uint16_t address, uint32_t value);
     /** As receiveResponse(), with 1 to 14 data bytes (DPT 5, 7, 9, ...). */
     void receiveResponseData(uint16_t address, const std::vector<uint8_t>& data);
     /** A group read request on the group address. */

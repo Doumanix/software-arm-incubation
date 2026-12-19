@@ -9,7 +9,7 @@
 #include "out8_device.h"
 #include "catch.hpp"
 
-// Source D: Jung 2138.10 REG technical documentation (de_2138.10reg_td.pdf), catalogue pages as given per scenario.
+// Source D: Jung 2138.10 REG technical documentation (de_2138.10reg_td.pdf), pages as given per scenario.
 // Set D: after bus voltage return output 1 opens, output 2 closes, output 3 takes the value before the failure.
 // The return is reproduced as a restart of the application with the kept relay state
 // (Out8Device::restartAfterPowerLoss()).
@@ -125,7 +125,7 @@ SCENARIO("A-05 feedback 2 is sent with the new state after the bus voltage retur
             THEN("the contact of output 2 is closed and feedback 2 sends 1")
             {
                 REQUIRE(dev.contactClosed(2));
-                const std::vector<unsigned> feedback = dev.sentFeedback(2);
+                const std::vector<uint32_t> feedback = dev.sentFeedback(2);
                 REQUIRE_FALSE(feedback.empty());
                 REQUIRE(feedback.back() == 1);
             }
@@ -135,7 +135,7 @@ SCENARIO("A-05 feedback 2 is sent with the new state after the bus voltage retur
 
 SCENARIO("A-06 contact of the opener output 4 is closed after the bus voltage returns", "[out8][katalog][A]")
 {
-    // Source: D p. 298 (behaviour after bus voltage return: close), decision F7 of 2026-11-13: the contact itself.
+    // Source: D p. 298 (behaviour after bus voltage return: close), assumption: the contact itself.
     // Host build without BUSFAIL, see A-01.
     GIVEN("set D and opener output 4 is on by switching ON, the contact is open")
     {
@@ -157,7 +157,7 @@ SCENARIO("A-06 contact of the opener output 4 is closed after the bus voltage re
 
 SCENARIO("A-10 on delay does not delay the closing after the bus voltage returns", "[out8][katalog][A]")
 {
-    // Source: interpretation confirmed on 2026-11-13 (no page in D). Host build without BUSFAIL, see A-01.
+    // Source: assumption (no page in D). Host build without BUSFAIL, see A-01.
     GIVEN("set D and output 8 (return: close, on delay 1.3 s) is open")
     {
         Out8Device dev(Out8Config::setD());
@@ -180,7 +180,7 @@ SCENARIO("A-10 on delay does not delay the closing after the bus voltage returns
 
 SCENARIO("A-11 lock object is 0 after the bus voltage returns - output 7 is no longer locked", "[out8][katalog][A]")
 {
-    // Source: decision F5 of 2026-11-13 (value 0 after return). Host build without BUSFAIL, see A-01. The read
+    // Source: assumption: the additional objects are 0 after the return. Host build without BUSFAIL, see A-01. The read
     // requests of the application for the additional objects get no answer on the host.
     GIVEN("set C and output 7 is locked and off")
     {
@@ -205,8 +205,8 @@ SCENARIO("A-11 lock object is 0 after the bus voltage returns - output 7 is no l
 
 SCENARIO("A-12 contact of the opener output 4 is open after the bus voltage returns", "[out8][katalog][A]")
 {
-    // Source: D p. 298 (behaviour after bus voltage return: open), decision F7 of 2026-11-13: the contact itself,
-    // counterpart of A-06 (set D2 of 2026-11-17). Host build without BUSFAIL, see A-01.
+    // Source: D p. 298 (behaviour after bus voltage return: open), assumption: the contact itself,
+    // counterpart of A-06 (set D2). Host build without BUSFAIL, see A-01.
     GIVEN("set D2 and opener output 4 is off by switching OFF, the contact is closed")
     {
         Out8Device dev(Out8Config::setD2());

@@ -69,7 +69,7 @@ target_compile_definitions(${TARGET} PRIVATE
 set_source_files_properties(${IN8_APP_DIR}/src/app_main.cpp PROPERTIES
     COMPILE_OPTIONS "-include;${CMAKE_CURRENT_SOURCE_DIR}/src/direct_io_build.h")
 
-# The generated cases that agree with the in8 scenario catalogue (section 8); the catalogue scenarios run in the
+# The generated cases that agree with the scenarios derived from the manual; the scenarios run in the
 # complete suite. "IN8 - Dim Encoder Locking" is a deviation of the product ([in8-abweichung]) and not listed here.
 host_test_add_cases(${TARGET} in8
     "IN8 - Dimmer locking"
