@@ -98,7 +98,7 @@ public:
 private:
     unsigned functionOf(unsigned input) const;
 
-    std::vector<uint8_t> image_; //!< 0x100..0x1FF
+    std::vector<uint8_t> image; //!< 0x100..0x1FF
 };
 
 /** Telegrams kept or discarded at the start of an In8Device. */
@@ -162,9 +162,9 @@ public:
 private:
     void stampSent();
 
-    In8TestFixture fixture_;
-    unsigned clockStart_;
-    std::vector<unsigned> sentTimes_; //!< system time of each telegram in sentTelegrams()
+    In8TestFixture fixture;
+    unsigned clockStart;
+    std::vector<unsigned> sentTimes; //!< system time of each telegram in sentTelegrams()
 };
 
 #endif /* IN8_DEVICE_H_ */

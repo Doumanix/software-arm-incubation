@@ -115,25 +115,25 @@ bool withinCatalogTolerance(unsigned measuredMs, unsigned nominalMs)
 // ---------------------------------------------------------------------------------------------------------------------
 
 In8Config::In8Config() :
-    image_(defaultImage, defaultImage + EEPROM_IMAGE_SIZE)
+    image(defaultImage, defaultImage + EEPROM_IMAGE_SIZE)
 {
-    image_[DEBOUNCE_TIME - EEPROM_IMAGE_START] = CATALOG_DEBOUNCE_FACTOR;
-    image_[TELEGRAMS_PER_17_S - EEPROM_IMAGE_START] = CATALOG_TELEGRAMS_PER_17_S;
+    image[DEBOUNCE_TIME - EEPROM_IMAGE_START] = CATALOG_DEBOUNCE_FACTOR;
+    image[TELEGRAMS_PER_17_S - EEPROM_IMAGE_START] = CATALOG_TELEGRAMS_PER_17_S;
     rateLimitEnabled(false);
-    image_[RETURN_DELAY_FACTOR - EEPROM_IMAGE_START] = CATALOG_RETURN_DELAY_FACTOR;
+    image[RETURN_DELAY_FACTOR - EEPROM_IMAGE_START] = CATALOG_RETURN_DELAY_FACTOR;
     for (unsigned address = FIRST_TIME_BASE; address <= LAST_TIME_BASE; address++)
     {
-        image_[address - EEPROM_IMAGE_START] = 0;
+        image[address - EEPROM_IMAGE_START] = 0;
     }
     functions(0, 0, 0, 0);
 }
 
 In8Config& In8Config::functions(uint8_t byte1CE, uint8_t byte1CF, uint8_t byte1D0, uint8_t byte1D1)
 {
-    image_[FUNCTION_BYTES - EEPROM_IMAGE_START] = byte1CE;
-    image_[FUNCTION_BYTES + 1 - EEPROM_IMAGE_START] = byte1CF;
-    image_[FUNCTION_BYTES + 2 - EEPROM_IMAGE_START] = byte1D0;
-    image_[FUNCTION_BYTES + 3 - EEPROM_IMAGE_START] = byte1D1;
+    image[FUNCTION_BYTES - EEPROM_IMAGE_START] = byte1CE;
+    image[FUNCTION_BYTES + 1 - EEPROM_IMAGE_START] = byte1CF;
+    image[FUNCTION_BYTES + 2 - EEPROM_IMAGE_START] = byte1D0;
+    image[FUNCTION_BYTES + 3 - EEPROM_IMAGE_START] = byte1D1;
     return *this;
 }
 
@@ -141,10 +141,10 @@ In8Config& In8Config::input(unsigned input, uint8_t p0, uint8_t p1, uint8_t p2, 
 {
     requireValidInput(input);
     const unsigned first = INPUT_PARAMETERS + 4 * (input - 1) - EEPROM_IMAGE_START;
-    image_[first] = p0;
-    image_[first + 1] = p1;
-    image_[first + 2] = p2;
-    image_[first + 3] = p3;
+    image[first] = p0;
+    image[first + 1] = p1;
+    image[first + 2] = p2;
+    image[first + 3] = p3;
     return *this;
 }
 
@@ -152,13 +152,13 @@ In8Config& In8Config::byteAt(unsigned address, uint8_t value)
 {
     const bool timeBase = (address >= FIRST_TIME_BASE) && (address <= LAST_TIME_BASE);
     REQUIRE((timeBase || (address == RETURN_DELAY_FACTOR)));
-    image_[address - EEPROM_IMAGE_START] = value;
+    image[address - EEPROM_IMAGE_START] = value;
     return *this;
 }
 
 In8Config& In8Config::rateLimitEnabled(bool enabled)
 {
-    uint8_t& byte = image_[RATE_LIMIT_BYTE - EEPROM_IMAGE_START];
+    uint8_t& byte = image[RATE_LIMIT_BYTE - EEPROM_IMAGE_START];
     if (enabled)
     {
         byte &= static_cast<uint8_t>(~(1u << RATE_LIMIT_BIT));
@@ -173,7 +173,7 @@ In8Config& In8Config::rateLimitEnabled(bool enabled)
 unsigned In8Config::functionOf(unsigned input) const
 {
     const unsigned c = input - 1;
-    const uint8_t byte = image_[FUNCTION_BYTES + c / 2 - EEPROM_IMAGE_START];
+    const uint8_t byte = image[FUNCTION_BYTES + c / 2 - EEPROM_IMAGE_START];
     if ((input & 1) != 0)
     {
         return byte & 0x0F;
@@ -183,25 +183,25 @@ unsigned In8Config::functionOf(unsigned input) const
 
 std::vector<uint8_t> In8Config::eepromImage() const
 {
-    std::vector<uint8_t> image(image_);
+    std::vector<uint8_t> result(image);
 
     // Every object has its group address of the scenarios; the addresses are sorted by object number already
     REQUIRE(IN8_OBJECTS + 1 <= MAX_ADDRESSES);
     REQUIRE(IN8_OBJECTS <= MAX_ASSOCIATIONS);
-    std::memset(&image[ADDR_TABLE_COUNT - EEPROM_IMAGE_START], 0, ADDR_TABLE_SIZE);
-    std::memset(&image[ASSOC_TABLE - EEPROM_IMAGE_START], 0, ASSOC_TABLE_SIZE);
+    std::memset(&result[ADDR_TABLE_COUNT - EEPROM_IMAGE_START], 0, ADDR_TABLE_SIZE);
+    std::memset(&result[ASSOC_TABLE - EEPROM_IMAGE_START], 0, ASSOC_TABLE_SIZE);
 
-    image[ADDR_TABLE_COUNT - EEPROM_IMAGE_START] = static_cast<uint8_t>(IN8_OBJECTS + 1);
-    image[ADDR_TABLE_COUNT - EEPROM_IMAGE_START + 1] = OWN_ADDRESS >> 8;
-    image[ADDR_TABLE_COUNT - EEPROM_IMAGE_START + 2] = OWN_ADDRESS & 0xFF;
-    image[ASSOC_TABLE - EEPROM_IMAGE_START] = static_cast<uint8_t>(IN8_OBJECTS);
+    result[ADDR_TABLE_COUNT - EEPROM_IMAGE_START] = static_cast<uint8_t>(IN8_OBJECTS + 1);
+    result[ADDR_TABLE_COUNT - EEPROM_IMAGE_START + 1] = OWN_ADDRESS >> 8;
+    result[ADDR_TABLE_COUNT - EEPROM_IMAGE_START + 2] = OWN_ADDRESS & 0xFF;
+    result[ASSOC_TABLE - EEPROM_IMAGE_START] = static_cast<uint8_t>(IN8_OBJECTS);
     for (unsigned object = 0; object < IN8_OBJECTS; object++)
     {
         const uint16_t address = in8ObjectAddress(object);
-        image[ADDR_TABLE_COUNT - EEPROM_IMAGE_START + 3 + 2 * object] = address >> 8;
-        image[ADDR_TABLE_COUNT - EEPROM_IMAGE_START + 4 + 2 * object] = address & 0xFF;
-        image[ASSOC_TABLE - EEPROM_IMAGE_START + 1 + 2 * object] = static_cast<uint8_t>(object + 1); // index 0 = own address
-        image[ASSOC_TABLE - EEPROM_IMAGE_START + 2 + 2 * object] = static_cast<uint8_t>(object);
+        result[ADDR_TABLE_COUNT - EEPROM_IMAGE_START + 3 + 2 * object] = address >> 8;
+        result[ADDR_TABLE_COUNT - EEPROM_IMAGE_START + 4 + 2 * object] = address & 0xFF;
+        result[ASSOC_TABLE - EEPROM_IMAGE_START + 1 + 2 * object] = static_cast<uint8_t>(object + 1); // index 0 = own address
+        result[ASSOC_TABLE - EEPROM_IMAGE_START + 2 + 2 * object] = static_cast<uint8_t>(object);
     }
 
     // The ETS sets the object types for the function of each input
@@ -210,14 +210,14 @@ std::vector<uint8_t> In8Config::eepromImage() const
         const unsigned function = functionOf(n);
         if (function == FUNCTION_DIM)
         {
-            image[OBJECT_TABLE - EEPROM_IMAGE_START + 2 + 3 * secondaryObject(n) + OBJECT_TYPE_OFFSET] = OBJECT_TYPE_4_BIT;
+            result[OBJECT_TABLE - EEPROM_IMAGE_START + 2 + 3 * secondaryObject(n) + OBJECT_TYPE_OFFSET] = OBJECT_TYPE_4_BIT;
         }
         if (function == FUNCTION_DIM_ENCODER)
         {
-            image[OBJECT_TABLE - EEPROM_IMAGE_START + 2 + 3 * primaryObject(n) + OBJECT_TYPE_OFFSET] = OBJECT_TYPE_1_BYTE;
+            result[OBJECT_TABLE - EEPROM_IMAGE_START + 2 + 3 * primaryObject(n) + OBJECT_TYPE_OFFSET] = OBJECT_TYPE_1_BYTE;
         }
     }
-    return image;
+    return result;
 }
 
 In8Config In8Config::setA()
@@ -320,7 +320,7 @@ In8Config In8Config::setF()
 
 In8Device::In8Device(const In8Config& config, PowerUpTelegrams telegrams, const PowerUpInputs& inputs) :
     ScenarioDevice(&bcu),
-    clockStart_(0)
+    clockStart(0)
 {
     REQUIRE(bcu.userEeprom->startAddr() == EEPROM_IMAGE_START);
     for (unsigned n = 1; n <= IN8_INPUTS; n++)
@@ -401,12 +401,12 @@ void In8Device::runUntil(unsigned clockMs)
 
 void In8Device::resetClock()
 {
-    clockStart_ = millis();
+    clockStart = millis();
 }
 
 unsigned In8Device::clock() const
 {
-    return millis() - clockStart_;
+    return millis() - clockStart;
 }
 
 std::vector<unsigned> In8Device::sentOn(unsigned object) const
@@ -419,13 +419,13 @@ std::vector<unsigned> In8Device::sentTimesOn(unsigned object) const
 {
     requireValidObject(object);
     const std::vector<SentTelegram>& sent = sentTelegrams();
-    REQUIRE(sentTimes_.size() == sent.size());
+    REQUIRE(sentTimes.size() == sent.size());
     std::vector<unsigned> times;
     for (size_t i = 0; i < sent.size(); i++)
     {
         if ((sent[i].destination == in8ObjectAddress(object)) && (sent[i].apci == APCI_GROUP_VALUE_WRITE_PDU))
         {
-            times.push_back(sentTimes_[i] - clockStart_);
+            times.push_back(sentTimes[i] - clockStart);
         }
     }
     return times;
@@ -445,23 +445,23 @@ size_t In8Device::sentCountOn(unsigned firstObject, unsigned lastObject) const
 
 unsigned In8Device::firstSentTime() const
 {
-    REQUIRE(!sentTimes_.empty());
-    REQUIRE(sentTimes_.size() == sentTelegrams().size());
-    return sentTimes_[0] - clockStart_;
+    REQUIRE(!sentTimes.empty());
+    REQUIRE(sentTimes.size() == sentTelegrams().size());
+    return sentTimes[0] - clockStart;
 }
 
 void In8Device::clearSent()
 {
     ScenarioDevice::clearSent();
-    sentTimes_.clear();
+    sentTimes.clear();
 }
 
 void In8Device::stampSent()
 {
     // Every telegram sent since the last call was sent at the current system time
     const size_t count = sentTelegrams().size();
-    while (sentTimes_.size() < count)
+    while (sentTimes.size() < count)
     {
-        sentTimes_.push_back(millis());
+        sentTimes.push_back(millis());
     }
 }

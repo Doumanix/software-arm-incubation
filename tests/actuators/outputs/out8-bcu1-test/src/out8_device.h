@@ -120,11 +120,11 @@ private:
     void setField(unsigned address, unsigned shift, unsigned mask, unsigned value);
     void setTimeBase(unsigned output, unsigned base);
 
-    std::vector<uint8_t> image_;                     //!< 0x100..0x1FF
-    bool feedbackPresent_[8];
-    bool central_;
-    std::vector<std::pair<uint16_t, unsigned>> extraAssociations_; //!< group address, output
-    bool forced_[4];
+    std::vector<uint8_t> image;                     //!< 0x100..0x1FF
+    bool feedbackPresent[8];
+    bool central;
+    std::vector<std::pair<uint16_t, unsigned>> extraAssociations; //!< group address, output
+    bool forced[4];
 };
 
 /**
@@ -171,11 +171,11 @@ public:
 private:
     void restart();
 
-    Out8TestFixture fixture_;
-    std::vector<uint8_t> image_;
-    uint16_t switchingAddresses_[8];  //!< group address of switching object n at n - 1
-    uint16_t additionalAddresses_[4]; //!< group address of additional object k at k - 1
-    uint16_t feedbackAddresses_[8];   //!< group address of feedback object n at n - 1
+    Out8TestFixture fixture;
+    std::vector<uint8_t> image;
+    uint16_t switchingAddresses[8];  //!< group address of switching object n at n - 1
+    uint16_t additionalAddresses[4]; //!< group address of additional object k at k - 1
+    uint16_t feedbackAddresses[8];   //!< group address of feedback object n at n - 1
 };
 
 #endif /* OUT8_DEVICE_H_ */

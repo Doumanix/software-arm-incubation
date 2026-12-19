@@ -99,24 +99,24 @@ namespace
 // ---------------------------------------------------------------------------------------------------------------------
 
 Out8Config::Out8Config() :
-    image_(defaultImage, defaultImage + EEPROM_IMAGE_SIZE),
-    central_(false)
+    image(defaultImage, defaultImage + EEPROM_IMAGE_SIZE),
+    central(false)
 {
-    image_[RETURN_REACTION - EEPROM_IMAGE_START] = ETS_RETURN_REACTION;
-    image_[RETURN_REACTION + 1 - EEPROM_IMAGE_START] = ETS_RETURN_REACTION;
+    image[RETURN_REACTION - EEPROM_IMAGE_START] = ETS_RETURN_REACTION;
+    image[RETURN_REACTION + 1 - EEPROM_IMAGE_START] = ETS_RETURN_REACTION;
     for (unsigned i = 0; i < 8; i++)
     {
-        feedbackPresent_[i] = true;
+        feedbackPresent[i] = true;
     }
     for (unsigned i = 0; i < 4; i++)
     {
-        forced_[i] = false;
+        forced[i] = false;
     }
 }
 
 void Out8Config::setBit(unsigned address, unsigned bit, bool value)
 {
-    uint8_t& byte = image_[address - EEPROM_IMAGE_START];
+    uint8_t& byte = image[address - EEPROM_IMAGE_START];
     if (value)
     {
         byte |= static_cast<uint8_t>(1u << bit);
@@ -129,7 +129,7 @@ void Out8Config::setBit(unsigned address, unsigned bit, bool value)
 
 void Out8Config::setField(unsigned address, unsigned shift, unsigned mask, unsigned value)
 {
-    uint8_t& byte = image_[address - EEPROM_IMAGE_START];
+    uint8_t& byte = image[address - EEPROM_IMAGE_START];
     byte = static_cast<uint8_t>((byte & ~(mask << shift)) | ((value & mask) << shift));
 }
 
@@ -165,20 +165,20 @@ Out8Config& Out8Config::feedbackInverted(unsigned output)
 Out8Config& Out8Config::noFeedback(unsigned output)
 {
     requireValidOutput(output);
-    feedbackPresent_[output - 1] = false;
+    feedbackPresent[output - 1] = false;
     return *this;
 }
 
 Out8Config& Out8Config::alsoSwitchedBy(unsigned output, uint16_t address)
 {
     requireValidOutput(output);
-    extraAssociations_.push_back(std::make_pair(address, output));
+    extraAssociations.push_back(std::make_pair(address, output));
     return *this;
 }
 
 Out8Config& Out8Config::centralAddressForAll()
 {
-    central_ = true;
+    central = true;
     return *this;
 }
 
@@ -243,7 +243,7 @@ Out8Config& Out8Config::forcedPositioning(unsigned object, unsigned output)
     const unsigned j = object - 1;
     setField(ADDITIONAL_OUTPUT + (j >> 1), (j & 1) * 4, 0x0F, output);
     setField(ADDITIONAL_FUNCTION, j * 2, 0x03, static_cast<unsigned>(AdditionalFunction::ForcedPositioning));
-    forced_[j] = true;
+    forced[j] = true;
     return *this;
 }
 
@@ -265,18 +265,18 @@ Out8Config& Out8Config::reactionOnFailure(unsigned output, PowerReaction reactio
 
 std::vector<uint8_t> Out8Config::eepromImage() const
 {
-    std::vector<uint8_t> image(image_);
+    std::vector<uint8_t> result(image);
 
     // Associations of group addresses with communication objects: 0..7 outputs, 8..11 additional, 12..19 feedback
     std::vector<std::pair<uint16_t, unsigned>> associations;
     for (unsigned n = 1; n <= 8; n++)
     {
         associations.push_back(std::make_pair(catalogueSwitchingAddress(n), n - 1));
-        if (central_)
+        if (central)
         {
             associations.push_back(std::make_pair(centralAddress(), n - 1));
         }
-        if (feedbackPresent_[n - 1])
+        if (feedbackPresent[n - 1])
         {
             associations.push_back(std::make_pair(feedbackAddress(n), 11 + n));
         }
@@ -285,9 +285,9 @@ std::vector<uint8_t> Out8Config::eepromImage() const
     {
         associations.push_back(std::make_pair(catalogueAdditionalAddress(k), 7 + k));
     }
-    for (size_t i = 0; i < extraAssociations_.size(); i++)
+    for (size_t i = 0; i < extraAssociations.size(); i++)
     {
-        associations.push_back(std::make_pair(extraAssociations_[i].first, extraAssociations_[i].second - 1));
+        associations.push_back(std::make_pair(extraAssociations[i].first, extraAssociations[i].second - 1));
     }
 
     // The address table is sorted, the own address comes first
@@ -302,16 +302,16 @@ std::vector<uint8_t> Out8Config::eepromImage() const
     REQUIRE(associations.size() <= MAX_ASSOCIATIONS);
 
     // Clear the tables, the default image holds 20 placeholder addresses
-    std::memset(&image[ADDR_TABLE_COUNT - EEPROM_IMAGE_START], 0, ASSOC_TABLE - ADDR_TABLE_COUNT);
-    std::memset(&image[ASSOC_TABLE - EEPROM_IMAGE_START], 0, OBJECT_TABLE - ASSOC_TABLE);
+    std::memset(&result[ADDR_TABLE_COUNT - EEPROM_IMAGE_START], 0, ASSOC_TABLE - ADDR_TABLE_COUNT);
+    std::memset(&result[ASSOC_TABLE - EEPROM_IMAGE_START], 0, OBJECT_TABLE - ASSOC_TABLE);
 
-    image[ADDR_TABLE_COUNT - EEPROM_IMAGE_START] = static_cast<uint8_t>(addresses.size() + 1);
-    image[ADDR_TABLE_COUNT - EEPROM_IMAGE_START + 1] = OWN_ADDRESS >> 8;
-    image[ADDR_TABLE_COUNT - EEPROM_IMAGE_START + 2] = OWN_ADDRESS & 0xFF;
+    result[ADDR_TABLE_COUNT - EEPROM_IMAGE_START] = static_cast<uint8_t>(addresses.size() + 1);
+    result[ADDR_TABLE_COUNT - EEPROM_IMAGE_START + 1] = OWN_ADDRESS >> 8;
+    result[ADDR_TABLE_COUNT - EEPROM_IMAGE_START + 2] = OWN_ADDRESS & 0xFF;
     for (size_t i = 0; i < addresses.size(); i++)
     {
-        image[ADDR_TABLE_COUNT - EEPROM_IMAGE_START + 3 + 2 * i] = addresses[i] >> 8;
-        image[ADDR_TABLE_COUNT - EEPROM_IMAGE_START + 4 + 2 * i] = addresses[i] & 0xFF;
+        result[ADDR_TABLE_COUNT - EEPROM_IMAGE_START + 3 + 2 * i] = addresses[i] >> 8;
+        result[ADDR_TABLE_COUNT - EEPROM_IMAGE_START + 4 + 2 * i] = addresses[i] & 0xFF;
     }
 
     // Association table sorted by the index of the group address (the own address has index 0)
@@ -322,24 +322,24 @@ std::vector<uint8_t> Out8Config::eepromImage() const
         pairs.push_back(std::make_pair(static_cast<unsigned>(index + 1), associations[i].second));
     }
     std::sort(pairs.begin(), pairs.end());
-    image[ASSOC_TABLE - EEPROM_IMAGE_START] = static_cast<uint8_t>(pairs.size());
+    result[ASSOC_TABLE - EEPROM_IMAGE_START] = static_cast<uint8_t>(pairs.size());
     for (size_t i = 0; i < pairs.size(); i++)
     {
-        image[ASSOC_TABLE - EEPROM_IMAGE_START + 1 + 2 * i] = static_cast<uint8_t>(pairs[i].first);
-        image[ASSOC_TABLE - EEPROM_IMAGE_START + 2 + 2 * i] = static_cast<uint8_t>(pairs[i].second);
+        result[ASSOC_TABLE - EEPROM_IMAGE_START + 1 + 2 * i] = static_cast<uint8_t>(pairs[i].first);
+        result[ASSOC_TABLE - EEPROM_IMAGE_START + 2 + 2 * i] = static_cast<uint8_t>(pairs[i].second);
     }
 
     // The ETS makes the additional objects 2 bit objects for forced positioning and 1 bit objects otherwise
     for (unsigned j = 0; j < 4; j++)
     {
         uint8_t type = 0;
-        if (forced_[j])
+        if (forced[j])
         {
             type = 1;
         }
-        image[OBJECT_TABLE - EEPROM_IMAGE_START + 2 + 3 * (8 + j) + OBJECT_TYPE_OFFSET] = type;
+        result[OBJECT_TABLE - EEPROM_IMAGE_START + 2 + 3 * (8 + j) + OBJECT_TYPE_OFFSET] = type;
     }
-    return image;
+    return result;
 }
 
 Out8Config Out8Config::setA()
@@ -463,38 +463,38 @@ Out8Config Out8Config::setD2()
 
 Out8Device::Out8Device(const Out8Config& config) :
     ScenarioDevice(&bcu),
-    image_(config.eepromImage())
+    image(config.eepromImage())
 {
     for (unsigned n = 1; n <= 8; n++)
     {
-        switchingAddresses_[n - 1] = catalogueSwitchingAddress(n);
-        feedbackAddresses_[n - 1] = feedbackAddress(n);
+        switchingAddresses[n - 1] = catalogueSwitchingAddress(n);
+        feedbackAddresses[n - 1] = feedbackAddress(n);
     }
     for (unsigned k = 1; k <= 4; k++)
     {
-        additionalAddresses_[k - 1] = catalogueAdditionalAddress(k);
+        additionalAddresses[k - 1] = catalogueAdditionalAddress(k);
     }
     REQUIRE(bcu.userEeprom->startAddr() == EEPROM_IMAGE_START);
-    start(image_, MANUFACTURER, DEVICETYPE, APPVERSION);
+    start(image, MANUFACTURER, DEVICETYPE, APPVERSION);
 }
 
 Out8Device::Out8Device(const EepromImage& etsImage) :
     ScenarioDevice(&bcu),
-    image_(etsImage.bytes)
+    image(etsImage.bytes)
 {
     REQUIRE(etsImage.startAddress == EEPROM_IMAGE_START);
-    REQUIRE(image_.size() == EEPROM_IMAGE_SIZE);
+    REQUIRE(image.size() == EEPROM_IMAGE_SIZE);
     for (unsigned n = 1; n <= 8; n++)
     {
-        switchingAddresses_[n - 1] = bcu1GroupAddressOfObject(etsImage, FIRST_SWITCHING_OBJECT + n - 1);
-        feedbackAddresses_[n - 1] = bcu1GroupAddressOfObject(etsImage, FIRST_FEEDBACK_OBJECT + n - 1);
+        switchingAddresses[n - 1] = bcu1GroupAddressOfObject(etsImage, FIRST_SWITCHING_OBJECT + n - 1);
+        feedbackAddresses[n - 1] = bcu1GroupAddressOfObject(etsImage, FIRST_FEEDBACK_OBJECT + n - 1);
     }
     for (unsigned k = 1; k <= 4; k++)
     {
-        additionalAddresses_[k - 1] = bcu1GroupAddressOfObject(etsImage, FIRST_ADDITIONAL_OBJECT + k - 1);
+        additionalAddresses[k - 1] = bcu1GroupAddressOfObject(etsImage, FIRST_ADDITIONAL_OBJECT + k - 1);
     }
     REQUIRE(bcu.userEeprom->startAddr() == EEPROM_IMAGE_START);
-    start(image_, MANUFACTURER, DEVICETYPE, APPVERSION);
+    start(image, MANUFACTURER, DEVICETYPE, APPVERSION);
 }
 
 Out8Device::~Out8Device()
@@ -509,12 +509,12 @@ Out8Device::~Out8Device()
     for (unsigned k = 1; k <= ADDITIONAL_OBJECT_COUNT; k++)
     {
         const unsigned shift = (k - 1) * ADDITIONAL_FUNCTION_WIDTH;
-        const unsigned function = (image_[ADDITIONAL_FUNCTION - EEPROM_IMAGE_START] >> shift) & ADDITIONAL_FUNCTION_MASK;
+        const unsigned function = (image[ADDITIONAL_FUNCTION - EEPROM_IMAGE_START] >> shift) & ADDITIONAL_FUNCTION_MASK;
         if (function != static_cast<unsigned>(AdditionalFunction::Lock))
         {
             continue;
         }
-        const unsigned unlocked = (image_[LOCK_POLARITY - EEPROM_IMAGE_START] >> (k - 1)) & LOCK_POLARITY_MASK;
+        const unsigned unlocked = (image[LOCK_POLARITY - EEPROM_IMAGE_START] >> (k - 1)) & LOCK_POLARITY_MASK;
         receiveAdditional(k, unlocked);
     }
 }
@@ -522,13 +522,13 @@ Out8Device::~Out8Device()
 void Out8Device::receiveSwitching(unsigned output, unsigned value)
 {
     requireValidOutput(output);
-    receiveWrite(switchingAddresses_[output - 1], value);
+    receiveWrite(switchingAddresses[output - 1], value);
 }
 
 void Out8Device::receiveAdditional(unsigned object, unsigned value)
 {
     requireValidObject(object);
-    receiveWrite(additionalAddresses_[object - 1], value);
+    receiveWrite(additionalAddresses[object - 1], value);
 }
 
 void Out8Device::receiveOn(uint16_t address, unsigned value)
@@ -571,7 +571,7 @@ bool Out8Device::contactClosed(unsigned output) const
 bool Out8Device::on(unsigned output) const
 {
     requireValidOutput(output);
-    const bool opener = (image_[OPENER_BITS - EEPROM_IMAGE_START] >> (output - 1)) & 0x01;
+    const bool opener = (image[OPENER_BITS - EEPROM_IMAGE_START] >> (output - 1)) & 0x01;
     return contactClosed(output) != opener;
 }
 
@@ -591,7 +591,7 @@ unsigned Out8Device::onMask() const
 std::vector<unsigned> Out8Device::sentFeedback(unsigned output) const
 {
     requireValidOutput(output);
-    return sentValues(feedbackAddresses_[output - 1], APCI_GROUP_VALUE_WRITE_PDU);
+    return sentValues(feedbackAddresses[output - 1], APCI_GROUP_VALUE_WRITE_PDU);
 }
 
 size_t Out8Device::sentResponses(uint16_t address) const
