@@ -50,3 +50,33 @@ SCENARIO("A 2 byte object receives a DPT 9 value", "[scenario-device]")
         }
     }
 }
+
+SCENARIO("A 2 byte object with the update flag takes a group response", "[scenario-device]")
+{
+    // The object of the test application has the update flag (ObjectConfig in test_app.cpp), a group response
+    // sets its value (sblib/src/eib/com_objectsBCU1.cpp:145-149). The test application has no object without it.
+    TestAppFixture fixture;
+    ScenarioDevice device(&bcu);
+    device.start(testAppEepromImage(), TestAppManufacturer, TestAppDeviceType, TestAppVersion);
+
+    GIVEN("the application has started")
+    {
+        const uint16_t address = groupAddress(1, 0, 1);
+        const uint16_t temperature = floatToDpt9(-550); // -5.50 degrees Celsius
+        const std::vector<uint8_t> data = {static_cast<uint8_t>(temperature >> 8),
+                                           static_cast<uint8_t>(temperature & 0xFF)};
+        REQUIRE((bcu.comObjects->objectConfig(TemperatureObject).config & COMCONF_UPDATE) == COMCONF_UPDATE);
+
+        WHEN("a group response with the two data bytes arrives on 1/0/1")
+        {
+            device.receiveResponseData(address, data);
+
+            THEN("the object holds the value and the device sends nothing")
+            {
+                CHECK(bcu.comObjects->objectRead(TemperatureObject) == temperature);
+                CHECK(dpt9ToFloat(static_cast<unsigned short>(bcu.comObjects->objectRead(TemperatureObject))) == -550);
+                CHECK(device.sentCount() == 0);
+            }
+        }
+    }
+}

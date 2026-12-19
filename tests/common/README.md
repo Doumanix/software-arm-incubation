@@ -10,8 +10,8 @@ part that is the same for all of them, so each test project keeps only what belo
 | `host_test.cmake` | sblib path from `cmake/sblib_repo.cmake` (`SB_PATH_TO_SBLIB_REPO` as CMake or environment variable, otherwise the neighbour folder `../software-arm-lib` next to the apps repository with a warning; a relative path is relative to the test project), Catch, `sblib-test_<arch>`, architecture x64/x86, `TARGET`, `host_test_add_executable()` (compile and link options, `HOST_TEST_SOURCE_DIR` = source directory of the test project), `host_test_add_cases()` (one CTest test per case plus the complete suite, JUnit reports) |
 | `host_test_presets.json` | Configure presets `x64`/`x86` with build directory `cmake-build/<preset>`, hidden build presets, test presets |
 | `scenario_device.h`, `scenario_device.cpp` | `ScenarioDevice` for scenario tests (see below), `groupAddress()`; sources in `HOST_TEST_SCENARIO_SOURCES` |
-| `eeprom_image.h`, `eeprom_image.cpp` | `loadEepromImage()`: EEPROM image from a text file (see below), `bcu1GroupAddressOfObject()`; sources in `HOST_TEST_SCENARIO_SOURCES` |
-| `scenario-test/` | Host test of `ScenarioDevice` with a minimal BCU1 application (group write with data bytes, DPT 9) and of the EEPROM image text format (`images/test-app.eep.txt`) |
+| `eeprom_image.h`, `eeprom_image.cpp` | `loadEepromImage()`: EEPROM image from a text file (see below), `bcu1GroupAddressOfObject()`, `mask0701GroupAddressOfObject()`; sources in `HOST_TEST_SCENARIO_SOURCES` |
+| `scenario-test/` | Host test of `ScenarioDevice` with a minimal BCU1 application (group write and group response with data bytes, DPT 9) and of the EEPROM image text format (`images/test-app.eep.txt`, `images/mask0701-tables.eep.txt`) |
 
 ## Use in a test project
 
@@ -64,8 +64,11 @@ the application with its global BCU (any `BcuDefault`: BCU1, BCU2, MASK0701):
 | Kind | Function | Meaning |
 |---|---|---|
 | Step | `start(image, manufacturer, deviceType, version)` | EEPROM image into the user EEPROM and its flash sector, `bcu.begin()`, `setup()`, bus start; the power-up traffic is discarded |
+| Step | `startKeepingSent(image, manufacturer, deviceType, version)` | as `start()`, the power-up traffic stays observable |
 | Step | `receiveWrite(address, value)` | group write with a 6 bit value (DPT 1, 2, 3) |
 | Step | `receiveWriteData(address, data)` | group write with 1 to 14 data bytes (DPT 5, 7, 9, ...) |
+| Step | `receiveResponse(address, value)` | group response with a 6 bit value, e.g. the answer to a read request of the device; taken only by an object with the update flag |
+| Step | `receiveResponseData(address, data)` | group response with 1 to 14 data bytes |
 | Step | `receiveRead(address)` | group read request |
 | Step | `advanceTime(ms)` | lets the simulated time pass |
 | Observation | `sentValues(address, apci)`, `sentCount(address, apci)` | values and number of the telegrams sent on an address since `clearSent()` |
@@ -112,7 +115,8 @@ SCENARIO("Switching on reports the new state", "[catalogue]")
 An EEPROM image read from a device after an ETS download is kept as a text file in the test project,
 e.g. `images/setB.eep.txt`, not as a binary file. Lines starting with `#` are comments; they name the
 source of the image (run, device, ETS project, date) and the SHA-256 of the read bytes. Every other
-line holds 16 bytes in hex after their address:
+line holds 16 bytes in hex after their address; only the last one may hold fewer, if the image ends
+before a multiple of 16 (MASK0701 images up to 0x4905):
 
 ```
 # Read from 1.1.103 after the ETS download, 2026-11-20
@@ -123,7 +127,9 @@ line holds 16 bytes in hex after their address:
 
 `loadEepromImage(HOST_TEST_SOURCE_DIR "/images/setB.eep.txt")` returns the start address and the
 bytes for `ScenarioDevice::start()`. The first data line gives the start address; a gap between two
-lines, a byte that is not two hex digits or a line with more or less than 16 bytes fails the test
-case with the file name and line. `bcu1GroupAddressOfObject(image, object)` returns the group address
-a BCU1 sends an object on, from the address and association tables of the image, so a scenario uses
-the group addresses of the ETS project instead of fixed ones.
+lines, a byte that is not two hex digits, a line with more than 16 bytes or a short line that is not
+the last one fails the test case with the file name and line. `bcu1GroupAddressOfObject(image, object)`
+returns the group address a BCU1 sends an object on, from the address and association tables of the
+image, so a scenario uses the group addresses of the ETS project instead of fixed ones.
+`mask0701GroupAddressOfObject(image, object)` does the same for a MASK0701 (BIM112) image from 0x3f00,
+with the tables where the pointers 0x3f78 and 0x3f7a of the image point to.
