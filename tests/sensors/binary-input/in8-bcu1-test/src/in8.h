@@ -3,7 +3,6 @@
  *
  *  Created on: 17.07.2014
  *      Author: glueck
- *  Copyright (c) 2026 Doumanix <doumanix@gmx.de>
  */
 
 #ifndef IN8_H_
