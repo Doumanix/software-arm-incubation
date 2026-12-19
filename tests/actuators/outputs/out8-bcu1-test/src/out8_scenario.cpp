@@ -171,6 +171,13 @@ Out8Parameters& Out8Parameters::switchingObjectTransmits(const unsigned output)
     return *this;
 }
 
+Out8Parameters& Out8Parameters::invertedFeedback(const unsigned output)
+{
+    REQUIRE(((output >= 1) && (output <= OutputCount)));
+    setBits(APP_REPORT_BACK_INVERT, output - 1, 1, 1);
+    return *this;
+}
+
 std::vector<uint8_t> Out8Parameters::eepromImage() const
 {
     return image;
@@ -183,6 +190,11 @@ Out8Scenario::Out8Scenario() :
 void Out8Scenario::start(const Out8Parameters& parameters)
 {
     ScenarioDevice::start(parameters.eepromImage(), MANUFACTURER, DEVICETYPE, APPVERSION);
+}
+
+void Out8Scenario::startKeepingSent(const Out8Parameters& parameters)
+{
+    ScenarioDevice::startKeepingSent(parameters.eepromImage(), MANUFACTURER, DEVICETYPE, APPVERSION);
 }
 
 void Out8Scenario::receiveSwitching(const unsigned output, const unsigned value)
@@ -201,4 +213,22 @@ bool Out8Scenario::contactClosed(const unsigned output) const
 {
     REQUIRE(((output >= 1) && (output <= OutputCount)));
     return digitalRead(outputPins[output - 1]) != 0;
+}
+
+std::vector<unsigned> Out8Scenario::sentFeedback(const unsigned output) const
+{
+    REQUIRE(((output >= 1) && (output <= OutputCount)));
+    // Object n has the group address 1/0/(n + 1), see the constructor of Out8Parameters
+    const unsigned object = FirstFeedbackObject + output - 1;
+    return sentValues(groupAddress(1, 0, object + 1), APCI_GROUP_VALUE_WRITE_PDU);
+}
+
+void Out8Scenario::checkFeedbackSentOnce(const unsigned values) const
+{
+    for (unsigned output = 1; output <= OutputCount; output++)
+    {
+        INFO("feedback " << output);
+        const std::vector<unsigned> expected = {(values >> (output - 1)) & 1u};
+        CHECK(sentFeedback(output) == expected);
+    }
 }

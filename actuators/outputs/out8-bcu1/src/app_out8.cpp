@@ -692,7 +692,9 @@ void initApplication(int lastRelayState)
 #ifdef BUSFAIL
     relays.updateOutputs();
     busReturnUnlock(primask);
-    _sendFeedbackObjects();
+    // Switching cleared the pending changes. relays.begin() marks every channel as changed, so send all of them, as
+    // _switchObjects() does; the objects are written with interrupts enabled.
+    _sendFeedbackObjects(true);
 #else
     _switchObjects();
 #endif

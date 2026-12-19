@@ -49,3 +49,27 @@ TEST_CASE_METHOD(Out8TestFixture, "OUT8 - Logic after bus voltage return", "[POW
     device.receiveAdditional(LogicObject, 0);
     REQUIRE(device.contactClosed(Output));
 }
+
+TEST_CASE_METHOD(Out8TestFixture, "OUT8 - Feedback after bus voltage return", "[POWER]")
+{
+    // The start reports the state of every output once, with the inversion of its feedback object, and the next
+    // passes of the main loop send nothing more
+    constexpr unsigned CLOSED_OUTPUT = 2;
+    constexpr unsigned INVERTED_OPEN_OUTPUT = 3;
+    constexpr unsigned INVERTED_CLOSED_OUTPUT = 4;
+    constexpr unsigned FEEDBACK_VALUES = (1u << (CLOSED_OUTPUT - 1)) | (1u << (INVERTED_OPEN_OUTPUT - 1));
+    constexpr unsigned PASSES_MS = 1000;
+
+    Out8Scenario device;
+    device.startKeepingSent(Out8Parameters()
+                                    .afterBusVoltageReturn(CLOSED_OUTPUT, BusVoltageReturn::CloseContact)
+                                    .invertedFeedback(INVERTED_OPEN_OUTPUT)
+                                    .afterBusVoltageReturn(INVERTED_CLOSED_OUTPUT, BusVoltageReturn::CloseContact)
+                                    .invertedFeedback(INVERTED_CLOSED_OUTPUT));
+    REQUIRE(device.contactClosed(CLOSED_OUTPUT));
+    REQUIRE(device.contactClosed(INVERTED_CLOSED_OUTPUT));
+    device.checkFeedbackSentOnce(FEEDBACK_VALUES);
+
+    device.advanceTime(PASSES_MS);
+    device.checkFeedbackSentOnce(FEEDBACK_VALUES);
+}

@@ -39,6 +39,8 @@ struct BusFailProbes
     unsigned monitorStarts = 0;   //!< BusVoltage::enable()
     unsigned locks = 0;           //!< sections of busReturnLock()
     unsigned interruptsHeld = 0;  //!< ADC interrupts held back by busReturnLock()
+    unsigned transmitRequests = 0;       //!< objectWrite(), a com object value to send
+    unsigned transmitRequestsMasked = 0; //!< objectWrite() inside a section of busReturnLock()
 };
 
 /**
@@ -60,6 +62,8 @@ public:
      * @details The probes show what setup() did until a case clears them.
      */
     void powerUp(const Out8Parameters& parameters);
+    /** As powerUp(), but the telegrams the application sends while starting stay observable. */
+    void powerUpKeepingSent(const Out8Parameters& parameters);
 
     /** Bus voltage high (above the return threshold) or low (below the failure threshold). */
     void setBusVoltage(bool high);
@@ -89,6 +93,8 @@ public:
 
 private:
     void sample();
+    /** Bus voltage high and the bus fail storage constructed again before setup() reads it. */
+    void prepareColdStart();
 
     WaitHook sampling;
     bool busHigh = true;
