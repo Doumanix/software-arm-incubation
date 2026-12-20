@@ -10,6 +10,7 @@
 #include "roljal_device.h"
 #include "app_main.h"
 #include "app-rol-jal.h"
+#include "blind.h"
 #include "bus_return.h"
 #include "channel.h"
 #include "config.h"
@@ -40,8 +41,8 @@ namespace
     constexpr unsigned CommsTabAddr = 0x3F7C; //!< address of the com object table, little endian
 
     constexpr unsigned AddrTable = 0x4000;
-    constexpr unsigned AssocTable = 0x4010;
-    constexpr unsigned ObjectTable = 0x4020;
+    constexpr unsigned AssocTable = 0x4040;
+    constexpr unsigned ObjectTable = 0x4080;
     constexpr uint16_t FlagsTable = 0x06C5; //!< RAM flags of the com objects, in the user RAM
     constexpr uint16_t ObjectRam = 0x0700;  //!< values of the com objects, two bytes per object
     constexpr unsigned ObjectEntrySize = 4; //!< data pointer (high byte first), config, type
@@ -66,6 +67,34 @@ namespace
     constexpr uint16_t PauseChangeDirMs = 100;
     constexpr uint16_t OpenTimeS = 10;
     constexpr uint8_t MotorOnDelayMs = 10;
+    // Further parameters of a channel as Channel::Channel(), Shutter::Shutter() and Blind::Blind() read them
+    constexpr uint8_t BLIND_TYPE = 0;              //!< first byte of the parameters: blind
+    constexpr uint8_t INACTIVE_TYPE = 0xFF;        //!< first byte of the parameters: channel not active
+    constexpr unsigned SHORT_TIME_OFFSET = 6;      //!< ms, short operation of a shutter, step of a blind
+    constexpr unsigned SLAT_TIME_OFFSET = 8;       //!< ms
+    constexpr unsigned EXTENSION_OFFSET = 58;      //!< percent of the travel time
+    constexpr unsigned CLOSE_TIME_OFFSET = 62;     //!< s
+    constexpr unsigned OPERATION_OFFSET = 65;      //!< options of the operation
+    constexpr unsigned SHORT_OPERATION_Pos = 6;    //!< shutter: short operation on the object "step"
+    constexpr uint8_t SHORT_OPERATION_Msk = 1u << SHORT_OPERATION_Pos;
+    constexpr unsigned CENTRAL_OFFSET = 0x18;      //!< behind the channels and alarms, one byte per channel
+    constexpr uint8_t CENTRAL_ON = 1;
+
+    // Objects with a group address besides "move up/down" of the channels
+    constexpr unsigned CENTRAL_UP_DOWN_OBJECT = 0; //!< central object "move up/down" of all channels
+    constexpr unsigned CENTRAL_OBJECTS = 3;        //!< central objects with one bit: up/down, step, stop
+    constexpr unsigned CHANNEL_ADDRESS_GROUPS = 3; //!< up/down, step and stop of every channel
+    constexpr unsigned ADDRESS_COUNT = 1 + CHANNEL_ADDRESS_GROUPS * ChannelCount + 1; //!< own, channels, central
+    constexpr unsigned ASSOCIATION_COUNT = ADDRESS_COUNT - 1;
+    constexpr unsigned TABLE_COUNT_SIZE = 1;         //!< number of entries in front of the address, association table
+    constexpr unsigned TABLE_ENTRY_SIZE = 2;         //!< an address, an association (address index, object)
+    constexpr unsigned OBJECT_TABLE_HEADER_SIZE = 3; //!< number of objects, address of the RAM flags
+    static_assert(AddrTable + TABLE_COUNT_SIZE + TABLE_ENTRY_SIZE * ADDRESS_COUNT <= AssocTable,
+                  "address table overlaps");
+    static_assert(AssocTable + TABLE_COUNT_SIZE + TABLE_ENTRY_SIZE * ASSOCIATION_COUNT <= ObjectTable,
+                  "association table overlaps");
+    static_assert(ObjectTable + OBJECT_TABLE_HEADER_SIZE + ObjectEntrySize * ObjectCount <= ChannelParameters,
+                  "object table overlaps");
 
     constexpr uint32_t AdcDone = 0x80000000;
     // 10 bit samples, the monitor converts them to mV at the pin (3405 mV full scale) and compares them with the
@@ -129,17 +158,30 @@ RolJalParameters::RolJalParameters() :
     at(CommsTabAddr) = ObjectTable & 0xFF;
     at(CommsTabAddr + 1) = ObjectTable >> 8;
 
-    // Address table: own address, then 1/0/n for the object "move up/down" of channel n
-    at(AddrTable) = ChannelCount + 1;
+    // Address table: own address, then 1/0/n, 1/1/n, 1/2/n for the objects "move up/down", "step", "stop" of
+    // channel n, then 1/3/0 for the central object "move up/down", in ascending order
+    at(AddrTable) = ADDRESS_COUNT;
     setUInt16(AddrTable + 1, OwnAddress);
-    at(AssocTable) = ChannelCount;
-    for (unsigned channel = 1; channel <= ChannelCount; channel++)
+    at(AssocTable) = ASSOCIATION_COUNT;
+    const unsigned channelObjects[CHANNEL_ADDRESS_GROUPS] = {COM_OBJ_UP_DOWN, COM_OBJ_SLAT, COM_OBJ_STOP};
+    const uint16_t firstAddresses[CHANNEL_ADDRESS_GROUPS] = {upDownAddress(0), stepAddress(0), stopAddress(0)};
+    for (unsigned group = 0; group < CHANNEL_ADDRESS_GROUPS; group++)
     {
-        setUInt16(AddrTable + 1 + 2 * channel, upDownAddress(channel));
-        const unsigned association = AssocTable + 1 + 2 * (channel - 1);
-        at(association) = channel;
-        at(association + 1) = FirstChannelObject + (channel - 1) * ObjectsPerChannel + COM_OBJ_UP_DOWN;
+        for (unsigned channel = 1; channel <= ChannelCount; channel++)
+        {
+            const unsigned index = 1 + group * ChannelCount + channel - 1;
+            const uint16_t address = static_cast<uint16_t>(firstAddresses[group] + channel);
+            setUInt16(AddrTable + TABLE_COUNT_SIZE + TABLE_ENTRY_SIZE * index, address);
+            const unsigned association = AssocTable + TABLE_COUNT_SIZE + TABLE_ENTRY_SIZE * (index - 1);
+            at(association) = index;
+            at(association + 1) = FirstChannelObject + (channel - 1) * ObjectsPerChannel + channelObjects[group];
+        }
     }
+    const unsigned centralIndex = ADDRESS_COUNT - 1;
+    setUInt16(AddrTable + TABLE_COUNT_SIZE + TABLE_ENTRY_SIZE * centralIndex, CENTRAL_UP_DOWN_ADDRESS);
+    const unsigned centralAssociation = AssocTable + TABLE_COUNT_SIZE + TABLE_ENTRY_SIZE * (centralIndex - 1);
+    at(centralAssociation) = centralIndex;
+    at(centralAssociation + 1) = CENTRAL_UP_DOWN_OBJECT;
 
     at(ObjectTable) = ObjectCount;
     setUInt16(ObjectTable + 1, FlagsTable);
@@ -148,9 +190,11 @@ RolJalParameters::RolJalParameters() :
         const unsigned entry = ObjectTable + 3 + ObjectEntrySize * object;
         setUInt16(entry, ObjectRam + 2 * object);
         at(entry + 2) = ObjectConfig;
+        const bool central = object < CENTRAL_OBJECTS;
+        const bool channel = (object >= FirstChannelObject) &&
+                             (((object - FirstChannelObject) % ObjectsPerChannel) <= COM_OBJ_STOP);
         uint8_t type = BYTE_1;
-        if ((object >= FirstChannelObject) &&
-            (((object - FirstChannelObject) % ObjectsPerChannel) == COM_OBJ_UP_DOWN))
+        if (central || channel)
         {
             type = BIT_1;
         }
@@ -178,6 +222,43 @@ void RolJalParameters::setUInt16(const unsigned address, const uint16_t value)
 {
     at(address) = value >> 8;
     at(address + 1) = value & 0xFF;
+}
+
+void RolJalParameters::setChannel(const unsigned channel, const RolJalChannel& parameters)
+{
+    REQUIRE(((channel >= 1) && (channel <= ChannelCount)));
+    const unsigned address = ChannelParameters + (channel - 1) * ChannelParametersSize;
+    const bool blind = parameters.slatTimeMs != 0;
+    at(address) = ShutterType;
+    if (blind)
+    {
+        at(address) = BLIND_TYPE;
+    }
+    setUInt16(address + PauseChangeDirOffset, parameters.pauseChangeDirMs);
+    setUInt16(address + OpenTimeOffset, parameters.openTimeS);
+    setUInt16(address + CLOSE_TIME_OFFSET, parameters.closeTimeS);
+    at(address + EXTENSION_OFFSET) = parameters.extensionPercent;
+    at(address + MotorOnDelayOffset) = parameters.motorOnDelayMs;
+    setUInt16(address + SHORT_TIME_OFFSET, parameters.shortTimeMs);
+    setUInt16(address + SLAT_TIME_OFFSET, parameters.slatTimeMs);
+    at(address + OPERATION_OFFSET) &= static_cast<uint8_t>(~SHORT_OPERATION_Msk);
+    if ((!blind) && (parameters.shortTimeMs != 0))
+    {
+        at(address + OPERATION_OFFSET) |= SHORT_OPERATION_Msk;
+    }
+}
+
+void RolJalParameters::disableChannel(const unsigned channel)
+{
+    REQUIRE(((channel >= 1) && (channel <= ChannelCount)));
+    at(ChannelParameters + (channel - 1) * ChannelParametersSize) = INACTIVE_TYPE;
+}
+
+void RolJalParameters::enableCentral(const unsigned channel)
+{
+    REQUIRE(((channel >= 1) && (channel <= ChannelCount)));
+    const unsigned channelsEnd = ChannelParameters + ChannelCount * (ChannelParametersSize + AlarmSize);
+    at(channelsEnd + CENTRAL_OFFSET + channel - 1) = CENTRAL_ON;
 }
 
 std::vector<uint8_t> RolJalParameters::eepromImage() const
@@ -358,6 +439,23 @@ void RolJalDevice::receiveUpDown(const unsigned channel, const unsigned value)
     receiveWrite(upDownAddress(channel), value);
 }
 
+void RolJalDevice::receiveStep(const unsigned channel, const unsigned value)
+{
+    REQUIRE(((channel >= 1) && (channel <= ChannelCount)));
+    receiveWrite(stepAddress(channel), value);
+}
+
+void RolJalDevice::receiveStop(const unsigned channel)
+{
+    REQUIRE(((channel >= 1) && (channel <= ChannelCount)));
+    receiveWrite(stopAddress(channel), 1);
+}
+
+void RolJalDevice::receiveCentralUpDown(const unsigned value)
+{
+    receiveWrite(CENTRAL_UP_DOWN_ADDRESS, value);
+}
+
 void RolJalDevice::receiveUpDownDuringStart(const unsigned channel, const unsigned value)
 {
     REQUIRE(((channel >= 1) && (channel <= ChannelCount)));
@@ -399,6 +497,17 @@ int RolJalDevice::position(const unsigned channel) const
         return -1;
     }
     return chn->currentPosition();
+}
+
+int RolJalDevice::slatPosition(const unsigned channel) const
+{
+    REQUIRE(((channel >= 1) && (channel <= ChannelCount)));
+    Channel* chn = channels[channel - 1];
+    if ((chn == nullptr) || (chn->channelType() != Channel::BLIND))
+    {
+        return -1;
+    }
+    return static_cast<Blind*>(chn)->currentSlatPosition();
 }
 
 const BusFailProbes& RolJalDevice::probes() const

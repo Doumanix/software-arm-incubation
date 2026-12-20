@@ -23,16 +23,36 @@ struct RolJalTestFixture : HostTestFixture
     RolJalTestFixture();
 };
 
+/** Parameters of a channel on its page in the ETS, as far as the cases set them. */
+struct RolJalChannel
+{
+    uint16_t openTimeS = 0;        //!< travel time up
+    uint16_t closeTimeS = 0;       //!< travel time down
+    uint8_t extensionPercent = 0;  //!< travel extension at the end positions, percent of the travel time
+    uint16_t pauseChangeDirMs = 0; //!< reversing pause
+    uint8_t motorOnDelayMs = 0;    //!< start delay of the motor after its relay
+    uint16_t shortTimeMs = 0;      //!< short operation of a shutter or step of the slats of a blind, 0: off
+    uint16_t slatTimeMs = 0;       //!< blind: time of the slats from open to closed; 0: the channel is a shutter
+};
+
 /**
  * @brief Parameters of the rol-jal-bim112 for one case and the user EEPROM image built from them.
  * @details Every channel is a shutter with 10 s for a full move up and down and 100 ms pause on a change of
- *          direction, the motor starts 10 ms after its relay. The tables of the BCU are loaded: the object
- *          "move up/down" of channel n has the group address 1/0/n. Channels are counted from 1.
+ *          direction, the motor starts 10 ms after its relay. The tables of the BCU are loaded: the objects
+ *          "move up/down", "step" and "stop" of channel n have the group addresses 1/0/n, 1/1/n and 1/2/n, the
+ *          central object "move up/down" has 1/3/0. Channels are counted from 1.
  */
 class RolJalParameters
 {
 public:
     RolJalParameters();
+
+    /** The channel becomes a blind (slat time set) or a shutter with the parameters. */
+    void setChannel(unsigned channel, const RolJalChannel& parameters);
+    /** The channel is not active. */
+    void disableChannel(unsigned channel);
+    /** The channel follows the central objects. */
+    void enableCentral(unsigned channel);
 
     /** Image of the user EEPROM 0x3F00..0x4AFF, as it is in the flash. */
     [[nodiscard]] std::vector<uint8_t> eepromImage() const;
@@ -49,6 +69,21 @@ constexpr uint16_t upDownAddress(unsigned channel)
 {
     return groupAddress(1, 0, channel);
 }
+
+/** Group address of the object "step" (stop, slats open/close) of a channel 1..4. */
+constexpr uint16_t stepAddress(unsigned channel)
+{
+    return groupAddress(1, 1, channel);
+}
+
+/** Group address of the object "stop" of a channel 1..4. */
+constexpr uint16_t stopAddress(unsigned channel)
+{
+    return groupAddress(1, 2, channel);
+}
+
+/** Group address of the central object "move up/down" of all channels. */
+constexpr uint16_t CENTRAL_UP_DOWN_ADDRESS = groupAddress(1, 3, 0);
 
 /** Places in the start of the application where a case lets the ADC interrupt come in. */
 enum class StartPoint : uint8_t
@@ -117,6 +152,12 @@ public:
 
     /** The object "move up/down" of the channel receives 0 (up) or 1 (down). */
     void receiveUpDown(unsigned channel, unsigned value);
+    /** The object "step" of the channel receives 0 (up) or 1 (down). */
+    void receiveStep(unsigned channel, unsigned value);
+    /** The object "stop" of the channel receives a telegram. */
+    void receiveStop(unsigned channel);
+    /** The central object "move up/down" receives 0 (up) or 1 (down). */
+    void receiveCentralUpDown(unsigned value);
     /**
      * @brief The same telegram while the start of the application runs (from an action of at()): the BCU takes it,
      *        the main loop does not run until the start has ended.
@@ -127,6 +168,8 @@ public:
     [[nodiscard]] unsigned relays() const;
     /** Position 0..255 of the channel 1..4, -1 without a channel. */
     [[nodiscard]] int position(unsigned channel) const;
+    /** Position 0..255 of the slats of the channel 1..4, -1 without a blind. */
+    [[nodiscard]] int slatPosition(unsigned channel) const;
 
     [[nodiscard]] const BusFailProbes& probes() const;
     void clearProbes();
