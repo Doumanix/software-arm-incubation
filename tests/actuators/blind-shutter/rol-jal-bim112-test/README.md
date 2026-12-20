@@ -4,7 +4,6 @@ Host tests of the rol-jal-bim112 with bus voltage monitoring and of its motor op
 `4ch_bf_ha` (`CHANNEL_COUNT=4`, `BUSFAIL`, `HAND_ACTUATION`). The application is compiled unchanged from
 `actuators/blind-shutter/rol-jal-bim112` and runs on the emulated LPC11xx of the sblib test project; the common part
 is in `tests/common` (see its README).
-The MCUXpresso test project in `tests/actuators/blind-shutter/rol-jal-bim112` is older and independent of this one.
 
 ## Build and run
 
