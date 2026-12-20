@@ -27,6 +27,7 @@ set(ROLJAL_TEST_SRC
     src/roljal_device.h
     src/roljal_device.cpp
     src/bus_voltage_failure.cpp
+    src/motor_operation.cpp
 )
 
 # Application sources as in the CMake project of the application, without the LPC start-up code
@@ -90,4 +91,6 @@ host_test_add_cases(${TARGET} roljal_busfail
     "ROL-JAL BUSFAIL - Late main loop"
     "ROL-JAL BUSFAIL - Both loops sleep during a failure"
     "ROL-JAL BUSFAIL - Relays off while stopped"
+    "ROL-JAL - Central down for all channels"
+    "ROL-JAL - Reversing pause and step of a shutter"
 )
