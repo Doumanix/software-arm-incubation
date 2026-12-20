@@ -1,0 +1,78 @@
+{
+    "version": 8,
+    "cmakeMinimumRequired": {
+        "major": 3,
+        "minor": 28,
+        "patch": 3
+    },
+    "configurePresets": [
+        {
+            "name": "default-build-directory",
+            "description": "Sets the build directory",
+            "hidden": true,
+            "binaryDir": "${sourceDir}/cmake-build/${presetName}"
+        },
+        {
+            "name": "default-generator-ninja-multi-config",
+            "description": "Sets the Ninja Multi Config generator",
+            "hidden": true,
+            "generator": "Ninja Multi-Config"
+        },
+        {
+            "name": "arm",
+            "displayName": "ARM Target",
+            "description": "Generic Toolchain arm-none-eabi of the sblib (cmake/sblib_repo.cmake; compiler from ARM_TOOLCHAIN_PATH, MCUXPRESSO_TOOLCHAIN_PATH or PATH), build directory and Ninja Multi Config generator",
+            "hidden": false,
+            "inherits": [
+                "default-build-directory",
+                "default-generator-ninja-multi-config"
+            ]
+        }
+    ],
+    "buildPresets": [
+        {
+            "name": "debug-arm",
+            "configurePreset": "arm",
+            "configuration": "Debug",
+            "displayName": "ARM Target Debug Build",
+            "description": "Build the standalone firmware of RTR_lcd_voc_rh_sensor-bcu1 in Debug configuration",
+            "hidden": false,
+            "targets": [
+                "RTR_lcd_voc_rh_sensor-bcu1_all"
+            ]
+        },
+        {
+            "name": "release-arm",
+            "configurePreset": "arm",
+            "configuration": "Release",
+            "displayName": "ARM Target Release Build",
+            "description": "Build RTR_lcd_voc_rh_sensor-bcu1 (standalone and Selfbus bootloader) in Release configuration",
+            "hidden": false,
+            "targets": [
+                "RTR_lcd_voc_rh_sensor-bcu1_all",
+                "RTR_lcd_voc_rh_sensor-bcu1_flashstart"
+            ]
+        }
+    ],
+    "workflowPresets": [
+        {
+            "name": "build-arm-all",
+            "description": "Build RTR_lcd_voc_rh_sensor-bcu1 in Release configuration (standalone and Selfbus bootloader) and the standalone firmware in Debug configuration",
+            "displayName": "Build ARM (all configs)",
+            "steps": [
+                {
+                    "type": "configure",
+                    "name": "arm"
+                },
+                {
+                    "type": "build",
+                    "name": "release-arm"
+                },
+                {
+                    "type": "build",
+                    "name": "debug-arm"
+                }
+            ]
+        }
+    ]
+}
