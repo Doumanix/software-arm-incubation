@@ -44,6 +44,11 @@ constexpr uint8_t ReadUserData = 14;                //!< L_Data.req or L_Data.co
 constexpr uint8_t IndUserData = LongestUserData;    //!< A L_Data.ind that waits for its ACK
 constexpr uint8_t NoFrameHeld = 0;                  //!< No frame waits for the end of the running service
 constexpr bool NewFrame = false;                    //!< The received frame is not a repetition
+constexpr bool Repetition = true;                   //!< The received frame repeats the last processed frame
+constexpr uint8_t ReqCheckSum = 0x3d;               //!< Any checksum of a L_Data.req, its repetition repeats it
+constexpr uint8_t FrameCountBitMask = 1 << 5;       //!< FCB in the control field, 3/6/2 6.4.4.2 p.25
+// FCB of a L_Data.req with the control field 53h, 3/6/2 6.4.4.2 p.25
+constexpr bool ReqFrameCountBit = false;
 constexpr uint8_t NoFrameWaiting = 0;               //!< ftFrameOutBufferLength after resetTx() in app_main.cpp
 // FCB of the first frame after a reset, KNX Spec. 3.0 3/6/2 6.4.6 p.27; sendFrameCountBit in app_main.cpp
 constexpr bool FirstFrameCountBit = true;
@@ -171,4 +176,52 @@ TEST_CASE("A L_Data.con waits until the L_Data.ind reaches the repeat limit", "[
     REQUIRE(frameCountBit == FirstFrameCountBit);
     frameCountBit = frameCountBitAfterAck(frameCountBit, NoFrameWaiting);
     REQUIRE(frameCountBit == FirstFrameCountBit);
+}
+
+TEST_CASE("A repetition of the processed L_Data.req gets its ACK while the L_Data.con is held", "[ft12_protocol]")
+{
+    constexpr uint8_t heldConUserData = LongestUserData;
+    Ft12ReceiveState state;
+    state.processed(ReqFrameCountBit, ReqCheckSum);
+
+    // The other side repeats the frame with the same FCB and so the same checksum, KNX Spec. 3.0 3/6/2 6.4.5.3 p.27.
+    // It gets its ACK again, although the L_Data.con of the L_Data.req waits; processVariableFrame() drops it
+    const bool repetition = state.repeated(ReqFrameCountBit, ReqCheckSum);
+    REQUIRE(repetition);
+    REQUIRE(receivedFrameAccepted(heldConUserData, repetition));
+
+    // A new frame has the other FCB and the checksum changes with it; it finds no room for its response and gets no
+    // ACK, 6.4.5.2 p.27
+    constexpr uint8_t newCheckSum = ReqCheckSum + FrameCountBitMask;
+    const bool newFrame = state.repeated(!ReqFrameCountBit, newCheckSum);
+    REQUIRE_FALSE(newFrame);
+    REQUIRE_FALSE(receivedFrameAccepted(heldConUserData, newFrame));
+    REQUIRE(receivedFrameAccepted(NoFrameHeld, NewFrame));
+    REQUIRE(receivedFrameAccepted(heldConUserData, Repetition));
+}
+
+TEST_CASE("A repetition of a processed frame is recognised until the reset of the link", "[ft12_protocol]")
+{
+    constexpr uint8_t heldConUserData = LongestUserData;
+    constexpr uint8_t otherCheckSum = ReqCheckSum + FrameCountBitMask;
+
+    // After a reset no frame was processed (reset() in app_main.cpp)
+    Ft12ReceiveState state;
+    REQUIRE_FALSE(state.repeated(ReqFrameCountBit, ReqCheckSum));
+
+    // processVariableFrame() processes the frame, resetRx() ends its reception. The repetition (same FCB and checksum,
+    // KNX Spec. 3.0 3/6/2 6.4.5.3 p.27) is recognised also after further frames were received, so the L_Data.req does
+    // not go to the bus twice
+    state.processed(ReqFrameCountBit, ReqCheckSum);
+    REQUIRE(state.repeated(ReqFrameCountBit, ReqCheckSum));
+    REQUIRE(state.repeated(ReqFrameCountBit, ReqCheckSum));
+
+    // Same FCB with another checksum is a new frame, it is processed; with a held frame it gets no ACK, 6.4.5.2 p.27
+    const bool newFrame = state.repeated(ReqFrameCountBit, otherCheckSum);
+    REQUIRE_FALSE(newFrame);
+    REQUIRE_FALSE(receivedFrameAccepted(heldConUserData, newFrame));
+
+    // The reset of the remote link forgets the processed frame, 6.4.6 p.27 (reset() in app_main.cpp)
+    state.reset();
+    REQUIRE_FALSE(state.repeated(ReqFrameCountBit, ReqCheckSum));
 }
