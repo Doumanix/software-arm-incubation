@@ -330,12 +330,51 @@ bool newFrameWaits(uint8_t waitingFrameLength);
  * \brief Whether a received frame is acknowledged now.
  * \details The ACK of a received frame does not wait for the ACK of a sent frame, both directions run at the same
  *          time. Only if a frame already waits for the end of the running service (@ref newFrameWaits), there is no
- *          room for the response to a further frame; that frame gets no ACK, and the other side repeats it.
+ *          room for the response to a further new frame; that frame gets no ACK, and the other side repeats it. A
+ *          repetition of the last processed frame needs no room: it gets its ACK again and is not processed, so the
+ *          other side does not give up while the response waits.
  * \param heldUserDataLength User data length of the frame that waits for the end of the running service, 0 if none
+ * \param repetition         true if the received frame is a repetition (@ref Ft12ReceiveState::repeated)
  * \return true if the received frame is acknowledged
- * \note KNX Spec. 3.0 3/6/2 6.4.5.1 p.26 General requirements, 6.4.5.2 p.27 Send/Confirm service (unable to accept)
+ * \note KNX Spec. 3.0 3/6/2 6.4.5.1 p.26 General requirements, 6.4.5.2 p.27 Send/Confirm service (unable to accept),
+ *       6.4.5.3 p.27 Protection against message loss or message duplication
  */
-bool receivedFrameAccepted(uint8_t heldUserDataLength);
+bool receivedFrameAccepted(uint8_t heldUserDataLength, bool repetition);
+
+/**
+ * \brief Receive state of the secondary station: FCB and checksum of the last processed frame.
+ * \details A repetition of the last processed frame gets its ACK again and is not processed a second time. Only a
+ *          reset of the remote link forgets the processed frame.
+ * \note KNX Spec. 3.0 3/6/2 6.4.5.3 p.27 Protection against message loss or message duplication, 6.4.6 p.27 Reset of
+ *       remote link
+ */
+class Ft12ReceiveState
+{
+public:
+    /**
+     * \brief Whether a received frame repeats the last processed frame: same FCB and same checksum.
+     * \param frameCountBit FCB of the received frame
+     * \param checkSum      Checksum of the received frame
+     * \return true if the received frame is a repetition
+     */
+    [[nodiscard]] bool repeated(bool frameCountBit, uint8_t checkSum) const;
+
+    /**
+     * \brief Remember a received frame that is processed now.
+     * \param frameCountBit FCB of the processed frame
+     * \param checkSum      Checksum of the processed frame
+     */
+    void processed(bool frameCountBit, uint8_t checkSum);
+
+    /**
+     * \brief Reset of the remote link: forget the processed frame, the next FCB is 1.
+     */
+    void reset();
+
+private:
+    bool processedFrameCountBit = true;          //!< FCB of the last processed frame
+    int16_t processedCheckSum = InvalidCheckSum; //!< Checksum of the last processed frame, InvalidCheckSum if none
+};
 
 #endif /* FT12_PROTOCOL_H_ */
 /** @}*/

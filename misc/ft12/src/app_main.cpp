@@ -46,9 +46,7 @@ uint32_t lastSerialRecvTime = 0;
 uint32_t lastSerialSendTime = 0;
 
 bool sendFrameCountBit = true;
-bool rcvFrameCountBit = true;
-
-int16_t lastCheckSum = InvalidCheckSum;
+Ft12ReceiveState ft12ReceiveState; //!< FCB and checksum of the last processed frame, forgotten only in reset()
 Timeout ft12AckTimeout;     //!< waiting for ft12 ACK timeout
 Timeout knxRxTimeout;       //!< KNX-Rx LED blinking timeout
 
@@ -78,7 +76,6 @@ void resetRx()
     ftFrameInLen = 0;
     ftFrameType = FT_NONE;
     lastSerialRecvTime = 0;
-    lastCheckSum = InvalidCheckSum;
 }
 
 /**
@@ -88,7 +85,7 @@ void reset()
 {
     serial.clearBuffers();
     sendFrameCountBit = true;
-    rcvFrameCountBit = true;
+    ft12ReceiveState.reset();
     resetTx();
     resetRx();
     ftFrameHeldUserDataLength = 0;
@@ -446,18 +443,12 @@ bool processVariableFrame(const uint8_t* emiFrame, const uint8_t emiFrameLength)
         return false;
     }
 
-    // Compare cf.frameCountBit and checksum with last received once
-    if (cf.frameCountBit == rcvFrameCountBit)
+    if (ft12ReceiveState.repeated(cf.frameCountBit, checkSum))
     {
-        if ((checkSum == lastCheckSum) && (lastCheckSum != InvalidCheckSum))
-        {
-            // Same cf.frameCountBit and checksum => ignore already received repeated frame
-            ///\todo maybe we need to send our last L_Data_Con?
-            return true;
-        }
+        // Repetition of the last processed frame, 3/6/2 6.4.5.3: it got its ACK again and is not processed twice
+        return true;
     }
-    rcvFrameCountBit = cf.frameCountBit;
-    lastCheckSum = checkSum;
+    ft12ReceiveState.processed(cf.frameCountBit, checkSum);
 
     uint8_t * emiSendBuffer;
     auto emiCode = static_cast<EmiCode>(emiFrame[5]);
@@ -690,12 +681,18 @@ void loop()
                     break;
 
                 case FtError::FT_NO_ERROR:
-                    if (!receivedFrameAccepted(ftFrameHeldUserDataLength))
+                {
+                    // A repetition gets its ACK again and is dropped in processVariableFrame()
+                    const FtControlField receivedCf = controlFieldFromByte(ftFrameIn[4]);
+                    const uint8_t receivedCheckSum = ftFrameIn[ftFrameInLen - 2];
+                    const bool repetition = ft12ReceiveState.repeated(receivedCf.frameCountBit, receivedCheckSum);
+                    if (!receivedFrameAccepted(ftFrameHeldUserDataLength, repetition))
                     {
                         // No room for a further response; without the ACK the other side repeats the frame
                         resetRx();
                         break;
                     }
+                }
                     sendFt12Ack();
                     dump(
                         if (ackPending())
