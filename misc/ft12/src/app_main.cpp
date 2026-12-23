@@ -54,11 +54,15 @@ Timeout knxRxTimeout;       //!< KNX-Rx LED blinking timeout
 
 FtFrameType ftFrameType = FT_NONE;
 
+/** User data length of the frame in ftFrameOut that waits for the end of the running service, 0 if none */
+uint8_t ftFrameHeldUserDataLength = 0;
+
 bool ackPending()
 {
-    const auto stopped = ft12AckTimeout.stopped();
-    const auto expired = ft12AckTimeout.expired();
-    return !stopped && !expired;
+    // The sent frame waits for its ACK until its service ends with the ACK or at the repeat limit, the same
+    // condition as for a held frame. Asking the time-out here would stop it when it just expired
+    // (Timeout::expired()), and the frame would never be repeated.
+    return newFrameWaits(ftFrameOutBufferLength);
 }
 
 void resetTx()
@@ -87,6 +91,7 @@ void reset()
     rcvFrameCountBit = true;
     resetTx();
     resetRx();
+    ftFrameHeldUserDataLength = 0;
 }
 
 uint8_t * getFtFrameOut()
@@ -130,31 +135,8 @@ void sendFt12withAckWaiting(uint8_t* frame, const int32_t frameSize)
         return;
     }
 
-    // ReSharper disable once CppDFAArrayIndexOutOfBounds
-    FtControlField cf  = controlFieldFromByte(frame[CONTROL_FIELD_POSITION]);
-    if (cf.frameCountBitValid && ackPending())
-    {
-        ///\todo This happens, when calimero sends a non-blocking frame, followed by another frame
-        // E.g. non-blocking TL4 T_ACK followed by blocking T_DataConnected within
-        // #68#09#09#68 #73#11#00#00#00#FF#C0#60#C2#65#16 (calimero log: sending FT1.2 frame, non-blocking, attempt 1)
-        // #68#17#17#68 #53#11#0C#00#00#FF#C0#6E#46#F8#BF#3D#90#02#13#49#84#5E#AF#67#AB#F5#5D#BA#16 (calimero log: sending FT1.2 frame, blocking, attempt 1)
-        // Maybe this is a bug in calimero related to https://github.com/calimero-project/calimero-core/issues/91
-
-        //debugFatal();
-        uint8_t operand;
-        if (cf.frameCountBit) // we flip 5.bit, so calculate new checksum
-        {
-            operand = -(1 << 5);
-        }
-        else
-        {
-            operand = +(1 << 5);
-        }
-        frame[frameSize - 2] = (frame[frameSize - 2] + operand) % 256; // set checksum for flipped frameCountBit
-        cf.frameCountBit = !cf.frameCountBit; // flip frameCountBit
-        // ReSharper disable once CppDFAArrayIndexOutOfBounds
-        frame[CONTROL_FIELD_POSITION] = controlFieldToByte(cf);
-    }
+    // A new frame never meets a frame that waits for its ACK, sendVariableFrame() holds it back until the service ends
+    // and sets the FCB of the new service then. So the FCB is not alternated in the frame only.
     resetTx();
 
     ftFrameOutBufferLength = frameSize;
@@ -336,17 +318,42 @@ void sendVariableFrame(uint8_t* frame, const FtFunctionCode& funcCode, const Emi
     // This is a VERY, VERY dirty hack for older Selfbus devices with default knx address 0.0.0
     dirtyCheckAndReplaceInvalidDefaultSenderAddress(frame, funcCode, emi, userDataLength);
 
+    // The message code is written before the frame is held, sendHeldFrame() needs it
+    frame[MESSAGE_CODE_INDEX] = emi;
+    if (newFrameWaits(ftFrameOutBufferLength))
+    {
+        // The frame (always ftFrameOut) waits there for the end of the running service and gets its control field
+        // with the FCB of the new service then, sendHeldFrame()
+        ftFrameHeldUserDataLength = userDataLength;
+        return;
+    }
+
     const FtControlField cf { true, true, sendFrameCountBit, true, funcCode };
     frame[0] = FT_VARIABLE_START;
     frame[1] = userDataLength;
     frame[2] = userDataLength;
     frame[3] = FT_VARIABLE_START;
     frame[4] = controlFieldToByte(cf);
-    frame[5] = emi;
 
     frame[4 + userDataLength] = calcCheckSum(frame, userDataLength);
     frame[5 + userDataLength] = FT_END;
     sendFt12withAckWaiting(frame, userDataLength + VARIABLE_FRAME_HEADER_LENGTH);
+}
+
+/**
+ * \brief Send the frame held back in ftFrameOut, when the service of the previous frame has ended.
+ * \note KNX Spec. 3.0 3/6/2 6.4.5.2 p.26 Send/Confirm service, 6.4.5.3 p.27 the FCB alternates for the new service
+ */
+void sendHeldFrame()
+{
+    if ((ftFrameHeldUserDataLength == 0) || newFrameWaits(ftFrameOutBufferLength))
+    {
+        return;
+    }
+    const uint8_t userDataLength = ftFrameHeldUserDataLength;
+    ftFrameHeldUserDataLength = 0;
+    const auto emi = static_cast<EmiCode>(ftFrameOut[MESSAGE_CODE_INDEX]);
+    sendVariableFrame(ftFrameOut, FC_SEND_UDAT, emi, userDataLength);
 }
 
 /**
@@ -590,6 +597,7 @@ void loop()
                     )
                     sendFrameCountBit = frameCountBitAfterAck(sendFrameCountBit, ftFrameOutBufferLength);
                     resetTx();
+                    sendHeldFrame();
                     digitalWrite(LED_SERIAL_RX, LED_OFF);
                     continue;
                 }
@@ -646,7 +654,7 @@ void loop()
                     dump(
                         if (ackPending())
                         {
-                            /// This may happen, see sendFt12withAckWaiting(..) for details
+                            /// This may happen, both directions run at the same time (3/6/2 6.4.5.1)
                             softUART.println("ERROR FT_FIXED_START: ACK pending");
                         }
                     );
@@ -682,11 +690,17 @@ void loop()
                     break;
 
                 case FtError::FT_NO_ERROR:
+                    if (!receivedFrameAccepted(ftFrameHeldUserDataLength))
+                    {
+                        // No room for a further response; without the ACK the other side repeats the frame
+                        resetRx();
+                        break;
+                    }
                     sendFt12Ack();
                     dump(
                         if (ackPending())
                         {
-                            /// This may happen, see sendFt12withAckWaiting(..) for details
+                            /// This may happen, both directions run at the same time (3/6/2 6.4.5.1)
                             softUART.println("ERROR FT_VARIABLE_START: ACK pending");
                         }
                     );
@@ -708,6 +722,8 @@ void loop()
     if (ft12AckTimeout.expired())
     {
         sendFt12RepeatedFrame();
+        // The service may have ended at the repeat limit
+        sendHeldFrame();
     }
 
     if (bcuFt12.bus->telegramReceived() && !ackPending())

@@ -169,5 +169,15 @@ bool frameCountBitAfterRepeatLimit(const bool frameCountBit)
     return !frameCountBit;
 }
 
+bool newFrameWaits(const uint8_t waitingFrameLength)
+{
+    return waitingFrameLength != 0;
+}
+
+bool receivedFrameAccepted(const uint8_t heldUserDataLength)
+{
+    return heldUserDataLength == 0;
+}
+
 
 /** @}*/
