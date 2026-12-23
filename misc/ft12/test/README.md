@@ -15,4 +15,4 @@ with `SB_PATH_TO_SBLIB_REPO`.
 
 | File | Tests |
 | --- | --- |
-| `src/test_ft12_protocol.cpp` | `[ft12_protocol]` control field in both directions, checks of a variable frame (checksum, length, end) and of a fixed frame, frame count bit after the ACK of a repeated frame and at the repeat limit, L_Data.con (L 14, 24) held back until the service of the sent L_Data.ind ends with its ACK or at the repeat limit, ACK of a repetition while a frame is held, repetition recognised until the reset of the link (`Ft12ReceiveState`) |
+| `src/test_ft12_protocol.cpp` | `[ft12_protocol]` control field in both directions, checks of a variable frame (checksum, length, end) and of a fixed frame, frame count bit after the ACK of a repeated frame and at the repeat limit, L_Data.con (L 14, 24) held back until the service of the sent L_Data.ind ends with its ACK or at the repeat limit, ACK of a repetition while a frame is held, repetition recognised until the reset of the link (`Ft12ReceiveState`), ACK time-out from the end of the frame (L 14, 24) |
