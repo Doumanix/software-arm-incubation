@@ -163,6 +163,16 @@ uint8_t statusResponseControlField()
     return DIR | PRM | RES | DFC | FC_RESPOND_STATUS;
 }
 
+bool fixedFrameAcknowledged(const FtControlField& cf)
+{
+    if (cf.isRequest && (cf.functionCode == FC_REQ_STATUS))
+    {
+        // REQUEST/RESPOND: the RESPOND frame is the answer, no ACK before it
+        return false;
+    }
+    return true;
+}
+
 bool frameCountBitAfterAck(const bool frameCountBit, const uint8_t waitingFrameLength)
 {
     if (waitingFrameLength == 0)

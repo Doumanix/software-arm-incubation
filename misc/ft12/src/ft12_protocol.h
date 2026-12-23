@@ -300,6 +300,18 @@ uint8_t calcCheckSum(const uint8_t* frame, const uint8_t& userDataLength);
 uint8_t statusResponseControlField();
 
 /**
+ * \brief Whether a valid received fixed frame is acknowledged with the single character ACK.
+ * \details SEND_RESET is a SEND/CONFIRM service, its positive CONFIRM is the single character ACK. REQ_STATUS is a
+ *          REQUEST/RESPOND service, its answer is the RESPOND frame (@ref statusResponseControlField) without an ACK.
+ *          Other function codes keep the ACK.
+ * \param cf Control field of the received fixed frame
+ * \return true if the fixed frame is acknowledged with the ACK
+ * \note KNX Spec. 3.0 3/6/2 6.4.4.2 p.25 Control field from primary station, 6.4.5.2 p.26 Send/Confirm service,
+ *       6.4.5.4 p.27 Request/respond service
+ */
+bool fixedFrameAcknowledged(const FtControlField& cf);
+
+/**
  * \brief Frame count bit for the next new frame, after a positive acknowledgement (ACK) was received.
  * \details The FCB alternates once for each new SEND/CONFIRM service. A repetition keeps the FCB. The service ends
  *          with the ACK of the waiting frame (here) or at the repeat limit (@ref frameCountBitAfterRepeatLimit). If
