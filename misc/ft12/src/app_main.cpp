@@ -171,23 +171,17 @@ void sendFt12RepeatedFrame()
 /**
  * \brief Send the status response as a fixed frame.
  * 
- * The status response is sent in response to an @ref FC_REQ_STATUS function code and contains the data flow control bit
- * which indicates if the BCU can receive more frames or not.
- * \param bufferFull  The data flow control bit to send in the status response, true if the ft12 part is busy, false otherwise
+ * The status response is sent in response to an @ref FC_REQ_STATUS function code. Its data flow control bit is never
+ * set, see @ref statusResponseControlField.
  * \note KNX Spec. 3.0 3/6/2 6.4.4.3 p.26 Control Field from secondary station
  * \warning This function is UNTESTED, because I have no idea who would trigger it.
  */
-void sendFt12StatusResponse(const bool bufferFull)
+void sendFt12StatusResponse()
 {
-    dump(softUART.println("FC_RESPOND_STATUS ", bufferFull);)
-    constexpr uint8_t DIR = 1 << 7; // BAU (bus access unit) to external station
-    constexpr uint8_t PRM = 0 << 6; // Message from responding station
-    constexpr uint8_t RES = 0 << 5; // reserved
-    const uint8_t DFC = bufferFull << 4; // Data flow control
-
+    dump(softUART.println("FC_RESPOND_STATUS");)
     uint8_t frame[FIXED_FRAME_LENGTH];
     frame[0] = FT_FIXED_START;
-    frame[1] = DIR | PRM | RES | DFC | FC_RESPOND_STATUS;
+    frame[1] = statusResponseControlField();
     frame[2] = frame[1]; // checksum modulo 256 of one byte control field is the same as the control field
     frame[3] = FT_END;
     serial.write(frame, FIXED_FRAME_LENGTH);
@@ -380,7 +374,7 @@ bool processFixedFrame(const uint8_t* frame)
 
         case FC_REQ_STATUS:
             dump(softUART.println("FC_REQ_STATUS");)
-            sendFt12StatusResponse(ackPending());
+            sendFt12StatusResponse();
             return true;
 
         default:

@@ -154,6 +154,15 @@ FtError isValidVariableFrameHeader(const uint8_t* frame, const uint8_t frameLeng
     return FtError::FT_NO_ERROR;
 }
 
+uint8_t statusResponseControlField()
+{
+    constexpr uint8_t DIR = 1 << 7; // BAU (bus access unit) to external station
+    constexpr uint8_t PRM = 0 << 6; // Message from responding station
+    constexpr uint8_t RES = 0 << 5; // reserved
+    constexpr uint8_t DFC = 0 << 4; // Data flow control, never set by the BAU
+    return DIR | PRM | RES | DFC | FC_RESPOND_STATUS;
+}
+
 bool frameCountBitAfterAck(const bool frameCountBit, const uint8_t waitingFrameLength)
 {
     if (waitingFrameLength == 0)
