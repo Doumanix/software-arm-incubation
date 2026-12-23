@@ -42,8 +42,9 @@ host shows neither real preemption nor the energy reserve of the device.
 | `Relays off while stopped` | `loop_noapp()` keeps the PWM pin high while the BCU is stopped |
 | `Central down for all channels` | central "down", shutter A, blind B: slats, travel, extension 5 % and 10 % |
 | `Reversing pause and step of a shutter` | A: stop, reversing pause, start delay, travel, extension, "step" |
+| `Extension with different travel times up and down` | A: extension down and up, each the share of the travel time in its direction |
 
 The motor cases (`src/motor_operation.cpp`) follow two test sequences of 2015 with the parameters of their ETS
 project, but with shorter travel times. The application takes an end position one of its 256 position steps before
-the travel time is over; the cases check the end in the window of that step. A travel down is extended by the share
-of the travel time up, so the central case uses the same time in both directions.
+the travel time is over; the cases check the end in the window of that step. The extension at an end position is the
+share of the travel time in the direction of the travel.

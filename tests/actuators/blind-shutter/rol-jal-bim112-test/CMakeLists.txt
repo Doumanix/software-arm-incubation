@@ -93,4 +93,5 @@ host_test_add_cases(${TARGET} roljal_busfail
     "ROL-JAL BUSFAIL - Relays off while stopped"
     "ROL-JAL - Central down for all channels"
     "ROL-JAL - Reversing pause and step of a shutter"
+    "ROL-JAL - Extension with different travel times up and down"
 )
