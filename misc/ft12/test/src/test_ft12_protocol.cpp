@@ -56,6 +56,9 @@ constexpr uint32_t ExchangeTimeoutMs = 54;  //!< ft12ExchangeTimeoutMs in app_ma
 // 19200 baud, rounded up to full milliseconds, plus ExchangeTimeoutMs
 constexpr uint32_t ReadAckTimeoutMs = 66;   //!< L 14: 20 x 11 bits = 220 bits = 11.5 ms -> 12 ms + 54 ms
 constexpr uint32_t LongAckTimeoutMs = 72;   //!< L 24: 30 x 11 bits = 330 bits = 17.2 ms -> 18 ms + 54 ms
+
+constexpr uint8_t DataFlowControlMask = 1 << 4;      //!< DFC in the control field of the secondary station
+constexpr uint8_t StatusResponseControlField = 0x8b; //!< DIR 1, PRM 0, RES 0, DFC 0, RESPOND_STATUS 0Bh, 6.4.4.3 p.26
 constexpr uint8_t NoFrameWaiting = 0;               //!< ftFrameOutBufferLength after resetTx() in app_main.cpp
 // FCB of the first frame after a reset, KNX Spec. 3.0 3/6/2 6.4.6 p.27; sendFrameCountBit in app_main.cpp
 constexpr bool FirstFrameCountBit = true;
@@ -243,4 +246,13 @@ TEST_CASE("The ACK time-out runs from the end of the sent frame", "[ft12_protoco
     // p.29
     REQUIRE(ackTimeoutMs(readFrame, BaudRate, ExchangeTimeoutMs) == ReadAckTimeoutMs);
     REQUIRE(ackTimeoutMs(longFrame, BaudRate, ExchangeTimeoutMs) == LongAckTimeoutMs);
+}
+
+TEST_CASE("The status response never sets the data flow control bit", "[ft12_protocol]")
+{
+    // The BAU answers a REQ_STATUS as secondary station and does not set the DFC bit, KNX Spec. 3.0 3/6/2 6.4.4.3
+    // p.26, also while a sent frame waits for its ACK (processFixedFrame() in app_main.cpp)
+    const uint8_t controlField = statusResponseControlField();
+    REQUIRE((controlField & DataFlowControlMask) == 0);
+    REQUIRE(controlField == StatusResponseControlField);
 }
