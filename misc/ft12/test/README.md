@@ -15,4 +15,4 @@ with `SB_PATH_TO_SBLIB_REPO`.
 
 | File | Tests |
 | --- | --- |
-| `src/test_ft12_protocol.cpp` | `[ft12_protocol]` control field in both directions, checks of a variable frame (checksum, length, end) and of a fixed frame |
+| `src/test_ft12_protocol.cpp` | `[ft12_protocol]` control field in both directions, checks of a variable frame (checksum, length, end) and of a fixed frame, frame count bit after the ACK of a repeated frame and at the repeat limit |
