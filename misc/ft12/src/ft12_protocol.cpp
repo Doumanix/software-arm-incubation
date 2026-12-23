@@ -200,5 +200,14 @@ void Ft12ReceiveState::reset()
     processedCheckSum = InvalidCheckSum;
 }
 
+uint32_t ackTimeoutMs(const uint8_t frameLength, const uint32_t baudRate, const uint32_t exchangeTimeoutMs)
+{
+    constexpr uint32_t millisecondsPerSecond = 1000;
+    const uint32_t frameBits = frameLength * FT12_CHARACTER_BITS;
+    // Rounded up to full milliseconds
+    const uint32_t frameMs = (frameBits * millisecondsPerSecond + baudRate - 1) / baudRate;
+    return frameMs + exchangeTimeoutMs;
+}
+
 
 /** @}*/

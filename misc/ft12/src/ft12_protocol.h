@@ -376,5 +376,24 @@ private:
     int16_t processedCheckSum = InvalidCheckSum; //!< Checksum of the last processed frame, InvalidCheckSum if none
 };
 
+/**
+ * \brief Bits of one character on the line: start bit, 8 data bits, even parity bit, stop bit.
+ * \note KNX Spec. 3.0 3/6/2 6.4.2 p.22 Physical Interface
+ */
+constexpr uint32_t FT12_CHARACTER_BITS = 11;
+
+/**
+ * \brief Time-out for the ACK of a sent frame, started when the frame was written to the serial port.
+ * \details The exchange time-out runs from the end of the frame. When serial.write() returns, up to the whole frame
+ *          still waits in the transmit buffer. So the time-out adds the transmission time of the whole frame, rounded
+ *          up, to the exchange time-out.
+ * \param frameLength       Length of the sent frame in octets
+ * \param baudRate          Baud rate of the serial port
+ * \param exchangeTimeoutMs Exchange time-out in milliseconds, counted from the end of the frame
+ * \return The time-out in milliseconds
+ * \note KNX Spec. 3.0 3/6/2 6.4.8 p.29 Parameter descriptions (EXCHANGE_TIMEOUT)
+ */
+uint32_t ackTimeoutMs(uint8_t frameLength, uint32_t baudRate, uint32_t exchangeTimeoutMs);
+
 #endif /* FT12_PROTOCOL_H_ */
 /** @}*/
