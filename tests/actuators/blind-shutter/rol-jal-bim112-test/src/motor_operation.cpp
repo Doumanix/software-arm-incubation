@@ -85,12 +85,20 @@ namespace
             device.runFor(PASS_MS);
         }
     }
+
+    /** Passes of the main loop until the channel is at the top, at most for the time. */
+    void runToTop(RolJalDevice& device, const unsigned channel, const unsigned limitMs)
+    {
+        for (unsigned ms = 0; (device.position(channel) != TOP) && (ms < limitMs); ms += PASS_MS)
+        {
+            device.runFor(PASS_MS);
+        }
+    }
 } // namespace
 
 TEST_CASE_METHOD(RolJalTestFixture, "ROL-JAL - Central down for all channels", "[MOTOR]")
 {
-    // The same travel time up and down: the application extends a travel down by the share of the time up
-    // (Channel::_trackPosition() starts the extension with openTimeExt in both directions)
+    // The same travel time up and down; the extension with different times is checked by its own case
     constexpr unsigned TRAVEL_S = 3;
     constexpr unsigned TRAVEL_MS = TRAVEL_S * MS_PER_S;
     constexpr unsigned EXTENSION_A_MS = TRAVEL_MS * EXTENSION_A_PERCENT / PERCENT;
@@ -213,4 +221,56 @@ TEST_CASE_METHOD(RolJalTestFixture, "ROL-JAL - Reversing pause and step of a shu
     device.runFor(PASS_MS);
     CHECK(device.relays() == 0);
     CHECK(device.position(1) > HALF);
+}
+
+TEST_CASE_METHOD(RolJalTestFixture, "ROL-JAL - Extension with different travel times up and down", "[MOTOR]")
+{
+    // The extension at an end position is the percentage of the travel time in the direction of the travel, as in
+    // the test sequence of 2015 (travel time up 10 s, down 15 s). The times differ by a factor of 3 here, so the
+    // extension down (300 ms) is far from the extension up (100 ms).
+    constexpr unsigned OPEN_S = 2;
+    constexpr unsigned CLOSE_S = 6;
+    constexpr unsigned OPEN_MS = OPEN_S * MS_PER_S;
+    constexpr unsigned CLOSE_MS = CLOSE_S * MS_PER_S;
+    constexpr unsigned EXTENSION_UP_MS = OPEN_MS * EXTENSION_A_PERCENT / PERCENT;
+    constexpr unsigned EXTENSION_DOWN_MS = CLOSE_MS * EXTENSION_A_PERCENT / PERCENT;
+
+    RolJalDevice device;
+    device.powerUp(channelsAB(OPEN_S, CLOSE_S));
+    device.runFor(PAUSE_MS); // the channels start with the reversing pause (Channel::Channel())
+
+    // Down from the top: at the bottom after the start delay and the travel time down
+    const unsigned switchedOnDown = millis();
+    device.receiveUpDown(1, DOWN);
+    CHECK(device.relays() == DOWN_1);
+    runToBottom(device, 1, ON_DELAY_MS + CLOSE_MS + EXTENSION_DOWN_MS);
+    const unsigned bottom = passTime(switchedOnDown);
+    CHECK(bottom >= ON_DELAY_MS + CLOSE_MS - lastStepMs(CLOSE_MS));
+    CHECK(bottom <= ON_DELAY_MS + CLOSE_MS);
+
+    // The extension down is the share of the travel time down
+    device.runFor(EXTENSION_DOWN_MS - PASS_MS);
+    CHECK(device.relays() == DOWN_1);
+    device.runFor(PASS_MS);
+    CHECK(device.relays() == 0);
+    CHECK(device.position(1) == BOTTOM);
+
+    // Up from the bottom after the reversing pause: at the top after the start delay and the travel time up
+    device.receiveUpDown(1, UP);
+    device.runFor(PAUSE_MS - PASS_MS);
+    CHECK(device.relays() == 0);
+    device.runFor(PASS_MS);
+    CHECK(device.relays() == UP_1);
+    const unsigned switchedOnUp = millis() - PASS_MS;
+    runToTop(device, 1, ON_DELAY_MS + OPEN_MS + EXTENSION_UP_MS);
+    const unsigned top = passTime(switchedOnUp);
+    CHECK(top >= ON_DELAY_MS + OPEN_MS - lastStepMs(OPEN_MS));
+    CHECK(top <= ON_DELAY_MS + OPEN_MS);
+
+    // The extension up is the share of the travel time up
+    device.runFor(EXTENSION_UP_MS - PASS_MS);
+    CHECK(device.relays() == UP_1);
+    device.runFor(PASS_MS);
+    CHECK(device.relays() == 0);
+    CHECK(device.position(1) == TOP);
 }

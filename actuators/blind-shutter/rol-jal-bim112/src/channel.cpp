@@ -472,7 +472,7 @@ bool Channel::_trackPosition(void)
     {
         position = 255;
         state = EXTEND;
-        timeout.start(openTimeExt);
+        timeout.start(closeTimeExt);
     }
     bcu.comObjects->objectSetValue(firstObjNo + COM_OBJ_POSITION, position);
     // check if we moved for a requested time
