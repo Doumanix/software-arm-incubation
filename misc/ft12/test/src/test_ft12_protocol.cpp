@@ -242,9 +242,9 @@ TEST_CASE("The ACK time-out runs from the end of the sent frame", "[ft12_protoco
     constexpr uint8_t readFrame = VARIABLE_FRAME_HEADER_LENGTH + ReadUserData;
     constexpr uint8_t longFrame = VARIABLE_FRAME_HEADER_LENGTH + LongestUserData;
 
-    // The time-out starts when serial.write() returns (sendFt12withAckWaiting() in app_main.cpp); the whole frame may
-    // still wait in the transmit buffer. The exchange time-out runs from the end of the frame, KNX Spec. 3.0 3/6/2 6.4.8
-    // p.29
+    // The time-out starts when serial.write() returns (sendFt12withAckWaiting() in app_main.cpp); the whole frame
+    // may still wait in the transmit buffer. The exchange time-out runs from the end of the frame, KNX Spec. 3.0
+    // 3/6/2 6.4.8 p.29
     REQUIRE(ackTimeoutMs(readFrame, BaudRate, ExchangeTimeoutMs) == ReadAckTimeoutMs);
     REQUIRE(ackTimeoutMs(longFrame, BaudRate, ExchangeTimeoutMs) == LongAckTimeoutMs);
 }
