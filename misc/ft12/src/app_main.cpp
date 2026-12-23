@@ -176,6 +176,7 @@ void sendFt12RepeatedFrame()
 
     if (repeatCounter <= 0)
     {
+        sendFrameCountBit = frameCountBitAfterRepeatLimit(sendFrameCountBit);
         resetTx();
         return;
     }
@@ -587,8 +588,8 @@ void loop()
                             softUART.println("ERROR FT_NONE:ACK");
                         }
                     )
+                    sendFrameCountBit = frameCountBitAfterAck(sendFrameCountBit, ftFrameOutBufferLength);
                     resetTx();
-                    sendFrameCountBit = !sendFrameCountBit;
                     digitalWrite(LED_SERIAL_RX, LED_OFF);
                     continue;
                 }

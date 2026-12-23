@@ -154,6 +154,20 @@ FtError isValidVariableFrameHeader(const uint8_t* frame, const uint8_t frameLeng
     return FtError::FT_NO_ERROR;
 }
 
+bool frameCountBitAfterAck(const bool frameCountBit, const uint8_t waitingFrameLength)
+{
+    if (waitingFrameLength == 0)
+    {
+        // ACK of a repetition whose service already ended with the ACK of an earlier transmission
+        return frameCountBit;
+    }
+    return !frameCountBit;
+}
+
+bool frameCountBitAfterRepeatLimit(const bool frameCountBit)
+{
+    return !frameCountBit;
+}
 
 
 /** @}*/
