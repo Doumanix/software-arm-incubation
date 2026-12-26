@@ -41,8 +41,11 @@ constexpr uint8_t REQ_STATUS_FRAME[FIXED_FRAME_LENGTH] = {
 // FT1.2 user data lengths L of the frames, KNX Spec. 3.0 3/6/2 6.4.3.3.1 p.23f
 //! Longest frame, L 24
 constexpr uint8_t LONGEST_USER_DATA = VARIABLE_FRAME_USER_DATA_LENGTH_MAX;
-constexpr uint8_t SHORT_USER_DATA = 15; //!< A shorter frame that follows it
-constexpr uint8_t NO_FRAME_WAITING = 0; //!< ftFrameOutBufferLength after resetTx() in app_main.cpp
+constexpr uint8_t SHORT_USER_DATA = 15;              //!< A shorter frame that follows it
+constexpr uint8_t READ_USER_DATA = 14;               //!< L_Data.req or L_Data.con of an A_Memory_Read
+constexpr uint8_t IND_USER_DATA = LONGEST_USER_DATA; //!< A L_Data.ind that waits for its ACK
+constexpr uint8_t NO_FRAME_HELD = 0;                 //!< No frame waits for the end of the running service
+constexpr uint8_t NO_FRAME_WAITING = 0;              //!< ftFrameOutBufferLength after resetTx() in app_main.cpp
 // FCB of the first frame after a reset, KNX Spec. 3.0 3/6/2 6.4.6 p.27; sendFrameCountBit in app_main.cpp
 constexpr bool FIRST_FRAME_COUNT_BIT = true;
 
@@ -116,4 +119,57 @@ TEST_CASE("A service that ends at the repeat limit alternates the frame count bi
     // A late ACK of the ended service finds no waiting frame (resetTx() in app_main.cpp) and keeps the FCB
     frameCountBit = frameCountBitAfterAck(frameCountBit, NO_FRAME_WAITING);
     REQUIRE(frameCountBit != FIRST_FRAME_COUNT_BIT);
+}
+
+TEST_CASE("A L_Data.con waits for the ACK of the sent L_Data.ind", "[ft12_protocol]")
+{
+    const uint8_t conUserData = GENERATE(READ_USER_DATA, LONGEST_USER_DATA);
+    constexpr uint8_t IND_FRAME = VARIABLE_FRAME_HEADER_LENGTH + IND_USER_DATA;
+    const uint8_t conFrame = VARIABLE_FRAME_HEADER_LENGTH + conUserData;
+
+    // The L_Data.req comes while the L_Data.ind waits for its ACK; both directions run at the same time, so its ACK
+    // goes at once, KNX Spec. 3.0 3/6/2 6.4.5.1 p.26. Its L_Data.con must wait until the service of the L_Data.ind
+    // ends, 6.4.5.2 p.26
+    REQUIRE(receivedFrameAccepted(NO_FRAME_HELD));
+    REQUIRE(newFrameWaits(IND_FRAME));
+
+    // While the L_Data.con waits, a further frame finds no room for its response and gets no ACK, 6.4.5.2 p.27
+    REQUIRE_FALSE(receivedFrameAccepted(conUserData));
+
+    // The ACK of the L_Data.ind ends its service (resetTx() in app_main.cpp), the L_Data.con is a new service with the
+    // other FCB, 6.4.5.3 p.27
+    bool frameCountBit = frameCountBitAfterAck(FIRST_FRAME_COUNT_BIT, IND_FRAME);
+    REQUIRE_FALSE(newFrameWaits(NO_FRAME_WAITING));
+    REQUIRE(frameCountBit != FIRST_FRAME_COUNT_BIT);
+
+    // After the ACK of the L_Data.con the next new frame has the other FCB again; a late second ACK finds no waiting
+    // frame and keeps it
+    frameCountBit = frameCountBitAfterAck(frameCountBit, conFrame);
+    REQUIRE(frameCountBit == FIRST_FRAME_COUNT_BIT);
+    frameCountBit = frameCountBitAfterAck(frameCountBit, NO_FRAME_WAITING);
+    REQUIRE(frameCountBit == FIRST_FRAME_COUNT_BIT);
+}
+
+TEST_CASE("A L_Data.con waits until the L_Data.ind reaches the repeat limit", "[ft12_protocol]")
+{
+    const uint8_t conUserData = GENERATE(READ_USER_DATA, LONGEST_USER_DATA);
+    constexpr uint8_t IND_FRAME = VARIABLE_FRAME_HEADER_LENGTH + IND_USER_DATA;
+    const uint8_t conFrame = VARIABLE_FRAME_HEADER_LENGTH + conUserData;
+
+    // No ACK comes for the L_Data.ind. Its repetitions keep the waiting frame (sendFt12RepeatedFrame() in
+    // app_main.cpp), so the L_Data.con waits until the service ends after FT12_REPEAT_LIMIT repetitions, KNX Spec. 3.0
+    // 3/6/2 6.4.5.2 p.27
+    REQUIRE(receivedFrameAccepted(NO_FRAME_HELD));
+    REQUIRE(newFrameWaits(IND_FRAME));
+
+    // The L_Data.con is a new service with the other FCB, 6.4.4.2 p.25
+    bool frameCountBit = frameCountBitAfterRepeatLimit(FIRST_FRAME_COUNT_BIT);
+    REQUIRE_FALSE(newFrameWaits(NO_FRAME_WAITING));
+    REQUIRE(frameCountBit != FIRST_FRAME_COUNT_BIT);
+
+    // After the ACK of the L_Data.con the next new frame has the FCB of the L_Data.ind again; a late ACK keeps it
+    frameCountBit = frameCountBitAfterAck(frameCountBit, conFrame);
+    REQUIRE(frameCountBit == FIRST_FRAME_COUNT_BIT);
+    frameCountBit = frameCountBitAfterAck(frameCountBit, NO_FRAME_WAITING);
+    REQUIRE(frameCountBit == FIRST_FRAME_COUNT_BIT);
 }
