@@ -44,3 +44,11 @@ router = router
 server = ets_router
 tunnel = tunnel
 ```
+
+## L_Data.req while the bus is busy
+
+The module keeps reading the serial port while a telegram waits for the bus. One further L_Data.req is acknowledged
+and stored, its L_Data.con follows when the previous telegram is on the bus. While the stored one cannot go, a further
+L_Data.req gets no ACK (KNX Spec. 3.0 3/6/2 6.4.5.2) and has to be repeated. The ACK of a new frame never waits
+behind the L_Data.con of the stored one. A client that waits for the L_Data.con before the next request, as knxd
+does, never meets this.
