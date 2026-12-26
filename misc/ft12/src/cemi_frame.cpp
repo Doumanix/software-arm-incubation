@@ -34,6 +34,30 @@ constexpr uint8_t SERVICE_HEADER_LENGTH = SERVICE_TPCI_INDEX + TPCI_LENGTH;
 static_assert(CEMI_ADD_INFO_INDEX + SERVICE_HEADER_LENGTH == CEMI_L_DATA_HEADER_LENGTH,
               "the header of a cEMI L_Data message without additional information is MC, AddIL and the service");
 
+// Octets of a cEMI management message for Data Properties, KNX Spec. 3.0 3/6/3 4.1.7.3.1 p.105
+constexpr uint8_t PROP_OBJECT_TYPE_INDEX = 1;       //!< Interface object type high, low
+constexpr uint8_t PROP_OBJECT_INSTANCE_INDEX = 3;   //!< Object instance
+constexpr uint8_t PROP_ID_INDEX = 4;                //!< Property identifier
+constexpr uint8_t PROP_ELEMENTS_INDEX = 5;          //!< Number of elements (bits 4..7), start index high (bits 0..3)
+constexpr uint8_t PROP_START_INDEX_LOW_INDEX = 6;   //!< Start index low
+constexpr uint8_t PROP_DATA_INDEX = 7;              //!< Data or error code
+constexpr uint8_t PROP_ELEMENTS_Msk = 0xf0;         //!< Number of elements in PROP_ELEMENTS_INDEX
+constexpr uint8_t PROP_ONE_ELEMENT = 0x10;          //!< Number of elements 1 in PROP_ELEMENTS_INDEX
+constexpr uint8_t PROP_START_INDEX_HIGH_Msk = 0x0f; //!< Start index high in PROP_ELEMENTS_INDEX
+constexpr uint8_t PROP_ERROR_CODE_LENGTH = 1;       //!< One error code behind the header of a negative answer
+constexpr uint8_t PROP_VALUE_LENGTH = 1;            //!< One value of PID_COMM_MODE behind the header
+
+constexpr uint16_t OBJECT_TYPE_CEMI_SERVER = 8;     //!< cEMI Server Object, KNX Spec. 3.0 3/7/3 2.2 Table 1 p.6
+constexpr uint8_t OBJECT_INSTANCE_FIRST = 1;        //!< First object instance, 3/6/3 4.1.7.3.1 p.105
+constexpr uint16_t START_INDEX_FIRST = 1;           //!< First element, 3/6/3 4.1.7.3.1 p.105
+constexpr uint8_t PID_COMM_MODE = 52;               //!< PID_COMM_MODE, 3/6/3 4.2.2.4.1 Table 16 p.115
+constexpr uint8_t COMM_MODE_DATA_LINK_LAYER = 0x00; //!< Data Link Layer, 3/6/3 4.2.2.4.2 Table 17 p.116
+constexpr uint8_t M_RESET_IND_LENGTH = 1;           //!< M_Reset.ind has only the message code, 3/6/3 4.1.7.5 p.111
+
+// Error codes of a negative M_PropRead.con / M_PropWrite.con, KNX Spec. 3.0 3/6/3 4.1.7.3.7.2 Table 14 p.108
+constexpr uint8_t ERROR_OUT_OF_RANGE = 0x01; //!< Write value not allowed
+constexpr uint8_t ERROR_VOID_DP = 0x07;      //!< Access to a non existing property
+
 /**
  * Index of the control field 1 in a cEMI L_Data message, behind the additional information
  */
@@ -115,6 +139,42 @@ uint8_t writeLData(uint8_t* cemi, const EmiCode messageCode, const uint8_t contr
     return static_cast<uint8_t>(CEMI_L_DATA_HEADER_LENGTH + length);
 }
 
+/**
+ * Answer of an M_PropRead.req or M_PropWrite.req: the request header with the confirmation code
+ * @return The length of the header
+ */
+uint8_t propertyResponseHeader(uint8_t* response, const uint8_t* request, const EmiCode messageCode)
+{
+    memcpy(response, request, PROP_DATA_INDEX);
+    response[CEMI_MESSAGE_CODE_INDEX] = messageCode;
+    return PROP_DATA_INDEX;
+}
+
+/**
+ * Negative answer: number of elements 0, start index as in the request, one error code
+ * @return The length of the answer
+ */
+uint8_t negativePropertyResponse(uint8_t* response, const uint8_t errorCode)
+{
+    response[PROP_ELEMENTS_INDEX] &= PROP_START_INDEX_HIGH_Msk;
+    response[PROP_DATA_INDEX] = errorCode;
+    return static_cast<uint8_t>(PROP_DATA_INDEX + PROP_ERROR_CODE_LENGTH);
+}
+
+/**
+ * True if the property is PID_COMM_MODE of the first cEMI Server Object, one element from start index 1
+ */
+bool isCommMode(const uint8_t* request)
+{
+    const uint16_t objectType = makeWord(request[PROP_OBJECT_TYPE_INDEX], request[PROP_OBJECT_TYPE_INDEX + 1]);
+    const uint16_t startIndex = makeWord(request[PROP_ELEMENTS_INDEX] & PROP_START_INDEX_HIGH_Msk,
+                                         request[PROP_START_INDEX_LOW_INDEX]);
+    const uint8_t elements = request[PROP_ELEMENTS_INDEX] & PROP_ELEMENTS_Msk;
+    return (objectType == OBJECT_TYPE_CEMI_SERVER) && (request[PROP_OBJECT_INSTANCE_INDEX] == OBJECT_INSTANCE_FIRST) &&
+           (request[PROP_ID_INDEX] == PID_COMM_MODE) && (elements == PROP_ONE_ELEMENT) &&
+           (startIndex == START_INDEX_FIRST);
+}
+
 } // namespace
 
 uint8_t CemiFrame::indicationFromTelegram(uint8_t* cemi, const uint8_t* telegram, const uint16_t telegramLength)
@@ -181,4 +241,55 @@ uint8_t CemiFrame::negativeConfirmation(uint8_t* confirmation, const uint8_t* ce
     memcpy(&confirmation[CEMI_ADD_INFO_INDEX], &cemi[service], SERVICE_HEADER_LENGTH + length);
     confirmation[CEMI_ADD_INFO_INDEX + SERVICE_CONTROL1_INDEX] |= CEMI_CTRL1_CONFIRM_ERROR_Msk;
     return static_cast<uint8_t>(CEMI_L_DATA_HEADER_LENGTH + length);
+}
+
+uint8_t CemiFrame::managementResponse(uint8_t* response, const uint8_t* request, const uint8_t requestLength)
+{
+    if (requestLength == 0)
+    {
+        return 0;
+    }
+    switch (request[CEMI_MESSAGE_CODE_INDEX])
+    {
+        case M_Reset_Req: // 3/6/3 4.1.7.5 p.111
+            response[CEMI_MESSAGE_CODE_INDEX] = M_Reset_Ind;
+            return M_RESET_IND_LENGTH;
+
+        case M_PropRead_Req: // 3/6/3 4.1.7.3.2, 4.1.7.3.3 p.106
+        {
+            if (requestLength != PROP_DATA_INDEX)
+            {
+                return 0;
+            }
+            const uint8_t length = propertyResponseHeader(response, request, M_PropRead_Con);
+            if (!isCommMode(request))
+            {
+                return negativePropertyResponse(response, ERROR_VOID_DP);
+            }
+            response[length] = COMM_MODE_DATA_LINK_LAYER;
+            return static_cast<uint8_t>(length + PROP_VALUE_LENGTH);
+        }
+
+        case M_PropWrite_Req: // 3/6/3 4.1.7.3.4, 4.1.7.3.5 p.107
+        {
+            if (requestLength < PROP_DATA_INDEX)
+            {
+                return 0;
+            }
+            const uint8_t length = propertyResponseHeader(response, request, M_PropWrite_Con);
+            if (!isCommMode(request))
+            {
+                return negativePropertyResponse(response, ERROR_VOID_DP);
+            }
+            if ((requestLength != PROP_DATA_INDEX + PROP_VALUE_LENGTH) ||
+                (request[PROP_DATA_INDEX] != COMM_MODE_DATA_LINK_LAYER))
+            {
+                return negativePropertyResponse(response, ERROR_OUT_OF_RANGE);
+            }
+            return length;
+        }
+
+        default:
+            return 0;
+    }
 }

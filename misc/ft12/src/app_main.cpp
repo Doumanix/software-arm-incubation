@@ -487,7 +487,7 @@ void processCemiDataRequest(const uint8_t* cemi, const uint8_t cemiLength)
 }
 
 /**
- * Process a cEMI message: an L_Data.req, other messages are ignored.
+ * Process a cEMI message: L_Data.req or local device management.
  * @param cemi       The cEMI message
  * @param cemiLength Length of the cEMI message, at least 1
  */
@@ -496,7 +496,10 @@ void processCemiFrame(const uint8_t* cemi, const uint8_t cemiLength)
     if (cemi[CEMI_MESSAGE_CODE_INDEX] == L_Data_Req)
     {
         processCemiDataRequest(cemi, cemiLength);
+        return;
     }
+    uint8_t* buffer = getFtFrameOut();
+    sendCemiFrame(buffer, CemiFrame::managementResponse(&buffer[MESSAGE_CODE_INDEX], cemi, cemiLength));
 }
 
 /**

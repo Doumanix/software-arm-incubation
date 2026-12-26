@@ -347,6 +347,14 @@ enum EmiCode
     PEI_Switch_Req = 0xa9,   //!<         Switch the PEI mode
 
     TM_Timer_Ind = 0xc1, //!< ->User
+
+    // cEMI local device management, KNX Spec. 3.0 3/6/3 4.1.7 p.104ff, Table 1 p.11f
+    M_PropRead_Req = 0xfc,  //!< cEMI client -> server, read a property
+    M_PropRead_Con = 0xfb,  //!< cEMI server -> client
+    M_PropWrite_Req = 0xf6, //!< cEMI client -> server, write a property
+    M_PropWrite_Con = 0xf5, //!< cEMI server -> client
+    M_Reset_Req = 0xf1,     //!< cEMI client -> server, restart the cEMI server
+    M_Reset_Ind = 0xf0,     //!< cEMI server -> client, the cEMI server was restarted
 };
 
 /**
