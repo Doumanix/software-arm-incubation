@@ -51,6 +51,13 @@ constexpr uint8_t REQ_CHECK_SUM = 0x3d;              //!< Any checksum of a L_Da
 constexpr uint8_t FRAME_COUNT_BIT_Msk = 1 << 5;      //!< FCB in the control field, 3/6/2 6.4.4.2 p.25
 // FCB of a L_Data.req with the control field 53h, 3/6/2 6.4.4.2 p.25
 constexpr bool REQ_FRAME_COUNT_BIT = false;
+
+constexpr uint32_t BAUD_RATE = 19200;        //!< FT12_BAUD_RATE in config.h
+constexpr uint32_t EXCHANGE_TIMEOUT_MS = 54; //!< ft12ExchangeTimeoutMs in app_main.cpp: 510 bits = 27 ms, twice
+// ACK time-outs: frame of L + 6 octets with 11 bits each (start, 8 data, even parity, stop, 3/6/2 6.4.2 p.22) at
+// 19200 baud, rounded up to full milliseconds, plus EXCHANGE_TIMEOUT_MS
+constexpr uint32_t READ_ACK_TIMEOUT_MS = 66; //!< L 14: 20 x 11 bits = 220 bits = 11.5 ms -> 12 ms + 54 ms
+constexpr uint32_t LONG_ACK_TIMEOUT_MS = 72; //!< L 24: 30 x 11 bits = 330 bits = 17.2 ms -> 18 ms + 54 ms
 constexpr uint8_t NO_FRAME_WAITING = 0; //!< ftFrameOutBufferLength after resetTx() in app_main.cpp
 // FCB of the first frame after a reset, KNX Spec. 3.0 3/6/2 6.4.6 p.27; sendFrameCountBit in app_main.cpp
 constexpr bool FIRST_FRAME_COUNT_BIT = true;
@@ -226,4 +233,16 @@ TEST_CASE("A repetition of a processed frame is recognised until the reset of th
     // The reset of the remote link forgets the processed frame, 6.4.6 p.27 (reset() in app_main.cpp)
     state.reset();
     REQUIRE_FALSE(state.repeated(REQ_FRAME_COUNT_BIT, REQ_CHECK_SUM));
+}
+
+TEST_CASE("The ACK time-out runs from the end of the sent frame", "[ft12_protocol]")
+{
+    constexpr uint8_t READ_FRAME = VARIABLE_FRAME_HEADER_LENGTH + READ_USER_DATA;
+    constexpr uint8_t LONG_FRAME = VARIABLE_FRAME_HEADER_LENGTH + LONGEST_USER_DATA;
+
+    // The time-out starts when serial.write() returns (sendFt12withAckWaiting() in app_main.cpp); the whole frame
+    // may still wait in the transmit buffer. The exchange time-out runs from the end of the frame, KNX Spec. 3.0
+    // 3/6/2 6.4.8 p.29
+    REQUIRE(ackTimeoutMs(READ_FRAME, BAUD_RATE, EXCHANGE_TIMEOUT_MS) == READ_ACK_TIMEOUT_MS);
+    REQUIRE(ackTimeoutMs(LONG_FRAME, BAUD_RATE, EXCHANGE_TIMEOUT_MS) == LONG_ACK_TIMEOUT_MS);
 }
