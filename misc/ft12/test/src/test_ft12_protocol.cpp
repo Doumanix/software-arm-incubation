@@ -46,7 +46,12 @@ constexpr uint8_t READ_USER_DATA = 14;               //!< L_Data.req or L_Data.c
 constexpr uint8_t IND_USER_DATA = LONGEST_USER_DATA; //!< A L_Data.ind that waits for its ACK
 constexpr uint8_t NO_FRAME_HELD = 0;                 //!< No frame waits for the end of the running service
 constexpr bool NEW_FRAME = false;                    //!< The received frame is not a repetition
-constexpr uint8_t NO_FRAME_WAITING = 0;              //!< ftFrameOutBufferLength after resetTx() in app_main.cpp
+constexpr bool REPETITION = true;                    //!< The received frame repeats the last processed frame
+constexpr uint8_t REQ_CHECK_SUM = 0x3d;              //!< Any checksum of a L_Data.req, its repetition repeats it
+constexpr uint8_t FRAME_COUNT_BIT_Msk = 1 << 5;      //!< FCB in the control field, 3/6/2 6.4.4.2 p.25
+// FCB of a L_Data.req with the control field 53h, 3/6/2 6.4.4.2 p.25
+constexpr bool REQ_FRAME_COUNT_BIT = false;
+constexpr uint8_t NO_FRAME_WAITING = 0; //!< ftFrameOutBufferLength after resetTx() in app_main.cpp
 // FCB of the first frame after a reset, KNX Spec. 3.0 3/6/2 6.4.6 p.27; sendFrameCountBit in app_main.cpp
 constexpr bool FIRST_FRAME_COUNT_BIT = true;
 
@@ -173,4 +178,52 @@ TEST_CASE("A L_Data.con waits until the L_Data.ind reaches the repeat limit", "[
     REQUIRE(frameCountBit == FIRST_FRAME_COUNT_BIT);
     frameCountBit = frameCountBitAfterAck(frameCountBit, NO_FRAME_WAITING);
     REQUIRE(frameCountBit == FIRST_FRAME_COUNT_BIT);
+}
+
+TEST_CASE("A repetition of the processed L_Data.req gets its ACK while the L_Data.con is held", "[ft12_protocol]")
+{
+    constexpr uint8_t HELD_CON_USER_DATA = LONGEST_USER_DATA;
+    Ft12ReceiveState state;
+    state.processed(REQ_FRAME_COUNT_BIT, REQ_CHECK_SUM);
+
+    // The other side repeats the frame with the same FCB and so the same checksum, KNX Spec. 3.0 3/6/2 6.4.5.3 p.27.
+    // It gets its ACK again, although the L_Data.con of the L_Data.req waits; processVariableFrame() drops it
+    const bool repetition = state.repeated(REQ_FRAME_COUNT_BIT, REQ_CHECK_SUM);
+    REQUIRE(repetition);
+    REQUIRE(receivedFrameAccepted(HELD_CON_USER_DATA, repetition));
+
+    // A new frame has the other FCB and the checksum changes with it; it finds no room for its response and gets no
+    // ACK, 6.4.5.2 p.27
+    constexpr uint8_t NEW_CHECK_SUM = REQ_CHECK_SUM + FRAME_COUNT_BIT_Msk;
+    const bool newFrame = state.repeated(!REQ_FRAME_COUNT_BIT, NEW_CHECK_SUM);
+    REQUIRE_FALSE(newFrame);
+    REQUIRE_FALSE(receivedFrameAccepted(HELD_CON_USER_DATA, newFrame));
+    REQUIRE(receivedFrameAccepted(NO_FRAME_HELD, NEW_FRAME));
+    REQUIRE(receivedFrameAccepted(HELD_CON_USER_DATA, REPETITION));
+}
+
+TEST_CASE("A repetition of a processed frame is recognised until the reset of the link", "[ft12_protocol]")
+{
+    constexpr uint8_t HELD_CON_USER_DATA = LONGEST_USER_DATA;
+    constexpr uint8_t OTHER_CHECK_SUM = REQ_CHECK_SUM + FRAME_COUNT_BIT_Msk;
+
+    // After a reset no frame was processed (reset() in app_main.cpp)
+    Ft12ReceiveState state;
+    REQUIRE_FALSE(state.repeated(REQ_FRAME_COUNT_BIT, REQ_CHECK_SUM));
+
+    // processVariableFrame() processes the frame, resetRx() ends its reception. The repetition (same FCB and checksum,
+    // KNX Spec. 3.0 3/6/2 6.4.5.3 p.27) is recognised also after further frames were received, so the L_Data.req does
+    // not go to the bus twice
+    state.processed(REQ_FRAME_COUNT_BIT, REQ_CHECK_SUM);
+    REQUIRE(state.repeated(REQ_FRAME_COUNT_BIT, REQ_CHECK_SUM));
+    REQUIRE(state.repeated(REQ_FRAME_COUNT_BIT, REQ_CHECK_SUM));
+
+    // Same FCB with another checksum is a new frame, it is processed; with a held frame it gets no ACK, 6.4.5.2 p.27
+    const bool newFrame = state.repeated(REQ_FRAME_COUNT_BIT, OTHER_CHECK_SUM);
+    REQUIRE_FALSE(newFrame);
+    REQUIRE_FALSE(receivedFrameAccepted(HELD_CON_USER_DATA, newFrame));
+
+    // The reset of the remote link forgets the processed frame, 6.4.6 p.27 (reset() in app_main.cpp)
+    state.reset();
+    REQUIRE_FALSE(state.repeated(REQ_FRAME_COUNT_BIT, REQ_CHECK_SUM));
 }
