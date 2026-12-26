@@ -72,3 +72,11 @@ the address type pass unchanged between the bus and the PC. Local device managem
 reads and writes Data Link Layer, other properties are answered negatively. Without the option the image `ft12_arm` is
 unchanged. knxd uses the driver `ft12cemi` for it (`driver = ft12cemi` instead of `driver = ft12`). Host tests:
 `test/README.md`.
+
+## Serial buffers of the cEMI image
+
+A frame that does not fit into the transmit buffer of 128 octets is written in parts. Until its last part is in the
+transmit buffer, loop() reads nothing: for a cEMI frame of 261 octets up to 134 octet times (77 ms at 19200 baud). The
+ACK of a received frame waits in `serial.flush()` until the transmit buffer is empty. The receive buffer of the cEMI
+image has 256 octets and takes what the PC sends meanwhile (`octetsReceivedWhileTransmitWaits()` in
+`src/ft12_protocol.h`); the EMI image keeps 128 octets, its frames fit into the transmit buffer.
