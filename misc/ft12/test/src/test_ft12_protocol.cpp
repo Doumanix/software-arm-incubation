@@ -417,3 +417,21 @@ TEST_CASE("The receive buffer takes all octets that arrive while the longest fra
     REQUIRE(receiveBufferTakes(octetsReceivedWhileTransmitWaits(VARIABLE_FRAME_HEADER_LENGTH + LONGEST_USER_DATA)));
 }
 #endif
+
+#if defined(FT12_CEMI)
+TEST_CASE("The cEMI module starts without transport layer", "[ft12_protocol]")
+{
+    // Without the transport layer the bus passes every correct telegram to the PC. The link layer stays in the normal
+    // mode and acknowledges telegrams to the own address. 1Eh without the transport layer (04h), with the parity bit
+    // (80h) is 9Ah (sblib bcu_const.h)
+    REQUIRE((INITIAL_SYSTEM_STATUS & BCU_STATUS_TRANSPORT_LAYER) == 0);
+    REQUIRE((INITIAL_SYSTEM_STATUS & BCU_STATUS_LINK_LAYER) != 0);
+    REQUIRE(INITIAL_SYSTEM_STATUS == LINK_LAYER_SYSTEM_STATUS);
+}
+#else
+TEST_CASE("The EMI module starts with transport layer", "[ft12_protocol]")
+{
+    // knxd switches it off with its PEI_Switch.req, see above
+    REQUIRE(INITIAL_SYSTEM_STATUS == KNXD_SYSTEM_STATUS);
+}
+#endif
