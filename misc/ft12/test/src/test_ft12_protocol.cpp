@@ -5,6 +5,7 @@
  */
 
 #include <ft12_protocol.h>
+#include <sblib/eib/bcu_const.h>
 
 #include <algorithm>
 #include <iterator>
@@ -60,6 +61,19 @@ constexpr uint32_t LongAckTimeoutMs = 72;   //!< L 24: 30 x 11 bits = 330 bits =
 constexpr uint8_t DataFlowControlMask = 1 << 4;      //!< DFC in the control field of the secondary station
 constexpr uint8_t StatusResponseControlField = 0x8b; //!< DIR 1, PRM 0, RES 0, DFC 0, RESPOND_STATUS 0Bh, 6.4.4.3 p.26
 constexpr uint8_t SendResetControlField = 0x40;      //!< DIR 0, PRM 1, FCB 0, FCV 0, SEND_RESET 00h, 6.4.4.2 p.25
+
+// PEI_Switch.req payloads: system status, redirections LL NL TLG TLC TLL AL MAN PEI USR res (3/6/3 3.1.4 p.15f,
+// Figure 2). knxd (driver ft12) sends KnxdNormalMode and then KnxdLinkLayerMode ("Data Link Layer") when it opens the
+// interface. NormalMode is "Normal Mode", BusmonitorMode is "Data Link Layer (Busmonitor mode)".
+constexpr uint8_t KnxdNormalMode[PEI_SWITCH_PAYLOAD_LENGTH] = { 0x1e, 0x12, 0x34, 0x56, 0x78, 0x9a };
+constexpr uint8_t KnxdLinkLayerMode[PEI_SWITCH_PAYLOAD_LENGTH] = { 0x00, 0x18, 0x34, 0x56, 0x78, 0x0a };
+constexpr uint8_t NormalMode[PEI_SWITCH_PAYLOAD_LENGTH] = { 0x00, 0x12, 0x34, 0x56, 0x78, 0x9a };
+constexpr uint8_t BusmonitorMode[PEI_SWITCH_PAYLOAD_LENGTH] = { 0x90, 0x18, 0x34, 0x56, 0x78, 0x0a };
+// System status of KnxdNormalMode, also of BcuFt12::begin()
+constexpr uint8_t KnxdSystemStatus = 0x1e;
+// KnxdSystemStatus without the transport layer (04h), with the parity bit 80h (sblib bcu_const.h)
+constexpr uint8_t LinkLayerSystemStatus = 0x9a;
+constexpr uint8_t BusmonitorSystemStatus = 0x90; //!< 3/6/3 3.1.4 p.15f
 constexpr uint8_t NoFrameWaiting = 0;               //!< ftFrameOutBufferLength after resetTx() in app_main.cpp
 // FCB of the first frame after a reset, KNX Spec. 3.0 3/6/2 6.4.6 p.27; sendFrameCountBit in app_main.cpp
 constexpr bool FirstFrameCountBit = true;
@@ -265,4 +279,46 @@ TEST_CASE("A REQ_STATUS gets only the status response, a SEND_RESET gets the ACK
 
     // SEND/CONFIRM: the positive CONFIRM of a SEND_RESET is the single character ACK, 6.4.5.2 p.26
     REQUIRE(fixedFrameAcknowledged(controlFieldFromByte(SendResetControlField)));
+}
+
+TEST_CASE("The PEI_Switch.req sequence of knxd switches the transport layer off", "[ft12_protocol]")
+{
+    uint8_t systemStatus = KnxdSystemStatus;
+    REQUIRE(peiSwitchSystemStatus(KnxdNormalMode, PEI_SWITCH_PAYLOAD_LENGTH, systemStatus));
+    REQUIRE(systemStatus == KnxdSystemStatus);
+
+    // System status 00h keeps the system status, the Network Layer redirected to the PEI is the Data Link Layer mode.
+    // Without the transport layer the bus passes every telegram to the PC.
+    REQUIRE(peiSwitchSystemStatus(KnxdLinkLayerMode, PEI_SWITCH_PAYLOAD_LENGTH, systemStatus));
+    REQUIRE((systemStatus & BCU_STATUS_TRANSPORT_LAYER) == 0);
+    // The link layer stays in the normal mode and acknowledges telegrams to the own address
+    REQUIRE((systemStatus & BCU_STATUS_LINK_LAYER) != 0);
+    REQUIRE(systemStatus == LinkLayerSystemStatus);
+}
+
+TEST_CASE("A PEI_Switch.req to the normal mode switches the transport layer on again", "[ft12_protocol]")
+{
+    uint8_t systemStatus = KnxdSystemStatus;
+    REQUIRE(peiSwitchSystemStatus(KnxdLinkLayerMode, PEI_SWITCH_PAYLOAD_LENGTH, systemStatus));
+    REQUIRE((systemStatus & BCU_STATUS_TRANSPORT_LAYER) == 0);
+
+    REQUIRE(peiSwitchSystemStatus(NormalMode, PEI_SWITCH_PAYLOAD_LENGTH, systemStatus));
+    REQUIRE(systemStatus == KnxdSystemStatus);
+}
+
+TEST_CASE("A PEI_Switch.req to the busmonitor mode switches the transport layer off", "[ft12_protocol]")
+{
+    // Busmonitor mode is the Data Link Layer mode with system status 90h (3/6/3 3.1.4 p.16). Without the link layer
+    // bit the bus sends no acknowledge; the telegrams come as L_Data.ind, not as L_Busmon.ind.
+    uint8_t systemStatus = KnxdSystemStatus;
+    REQUIRE(peiSwitchSystemStatus(BusmonitorMode, PEI_SWITCH_PAYLOAD_LENGTH, systemStatus));
+    REQUIRE(systemStatus == BusmonitorSystemStatus);
+    REQUIRE((systemStatus & BCU_STATUS_TRANSPORT_LAYER) == 0);
+}
+
+TEST_CASE("A too short PEI_Switch.req does not change the system status", "[ft12_protocol]")
+{
+    uint8_t systemStatus = KnxdSystemStatus;
+    REQUIRE_FALSE(peiSwitchSystemStatus(KnxdLinkLayerMode, PEI_SWITCH_PAYLOAD_LENGTH - 1, systemStatus));
+    REQUIRE(systemStatus == KnxdSystemStatus);
 }
