@@ -443,3 +443,84 @@ TEST_CASE("The priority and the repeat flag of a frame from the bus go into Ctrl
     }
     REQUIRE(cemi[CEMI_CONTROL1] == expected);
 }
+
+// Local device management, KNX Spec. 3.0 3/6/3 4.1.7.3.1 p.105: MC, IOT (2), OI, PID, NoE/SIx (2), data
+namespace
+{
+
+// Message codes, KNX Spec. 3.0 3/6/3 4.1.7 p.104ff, Table 1 p.11f
+constexpr uint8_t M_PROP_READ_REQ = 0xfc;
+constexpr uint8_t M_PROP_READ_CON = 0xfb;
+constexpr uint8_t M_PROP_WRITE_REQ = 0xf6;
+constexpr uint8_t M_PROP_WRITE_CON = 0xf5;
+constexpr uint8_t M_RESET_REQ = 0xf1;
+constexpr uint8_t M_RESET_IND = 0xf0;
+constexpr uint8_t PEI_IDENTIFY_REQ = 0xa7; //!< EMI2 only, not a cEMI message, KNX Spec. 3.0 3/6/3 Table 1 p.11
+
+constexpr uint8_t PROP_ELEMENTS = 5;                //!< Number of elements (bits 4..7), start index high
+constexpr uint8_t PROP_DATA = 7;                    //!< Data or error code
+constexpr uint8_t CEMI_SERVER_OBJECT = 8;           //!< Object type, KNX Spec. 3.0 3/7/3 2.2 Table 1 p.6
+constexpr uint8_t FIRST_INSTANCE = 1;               //!< Object instance 1, KNX Spec. 3.0 3/6/3 4.1.7.3.1 p.105
+constexpr uint8_t PID_COMM_MODE = 52;               //!< KNX Spec. 3.0 3/6/3 4.2.2.4.1 Table 16 p.115
+constexpr uint8_t PID_MEDIUM_TYPE = 51;             //!< KNX Spec. 3.0 3/6/3 4.2.2.4.1 Table 16 p.115
+constexpr uint8_t ONE_ELEMENT_START_HIGH = 0x10;    //!< NoE 1 (bits 4..7), start index high 0
+constexpr uint8_t START_INDEX_LOW1 = 0x01;          //!< Start index low 1
+constexpr uint8_t COMM_MODE_DATA_LINK_LAYER = 0x00; //!< KNX Spec. 3.0 3/6/3 4.2.2.4.2 Table 17 p.116
+constexpr uint8_t COMM_MODE_BUSMONITOR = 0x01;      //!< KNX Spec. 3.0 3/6/3 4.2.2.4.2 Table 17 p.116
+constexpr uint8_t ERROR_OUT_OF_RANGE = 0x01;        //!< KNX Spec. 3.0 3/6/3 4.1.7.3.7.2 Table 14 p.108
+constexpr uint8_t ERROR_VOID_DP = 0x07;             //!< KNX Spec. 3.0 3/6/3 4.1.7.3.7.2 Table 14 p.108
+constexpr uint8_t M_RESET_IND_LENGTH = 1;           //!< Only the message code, KNX Spec. 3.0 3/6/3 4.1.7.5 p.111
+constexpr uint8_t ONE_VALUE = 1;                    //!< One octet of data or one error code behind the header
+
+Data property(const uint8_t messageCode, const uint8_t pid)
+{
+    return Data { messageCode, 0, CEMI_SERVER_OBJECT, FIRST_INSTANCE, pid, ONE_ELEMENT_START_HIGH, START_INDEX_LOW1 };
+}
+
+} // namespace
+
+TEST_CASE("M_Reset.req is answered with M_Reset.ind", "[CemiFrame]")
+{
+    const Data cemi { M_RESET_REQ };
+    Data response(CEMI_MAX_LENGTH);
+
+    REQUIRE(CemiFrame::managementResponse(response.data(), cemi.data(), cemi.size()) == M_RESET_IND_LENGTH);
+    REQUIRE(response[CEMI_MESSAGE_CODE] == M_RESET_IND);
+}
+
+TEST_CASE("PID_COMM_MODE of the cEMI server object is Data Link Layer", "[CemiFrame]")
+{
+    Data response(CEMI_MAX_LENGTH);
+
+    const Data read = property(M_PROP_READ_REQ, PID_COMM_MODE);
+    REQUIRE(CemiFrame::managementResponse(response.data(), read.data(), read.size()) == PROP_DATA + ONE_VALUE);
+    REQUIRE(response[CEMI_MESSAGE_CODE] == M_PROP_READ_CON);
+    REQUIRE(response[PROP_ELEMENTS] == ONE_ELEMENT_START_HIGH);
+    REQUIRE(response[PROP_DATA] == COMM_MODE_DATA_LINK_LAYER);
+
+    Data write = property(M_PROP_WRITE_REQ, PID_COMM_MODE);
+    write.push_back(COMM_MODE_DATA_LINK_LAYER);
+    REQUIRE(CemiFrame::managementResponse(response.data(), write.data(), write.size()) == PROP_DATA);
+    REQUIRE(response[CEMI_MESSAGE_CODE] == M_PROP_WRITE_CON);
+    REQUIRE(response[PROP_ELEMENTS] == ONE_ELEMENT_START_HIGH);
+
+    write.back() = COMM_MODE_BUSMONITOR;
+    REQUIRE(CemiFrame::managementResponse(response.data(), write.data(), write.size()) == PROP_DATA + ONE_VALUE);
+    REQUIRE(response[PROP_ELEMENTS] == 0);
+    REQUIRE(response[PROP_DATA] == ERROR_OUT_OF_RANGE);
+}
+
+TEST_CASE("Other properties and unknown messages are answered negatively or ignored", "[CemiFrame]")
+{
+    Data response(CEMI_MAX_LENGTH);
+
+    const Data read = property(M_PROP_READ_REQ, PID_MEDIUM_TYPE);
+    REQUIRE(CemiFrame::managementResponse(response.data(), read.data(), read.size()) == PROP_DATA + ONE_VALUE);
+    REQUIRE(response[CEMI_MESSAGE_CODE] == M_PROP_READ_CON);
+    REQUIRE(response[PROP_ELEMENTS] == 0);
+    REQUIRE(response[PROP_DATA] == ERROR_VOID_DP);
+
+    // KNX Spec. 3.0 3/6/3 4.1.3.3 p.60: unknown messages are ignored
+    const Data unknown { PEI_IDENTIFY_REQ };
+    REQUIRE(CemiFrame::managementResponse(response.data(), unknown.data(), unknown.size()) == 0);
+}
