@@ -12,3 +12,10 @@ set(FT12_SRC
     src/pending_data_request.cpp
     src/pending_data_request.h
 )
+# cEMI mode (build option FT12_CEMI in CMakeLists.txt)
+if(FT12_CEMI)
+    list(APPEND FT12_SRC
+        src/cemi_frame.cpp
+        src/cemi_frame.h
+    )
+endif()

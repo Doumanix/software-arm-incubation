@@ -41,6 +41,12 @@
 constexpr uint8_t MESSAGE_CODE_INDEX = 5;
 
 /**
+ * \brief Index of the length L in a FT1.2 variable frame: start, length, length, start.
+ * \note KNX Spec. 3.0 3/6/2 6.4.3.3.1 p.23 Frame format
+ */
+constexpr uint8_t LENGTH_INDEX = 1;
+
+/**
  * \brief Index of the control field in a FT1.2 variable frame: start, length, length, start.
  * \note KNX Spec. 3.0 3/6/2 6.4.3.3.1 p.23f Frame format
  */
@@ -57,6 +63,12 @@ constexpr uint8_t CHECK_SUM_OFFSET_FROM_END = 2;
  * \note KNX Spec. 3.0 3/6/2 6.4.3.2.1 p.23 Frame format
  */
 constexpr uint8_t FIXED_FRAME_CONTROL_FIELD_INDEX = 1;
+
+/**
+ * \brief Length of the control field, counted in the user data length L of a FT1.2 variable frame.
+ * \note KNX Spec. 3.0 3/6/2 6.4.3.3.1 p.23f Frame format
+ */
+constexpr uint8_t CONTROL_FIELD_LENGTH = 1;
 
 /** 
  * \brief Minimum user data length of a variable frame, including the control field.
