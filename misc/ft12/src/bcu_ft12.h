@@ -39,6 +39,8 @@ public:
 
     /**
      * @brief Handles the PEI switch request.
+     * @details Sets the system status with @ref peiSwitchSystemStatus: the Data Link Layer mode switches the transport
+     *          layer off, so that all telegrams from the bus go to the PC.
      * @param payload  The buffer holding the payload of the PEI switch request, starting with System Status (octet 2)
      * @param length   The length of the payload buffer. Must be 6 for a PEI_Switch.req.
      * @note  KNX Spec. 3.0 3/6/3 3.3.9.7 p.57ff
