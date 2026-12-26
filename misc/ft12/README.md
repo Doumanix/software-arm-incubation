@@ -80,3 +80,11 @@ transmit buffer, loop() reads nothing: for a cEMI frame of 261 octets up to 134 
 ACK of a received frame waits in `serial.flush()` until the transmit buffer is empty. The receive buffer of the cEMI
 image has 256 octets and takes what the PC sends meanwhile (`octetsReceivedWhileTransmitWaits()` in
 `src/ft12_protocol.h`); the EMI image keeps 128 octets, its frames fit into the transmit buffer.
+
+The cEMI image starts without transport layer (system status 9Ah, `INITIAL_SYSTEM_STATUS` in `src/ft12_protocol.h`)
+and passes every error-free telegram from the bus to the PC as L_Data.ind, group, broadcast and individual, like most
+USB and IP interfaces. As before only broadcasts and telegrams to the own address are acknowledged. This deviates from
+KNX Spec. 3.0 3/6/3 4.1.5.2.4 p.75 Note 1, which accepts without Data Link Layer filtering only group telegrams with a
+GA in the group address table and individual telegrams to the own address: the module also passes group telegrams
+without such an entry and individual telegrams to foreign addresses. `PID_FILTERING_MODE_SUPPORT/SELECT` is not
+implemented.
