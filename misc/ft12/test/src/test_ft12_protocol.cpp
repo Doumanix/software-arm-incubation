@@ -59,9 +59,10 @@ constexpr uint32_t EXCHANGE_TIMEOUT_MS = 54; //!< ft12ExchangeTimeoutMs in app_m
 constexpr uint32_t READ_ACK_TIMEOUT_MS = 66; //!< L 14: 20 x 11 bits = 220 bits = 11.5 ms -> 12 ms + 54 ms
 constexpr uint32_t LONG_ACK_TIMEOUT_MS = 72; //!< L 24: 30 x 11 bits = 330 bits = 17.2 ms -> 18 ms + 54 ms
 
-constexpr uint8_t DATA_FLOW_CONTROL_Msk = 1 << 4; //!< DFC in the control field of the secondary station
+constexpr uint8_t DATA_FLOW_CONTROL_Msk = 1 << 4;  //!< DFC in the control field of the secondary station
 //! DIR 1, PRM 0, RES 0, DFC 0, RESPOND_STATUS 0Bh, 6.4.4.3 p.26
 constexpr uint8_t STATUS_RESPONSE_CONTROL_FIELD = 0x8b;
+constexpr uint8_t SEND_RESET_CONTROL_FIELD = 0x40; //!< DIR 0, PRM 1, FCB 0, FCV 0, SEND_RESET 00h, 6.4.4.2 p.25
 constexpr uint8_t NO_FRAME_WAITING = 0; //!< ftFrameOutBufferLength after resetTx() in app_main.cpp
 // FCB of the first frame after a reset, KNX Spec. 3.0 3/6/2 6.4.6 p.27; sendFrameCountBit in app_main.cpp
 constexpr bool FIRST_FRAME_COUNT_BIT = true;
@@ -258,4 +259,13 @@ TEST_CASE("The status response never sets the data flow control bit", "[ft12_pro
     const uint8_t controlField = statusResponseControlField();
     REQUIRE((controlField & DATA_FLOW_CONTROL_Msk) == 0);
     REQUIRE(controlField == STATUS_RESPONSE_CONTROL_FIELD);
+}
+
+TEST_CASE("A REQ_STATUS gets only the status response, a SEND_RESET gets the ACK", "[ft12_protocol]")
+{
+    // REQUEST/RESPOND: the answer to a REQ_STATUS is the RESPOND frame, KNX Spec. 3.0 3/6/2 6.4.5.4 p.27
+    REQUIRE_FALSE(fixedFrameAcknowledged(controlFieldFromByte(REQ_STATUS_CONTROL_FIELD)));
+
+    // SEND/CONFIRM: the positive CONFIRM of a SEND_RESET is the single character ACK, 6.4.5.2 p.26
+    REQUIRE(fixedFrameAcknowledged(controlFieldFromByte(SEND_RESET_CONTROL_FIELD)));
 }
