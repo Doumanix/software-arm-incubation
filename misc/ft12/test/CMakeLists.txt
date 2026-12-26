@@ -47,13 +47,17 @@ target_link_options(${TARGET_X64} PRIVATE -m64)
 
 add_test(NAME ${TARGET_X64} COMMAND ${TARGET_X64})
 
-# The same tests once more as for the image ft12_cemi_arm (build option FT12_CEMI in ../CMakeLists.txt)
+# The same tests once more as for the image ft12_cemi_arm (build option FT12_CEMI in ../CMakeLists.txt), with the
+# cEMI conversion; it uses the LPDU functions of the sblib (src/eib/knx_lpdu.cpp)
 set(TARGET_CEMI_X64 ${PROJECT_NAME}-cemi_x64)
 add_executable(${TARGET_CEMI_X64}
     src/main.cpp
+    src/test_cemi_frame.cpp
     src/test_ft12_protocol.cpp
     src/test_pending_data_request.cpp
     ${FT12_DIR}/src/ft12_protocol.cpp
+    ${FT12_DIR}/src/cemi_frame.cpp
+    ${SBLIB_PATH}/src/eib/knx_lpdu.cpp
     ${FT12_DIR}/src/pending_data_request.cpp
 )
 target_include_directories(${TARGET_CEMI_X64} PRIVATE
