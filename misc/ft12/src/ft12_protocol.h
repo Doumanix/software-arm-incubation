@@ -50,6 +50,12 @@ constexpr uint8_t CONTROL_FIELD_INDEX = 4;
  */
 constexpr uint8_t CHECK_SUM_OFFSET_FROM_END = 2;
 
+/**
+ * \brief Index of the control field in a FT1.2 fixed frame: start, control field, checksum, end.
+ * \note KNX Spec. 3.0 3/6/2 6.4.3.2.1 p.23 Frame format
+ */
+constexpr uint8_t FIXED_FRAME_CONTROL_FIELD_INDEX = 1;
+
 /** 
  * \brief Minimum user data length of a variable frame, including the control field.
  * \note KNX Spec. 3.0 3/6/2 6.4.3.3.1 p.23 Frame format
@@ -301,6 +307,15 @@ FtControlField controlFieldFromByte(const uint8_t& controlByte);
 FtError isValidFixedFrameHeader(const uint8_t* frame, uint8_t frameLength);
 FtError isValidVariableFrameHeader(const uint8_t* frame, uint8_t frameLength);
 uint8_t calcCheckSum(const uint8_t* frame, const uint8_t& userDataLength);
+
+/**
+ * \brief Control field of the status response (RESPOND_STATUS) to a REQ_STATUS of the primary station.
+ * \details As secondary station the BAU does not set the DFC bit, also while a sent frame waits for its ACK.
+ * \return The control field: DIR = 1 (BAU to external station), PRM = 0, RES = 0, DFC = 0, function code
+ *         RESPOND_STATUS
+ * \note KNX Spec. 3.0 3/6/2 6.4.4.3 p.26 Control field from secondary station
+ */
+uint8_t statusResponseControlField();
 
 /**
  * \brief Frame count bit for the next new frame, after a positive acknowledgement (ACK) was received.
