@@ -78,6 +78,8 @@ constexpr uint8_t SEND_RESET_CONTROL_FIELD = 0x40; //!< DIR 0, PRM 1, FCB 0, FCV
 // 2..24 of KNX Spec. 3.0 3/6/2 6.4.3.3.1 p.23f, so that L_Data_Extended frames fit
 constexpr uint8_t CEMI_LONGEST_USER_DATA = 255;
 constexpr uint16_t CEMI_FRAME_SIZE = 261; //!< start, L, L, start, 255 octets of user data, checksum, end
+// A RingBuffer of 128 octets, the transmit buffer of the serial port, holds 127 (sblib RingBuffer::full())
+constexpr FtFrameLength TRANSMIT_BUFFER_CAPACITY = 127;
 #else
 constexpr uint8_t EMI_LONGEST_USER_DATA = 24; //!< L 2..24, KNX Spec. 3.0 3/6/2 6.4.3.3.1 p.23f
 #endif
@@ -363,3 +365,26 @@ TEST_CASE("The longest variable frame is accepted", "[ft12_protocol]")
     frame[frame.size() - 1] = FT_END;
     REQUIRE(isValidVariableFrameHeader(frame.data(), static_cast<FtFrameLength>(frame.size())) == FtError::FT_NO_ERROR);
 }
+
+#if defined(FT12_CEMI)
+TEST_CASE("A long frame is written to the serial port in parts that fit into the transmit buffer",
+          "[ft12_protocol]")
+{
+    // L_Data.con L 14 and L 255; 127 and 128 octets are the limits of the transmit buffer
+    const FtFrameLength frameLength = GENERATE(FtFrameLength(VARIABLE_FRAME_HEADER_LENGTH + READ_USER_DATA),
+                                               TRANSMIT_BUFFER_CAPACITY, FtFrameLength(TRANSMIT_BUFFER_CAPACITY + 1),
+                                               FtFrameLength(VARIABLE_FRAME_HEADER_LENGTH + LONGEST_USER_DATA));
+
+    // A part that does not fit into the empty transmit buffer never starts the idle transmitter (sblib
+    // Serial::write())
+    FtFrameLength writtenLength = 0;
+    while (writtenLength < frameLength)
+    {
+        const FtFrameLength chunkLength = transmitChunkLength(frameLength - writtenLength);
+        REQUIRE(chunkLength > 0);
+        REQUIRE(chunkLength <= TRANSMIT_BUFFER_CAPACITY);
+        writtenLength += chunkLength;
+    }
+    REQUIRE(writtenLength == frameLength);
+}
+#endif
