@@ -9,6 +9,7 @@
 
 #include <algorithm>
 #include <iterator>
+#include <vector>
 
 #include <catch.hpp>
 
@@ -32,7 +33,10 @@ constexpr uint8_t VARIABLE_FRAME[VARIABLE_FRAME_HEADER_LENGTH + USER_DATA_LENGTH
     0x11, 0x0c, 0x00, 0x00, 0x00, 0x64, 0xe1, 0x00, 0x81, CHECK_SUM, FT_END};
 constexpr uint8_t VARIABLE_FRAME_LENGTH = sizeof(VARIABLE_FRAME);
 constexpr uint8_t CHECK_SUM_INDEX = VARIABLE_FRAME_LENGTH - 2; //!< The checksum is followed by the end octet
+constexpr uint8_t START_INDEX = 0;                             //!< start, L, L, start
+constexpr uint8_t FIRST_LENGTH_INDEX = 1;                      //!< start, L, L, start
 constexpr uint8_t SECOND_LENGTH_INDEX = 2;                     //!< start, L, L, start
+constexpr uint8_t SECOND_START_INDEX = 3;                      //!< start, L, L, start
 constexpr uint8_t FIXED_CHECK_SUM_INDEX = 2;                   //!< start, control field, checksum, end
 
 // REQ_STATUS as fixed frame: start, control field, checksum (= control field), end (3/6/2 6.4.3.2 p.23)
@@ -40,7 +44,7 @@ constexpr uint8_t REQ_STATUS_FRAME[FIXED_FRAME_LENGTH] = {
     FT_FIXED_START, REQ_STATUS_CONTROL_FIELD, REQ_STATUS_CONTROL_FIELD, FT_END};
 
 // FT1.2 user data lengths L of the frames, KNX Spec. 3.0 3/6/2 6.4.3.3.1 p.23f
-//! Longest frame, L 24
+//! Longest frame: L 24, L 255 with FT12_CEMI
 constexpr uint8_t LONGEST_USER_DATA = VARIABLE_FRAME_USER_DATA_LENGTH_MAX;
 constexpr uint8_t SHORT_USER_DATA = 15;              //!< A shorter frame that follows it
 constexpr uint8_t READ_USER_DATA = 14;               //!< L_Data.req or L_Data.con of an A_Memory_Read
@@ -58,12 +62,25 @@ constexpr uint32_t EXCHANGE_TIMEOUT_MS = 54; //!< ft12ExchangeTimeoutMs in app_m
 // ACK time-outs: frame of L + 6 octets with 11 bits each (start, 8 data, even parity, stop, 3/6/2 6.4.2 p.22) at
 // 19200 baud, rounded up to full milliseconds, plus EXCHANGE_TIMEOUT_MS
 constexpr uint32_t READ_ACK_TIMEOUT_MS = 66; //!< L 14: 20 x 11 bits = 220 bits = 11.5 ms -> 12 ms + 54 ms
+#if defined(FT12_CEMI)
+constexpr uint32_t LONG_ACK_TIMEOUT_MS = 204; //!< L 255: 261 x 11 bits = 2871 bits = 149.5 ms -> 150 ms + 54 ms
+#else
 constexpr uint32_t LONG_ACK_TIMEOUT_MS = 72; //!< L 24: 30 x 11 bits = 330 bits = 17.2 ms -> 18 ms + 54 ms
+#endif
 
 constexpr uint8_t DATA_FLOW_CONTROL_Msk = 1 << 4;  //!< DFC in the control field of the secondary station
 //! DIR 1, PRM 0, RES 0, DFC 0, RESPOND_STATUS 0Bh, 6.4.4.3 p.26
 constexpr uint8_t STATUS_RESPONSE_CONTROL_FIELD = 0x8b;
 constexpr uint8_t SEND_RESET_CONTROL_FIELD = 0x40; //!< DIR 0, PRM 1, FCB 0, FCV 0, SEND_RESET 00h, 6.4.4.2 p.25
+
+#if defined(FT12_CEMI)
+// The length octet of a variable frame allows L 255; the cEMI mode uses that on purpose, deviating from the range
+// 2..24 of KNX Spec. 3.0 3/6/2 6.4.3.3.1 p.23f, so that L_Data_Extended frames fit
+constexpr uint8_t CEMI_LONGEST_USER_DATA = 255;
+constexpr uint16_t CEMI_FRAME_SIZE = 261; //!< start, L, L, start, 255 octets of user data, checksum, end
+#else
+constexpr uint8_t EMI_LONGEST_USER_DATA = 24; //!< L 2..24, KNX Spec. 3.0 3/6/2 6.4.3.3.1 p.23f
+#endif
 
 // PEI_Switch.req payloads: system status, redirections LL NL TLG TLC TLL AL MAN PEI USR res (3/6/3 3.1.4 p.15f,
 // Figure 2). knxd (driver ft12) sends KNXD_NORMAL_MODE and then KNXD_LINK_LAYER_MODE ("Data Link Layer") when it
@@ -127,8 +144,8 @@ TEST_CASE("A fixed frame is checked by start, end and checksum", "[ft12_protocol
 
 TEST_CASE("The ACK of a repeated frame does not alternate the frame count bit again", "[ft12_protocol]")
 {
-    constexpr uint8_t LONG_FRAME = VARIABLE_FRAME_HEADER_LENGTH + LONGEST_USER_DATA;
-    constexpr uint8_t SHORT_FRAME = VARIABLE_FRAME_HEADER_LENGTH + SHORT_USER_DATA;
+    constexpr FtFrameLength LONG_FRAME = VARIABLE_FRAME_HEADER_LENGTH + LONGEST_USER_DATA;
+    constexpr FtFrameLength SHORT_FRAME = VARIABLE_FRAME_HEADER_LENGTH + SHORT_USER_DATA;
 
     // The long frame was repeated with the same FCB, because its ACK came after the time-out (3/6/2 6.4.5.3 p.27).
     // The ACK of the first transmission ends the service, the ACK of the repetition finds no waiting frame.
@@ -156,8 +173,8 @@ TEST_CASE("A service that ends at the repeat limit alternates the frame count bi
 TEST_CASE("A L_Data.con waits for the ACK of the sent L_Data.ind", "[ft12_protocol]")
 {
     const uint8_t conUserData = GENERATE(READ_USER_DATA, LONGEST_USER_DATA);
-    constexpr uint8_t IND_FRAME = VARIABLE_FRAME_HEADER_LENGTH + IND_USER_DATA;
-    const uint8_t conFrame = VARIABLE_FRAME_HEADER_LENGTH + conUserData;
+    constexpr FtFrameLength IND_FRAME = VARIABLE_FRAME_HEADER_LENGTH + IND_USER_DATA;
+    const FtFrameLength conFrame = VARIABLE_FRAME_HEADER_LENGTH + conUserData;
 
     // The L_Data.req comes while the L_Data.ind waits for its ACK; both directions run at the same time, so its ACK
     // goes at once, KNX Spec. 3.0 3/6/2 6.4.5.1 p.26. Its L_Data.con must wait until the service of the L_Data.ind
@@ -185,8 +202,8 @@ TEST_CASE("A L_Data.con waits for the ACK of the sent L_Data.ind", "[ft12_protoc
 TEST_CASE("A L_Data.con waits until the L_Data.ind reaches the repeat limit", "[ft12_protocol]")
 {
     const uint8_t conUserData = GENERATE(READ_USER_DATA, LONGEST_USER_DATA);
-    constexpr uint8_t IND_FRAME = VARIABLE_FRAME_HEADER_LENGTH + IND_USER_DATA;
-    const uint8_t conFrame = VARIABLE_FRAME_HEADER_LENGTH + conUserData;
+    constexpr FtFrameLength IND_FRAME = VARIABLE_FRAME_HEADER_LENGTH + IND_USER_DATA;
+    const FtFrameLength conFrame = VARIABLE_FRAME_HEADER_LENGTH + conUserData;
 
     // No ACK comes for the L_Data.ind. Its repetitions keep the waiting frame (sendFt12RepeatedFrame() in
     // app_main.cpp), so the L_Data.con waits until the service ends after FT12_REPEAT_LIMIT repetitions, KNX Spec. 3.0
@@ -256,8 +273,8 @@ TEST_CASE("A repetition of a processed frame is recognised until the reset of th
 
 TEST_CASE("The ACK time-out runs from the end of the sent frame", "[ft12_protocol]")
 {
-    constexpr uint8_t READ_FRAME = VARIABLE_FRAME_HEADER_LENGTH + READ_USER_DATA;
-    constexpr uint8_t LONG_FRAME = VARIABLE_FRAME_HEADER_LENGTH + LONGEST_USER_DATA;
+    constexpr FtFrameLength READ_FRAME = VARIABLE_FRAME_HEADER_LENGTH + READ_USER_DATA;
+    constexpr FtFrameLength LONG_FRAME = VARIABLE_FRAME_HEADER_LENGTH + LONGEST_USER_DATA;
 
     // The time-out starts when serial.write() returns (sendFt12withAckWaiting() in app_main.cpp); the whole frame
     // may still wait in the transmit buffer. The exchange time-out runs from the end of the frame, KNX Spec. 3.0
@@ -324,4 +341,25 @@ TEST_CASE("A too short PEI_Switch.req does not change the system status", "[ft12
     uint8_t systemStatus = KNXD_SYSTEM_STATUS;
     REQUIRE_FALSE(peiSwitchSystemStatus(KNXD_LINK_LAYER_MODE, PEI_SWITCH_PAYLOAD_LENGTH - 1, systemStatus));
     REQUIRE(systemStatus == KNXD_SYSTEM_STATUS);
+}
+
+TEST_CASE("The longest variable frame is accepted", "[ft12_protocol]")
+{
+#if defined(FT12_CEMI)
+    REQUIRE(VARIABLE_FRAME_USER_DATA_LENGTH_MAX == CEMI_LONGEST_USER_DATA);
+    REQUIRE(FT_FRAME_SIZE == CEMI_FRAME_SIZE);
+#else
+    REQUIRE(VARIABLE_FRAME_USER_DATA_LENGTH_MAX == EMI_LONGEST_USER_DATA);
+#endif
+    // start, L, L, start, control field and user data, checksum, end (3/6/2 6.4.3.3.1 p.23f);
+    // the user data are all zero
+    std::vector<uint8_t> frame(VARIABLE_FRAME_HEADER_LENGTH + LONGEST_USER_DATA, 0);
+    frame[START_INDEX] = FT_VARIABLE_START;
+    frame[FIRST_LENGTH_INDEX] = LONGEST_USER_DATA;
+    frame[SECOND_LENGTH_INDEX] = LONGEST_USER_DATA;
+    frame[SECOND_START_INDEX] = FT_VARIABLE_START;
+    frame[CONTROL_FIELD_INDEX] = SEND_UDAT_FCB1_CONTROL_FIELD;
+    frame[frame.size() - 2] = calcCheckSum(frame.data(), LONGEST_USER_DATA);
+    frame[frame.size() - 1] = FT_END;
+    REQUIRE(isValidVariableFrameHeader(frame.data(), static_cast<FtFrameLength>(frame.size())) == FtError::FT_NO_ERROR);
 }

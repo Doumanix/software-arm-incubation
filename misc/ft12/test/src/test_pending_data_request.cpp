@@ -65,13 +65,13 @@ Data variableFrame(const uint8_t controlField, const Data& message)
 DataRequestAction receive(const PendingDataRequest& pending, const Data& frame, const bool repetition,
                           const bool sendBufferFree, const uint8_t heldUserDataLength)
 {
-    return pending.received(frame.data(), static_cast<uint8_t>(frame.size()), repetition, sendBufferFree,
+    return pending.received(frame.data(), static_cast<FtFrameLength>(frame.size()), repetition, sendBufferFree,
                             heldUserDataLength);
 }
 
 bool store(PendingDataRequest& pending, const Data& frame)
 {
-    return pending.store(frame.data(), static_cast<uint8_t>(frame.size()));
+    return pending.store(frame.data(), static_cast<FtFrameLength>(frame.size()));
 }
 
 bool stored(const PendingDataRequest& pending, const Data& frame)
@@ -262,7 +262,7 @@ TEST_CASE("The longest L_Data.req is stored, a frame without message code is not
 {
     PendingDataRequest pending;
 
-    // L 24 is the longest FT1.2 frame (ft12_protocol.h), the store is copied completely
+    // L 24 (L 255 with FT12_CEMI) is the longest FT1.2 frame (ft12_protocol.h), the store is copied completely
     Data longestReq = longestMessageStart;
     longestReq.resize(VARIABLE_FRAME_USER_DATA_LENGTH_MAX - 1); // without the control field
     const Data longest = variableFrame(CONTROL_FIELD_FCB0, longestReq);

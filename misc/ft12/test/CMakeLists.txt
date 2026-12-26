@@ -46,3 +46,26 @@ target_compile_options(${TARGET_X64} PRIVATE -m64 -Wall -Wextra -Wno-unused-para
 target_link_options(${TARGET_X64} PRIVATE -m64)
 
 add_test(NAME ${TARGET_X64} COMMAND ${TARGET_X64})
+
+# The same tests once more as for the image ft12_cemi_arm (build option FT12_CEMI in ../CMakeLists.txt)
+set(TARGET_CEMI_X64 ${PROJECT_NAME}-cemi_x64)
+add_executable(${TARGET_CEMI_X64}
+    src/main.cpp
+    src/test_ft12_protocol.cpp
+    src/test_pending_data_request.cpp
+    ${FT12_DIR}/src/ft12_protocol.cpp
+    ${FT12_DIR}/src/pending_data_request.cpp
+)
+target_include_directories(${TARGET_CEMI_X64} PRIVATE
+    ${FT12_DIR}/src
+    ${CATCH_PATH}/inc
+    ${SBLIB_PATH}/inc
+)
+target_compile_definitions(${TARGET_CEMI_X64} PRIVATE
+    FT12_CEMI
+    SBLIB_MAX_APDU_LENGTH=254
+)
+target_compile_options(${TARGET_CEMI_X64} PRIVATE -m64 -Wall -Wextra -Wno-unused-parameter -g3 $<$<CONFIG:Debug>:-O0>)
+target_link_options(${TARGET_CEMI_X64} PRIVATE -m64)
+
+add_test(NAME ${TARGET_CEMI_X64} COMMAND ${TARGET_CEMI_X64})
