@@ -45,6 +45,7 @@ constexpr uint8_t SHORT_USER_DATA = 15;              //!< A shorter frame that f
 constexpr uint8_t READ_USER_DATA = 14;               //!< L_Data.req or L_Data.con of an A_Memory_Read
 constexpr uint8_t IND_USER_DATA = LONGEST_USER_DATA; //!< A L_Data.ind that waits for its ACK
 constexpr uint8_t NO_FRAME_HELD = 0;                 //!< No frame waits for the end of the running service
+constexpr bool NEW_FRAME = false;                    //!< The received frame is not a repetition
 constexpr uint8_t NO_FRAME_WAITING = 0;              //!< ftFrameOutBufferLength after resetTx() in app_main.cpp
 // FCB of the first frame after a reset, KNX Spec. 3.0 3/6/2 6.4.6 p.27; sendFrameCountBit in app_main.cpp
 constexpr bool FIRST_FRAME_COUNT_BIT = true;
@@ -130,11 +131,11 @@ TEST_CASE("A L_Data.con waits for the ACK of the sent L_Data.ind", "[ft12_protoc
     // The L_Data.req comes while the L_Data.ind waits for its ACK; both directions run at the same time, so its ACK
     // goes at once, KNX Spec. 3.0 3/6/2 6.4.5.1 p.26. Its L_Data.con must wait until the service of the L_Data.ind
     // ends, 6.4.5.2 p.26
-    REQUIRE(receivedFrameAccepted(NO_FRAME_HELD));
+    REQUIRE(receivedFrameAccepted(NO_FRAME_HELD, NEW_FRAME));
     REQUIRE(newFrameWaits(IND_FRAME));
 
     // While the L_Data.con waits, a further frame finds no room for its response and gets no ACK, 6.4.5.2 p.27
-    REQUIRE_FALSE(receivedFrameAccepted(conUserData));
+    REQUIRE_FALSE(receivedFrameAccepted(conUserData, NEW_FRAME));
 
     // The ACK of the L_Data.ind ends its service (resetTx() in app_main.cpp), the L_Data.con is a new service with the
     // other FCB, 6.4.5.3 p.27
@@ -159,7 +160,7 @@ TEST_CASE("A L_Data.con waits until the L_Data.ind reaches the repeat limit", "[
     // No ACK comes for the L_Data.ind. Its repetitions keep the waiting frame (sendFt12RepeatedFrame() in
     // app_main.cpp), so the L_Data.con waits until the service ends after FT12_REPEAT_LIMIT repetitions, KNX Spec. 3.0
     // 3/6/2 6.4.5.2 p.27
-    REQUIRE(receivedFrameAccepted(NO_FRAME_HELD));
+    REQUIRE(receivedFrameAccepted(NO_FRAME_HELD, NEW_FRAME));
     REQUIRE(newFrameWaits(IND_FRAME));
 
     // The L_Data.con is a new service with the other FCB, 6.4.4.2 p.25

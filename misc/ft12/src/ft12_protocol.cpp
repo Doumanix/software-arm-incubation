@@ -174,9 +174,30 @@ bool newFrameWaits(const uint8_t waitingFrameLength)
     return waitingFrameLength != 0;
 }
 
-bool receivedFrameAccepted(const uint8_t heldUserDataLength)
+bool receivedFrameAccepted(const uint8_t heldUserDataLength, const bool repetition)
 {
-    return heldUserDataLength == 0;
+    return (heldUserDataLength == 0) || repetition;
+}
+
+bool Ft12ReceiveState::repeated(const bool frameCountBit, const uint8_t checkSum) const
+{
+    if ((frameCountBit != processedFrameCountBit) || (processedCheckSum == InvalidCheckSum))
+    {
+        return false;
+    }
+    return checkSum == processedCheckSum;
+}
+
+void Ft12ReceiveState::processed(const bool frameCountBit, const uint8_t checkSum)
+{
+    processedFrameCountBit = frameCountBit;
+    processedCheckSum = checkSum;
+}
+
+void Ft12ReceiveState::reset()
+{
+    processedFrameCountBit = true;
+    processedCheckSum = InvalidCheckSum;
 }
 
 
