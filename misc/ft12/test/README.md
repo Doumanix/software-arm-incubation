@@ -1,0 +1,18 @@
+# Unit tests of the ft12
+
+Host build (x64, Linux or Windows with MinGW) against the sblib repository, its `Catch` is the test framework. The
+FT1.2 protocol functions (`../src/ft12_protocol.cpp`) have no hardware access, so the CPU emulation of the sblib is not
+needed.
+
+```sh
+cmake --workflow --preset test-x64                     # configure, build and run (Debug)
+./cmake-build/x64/Debug/ft12-test_x64 "[ft12_protocol]" # by tag
+```
+
+Presets: configure `x64`, build `debug-x64`/`release-x64`, test `test-debug-x64`/`test-release-x64`. The sblib
+repository is the folder `software-arm-lib` next to the apps repository, as for the application; another one is set
+with `SB_PATH_TO_SBLIB_REPO`.
+
+| File | Tests |
+| --- | --- |
+| `src/test_ft12_protocol.cpp` | `[ft12_protocol]` control field in both directions, checks of a variable frame (checksum, length, end) and of a fixed frame |

@@ -1,0 +1,83 @@
+/*
+ *  This program is free software; you can redistribute it and/or modify
+ *  it under the terms of the GNU General Public License version 3 as
+ *  published by the Free Software Foundation.
+ */
+
+#include "ft12_protocol.h"
+
+#include <algorithm>
+#include <iterator>
+
+#include <catch.hpp>
+
+namespace
+{
+
+// Control fields, KNX Spec. 3.0 3/6/2 6.4.4.2 p.25 (primary station) and 6.4.4.3 p.26 (secondary station)
+constexpr uint8_t SEND_UDAT_FCB1_CONTROL_FIELD = 0x73; //!< DIR 0, PRM 1, FCB 1, FCV 1, SEND_UDAT 03h
+constexpr uint8_t SEND_UDAT_FCB0_CONTROL_FIELD = 0x53; //!< DIR 0, PRM 1, FCB 0, FCV 1, SEND_UDAT 03h
+constexpr uint8_t BAU_SEND_UDAT_CONTROL_FIELD = 0xf3;  //!< DIR 1, PRM 1, FCB 1, FCV 1, SEND_UDAT 03h
+constexpr uint8_t REQ_STATUS_CONTROL_FIELD = 0x49;     //!< DIR 0, PRM 1, FCB 0, FCV 0, REQ_STATUS 09h
+
+// EMI 2 L_Data.req to the group address 0/0/100, A_GroupValue_Write with the value 1 (KNX Spec. 3.0 3/6/3 3.3.4.2
+// p.21) in a FT1.2 variable frame: start, L, L, start, control field, user data, checksum, end
+// (3/6/2 6.4.3.3.1 p.23f)
+constexpr uint8_t USER_DATA_LENGTH = 10; //!< L: control field and 9 octets of the L_Data.req
+// Arithmetic sum modulo 256 of the control field and the user data: 73h + 11h + 0Ch + 64h + E1h + 81h = 256h
+constexpr uint8_t CHECK_SUM = 0x56;
+constexpr uint8_t VARIABLE_FRAME[VARIABLE_FRAME_HEADER_LENGTH + USER_DATA_LENGTH] = {
+    FT_VARIABLE_START, USER_DATA_LENGTH, USER_DATA_LENGTH, FT_VARIABLE_START, SEND_UDAT_FCB1_CONTROL_FIELD,
+    0x11, 0x0c, 0x00, 0x00, 0x00, 0x64, 0xe1, 0x00, 0x81, CHECK_SUM, FT_END};
+constexpr uint8_t VARIABLE_FRAME_LENGTH = sizeof(VARIABLE_FRAME);
+constexpr uint8_t CHECK_SUM_INDEX = VARIABLE_FRAME_LENGTH - 2; //!< The checksum is followed by the end octet
+constexpr uint8_t SECOND_LENGTH_INDEX = 2;                     //!< start, L, L, start
+constexpr uint8_t FIXED_CHECK_SUM_INDEX = 2;                   //!< start, control field, checksum, end
+
+// REQ_STATUS as fixed frame: start, control field, checksum (= control field), end (3/6/2 6.4.3.2 p.23)
+constexpr uint8_t REQ_STATUS_FRAME[FIXED_FRAME_LENGTH] = {
+    FT_FIXED_START, REQ_STATUS_CONTROL_FIELD, REQ_STATUS_CONTROL_FIELD, FT_END};
+
+} // namespace
+
+TEST_CASE("The control field is converted in both directions", "[ft12_protocol]")
+{
+    const uint8_t controlField = GENERATE(SEND_UDAT_FCB1_CONTROL_FIELD, SEND_UDAT_FCB0_CONTROL_FIELD,
+                                          BAU_SEND_UDAT_CONTROL_FIELD, REQ_STATUS_CONTROL_FIELD);
+    REQUIRE(controlFieldToByte(controlFieldFromByte(controlField)) == controlField);
+
+    const FtControlField bauSendUdat = controlFieldFromByte(BAU_SEND_UDAT_CONTROL_FIELD);
+    REQUIRE(bauSendUdat.fromBCUtoDevice);
+    REQUIRE(bauSendUdat.isRequest);
+    REQUIRE(bauSendUdat.frameCountBit);
+    REQUIRE(bauSendUdat.frameCountBitValid);
+    REQUIRE(bauSendUdat.functionCode == FC_SEND_UDAT);
+}
+
+TEST_CASE("A variable frame is checked by start, length, end and checksum", "[ft12_protocol]")
+{
+    REQUIRE(calcCheckSum(VARIABLE_FRAME, USER_DATA_LENGTH) == CHECK_SUM);
+    REQUIRE(isValidVariableFrameHeader(VARIABLE_FRAME, VARIABLE_FRAME_LENGTH) == FtError::FT_NO_ERROR);
+
+    uint8_t frame[VARIABLE_FRAME_LENGTH];
+    std::copy(std::begin(VARIABLE_FRAME), std::end(VARIABLE_FRAME), frame);
+    frame[CHECK_SUM_INDEX]++;
+    REQUIRE(isValidVariableFrameHeader(frame, VARIABLE_FRAME_LENGTH) == FtError::FT_INVALID_CHECKSUM);
+
+    std::copy(std::begin(VARIABLE_FRAME), std::end(VARIABLE_FRAME), frame);
+    frame[SECOND_LENGTH_INDEX]++;
+    REQUIRE(isValidVariableFrameHeader(frame, VARIABLE_FRAME_LENGTH) == FtError::FT_INVALID_LENGTH);
+
+    REQUIRE(isValidVariableFrameHeader(VARIABLE_FRAME, VARIABLE_FRAME_LENGTH - 1) == FtError::FT_INVALID_END);
+}
+
+TEST_CASE("A fixed frame is checked by start, end and checksum", "[ft12_protocol]")
+{
+    REQUIRE(isValidFixedFrameHeader(REQ_STATUS_FRAME, FIXED_FRAME_LENGTH) == FtError::FT_NO_ERROR);
+    REQUIRE(isValidFixedFrameHeader(REQ_STATUS_FRAME, FIXED_FRAME_LENGTH - 1) == FtError::FT_TOO_SHORT);
+
+    uint8_t frame[FIXED_FRAME_LENGTH];
+    std::copy(std::begin(REQ_STATUS_FRAME), std::end(REQ_STATUS_FRAME), frame);
+    frame[FIXED_CHECK_SUM_INDEX]++;
+    REQUIRE(isValidFixedFrameHeader(frame, FIXED_FRAME_LENGTH) == FtError::FT_INVALID_CHECKSUM);
+}
