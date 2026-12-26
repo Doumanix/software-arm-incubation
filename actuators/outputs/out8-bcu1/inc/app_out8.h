@@ -47,6 +47,13 @@ void initApplication(int lastRelayState = 0x00);
 void stopApplication();
 unsigned int getRelaysState();
 
+#ifdef BUSFAIL
+/**
+ * @brief Chooses the random delay of the application start once, before the bus voltage monitoring takes the ADC.
+ */
+void chooseAppStartDelay();
+#endif
+
 extern BCU1 bcu;
 
 

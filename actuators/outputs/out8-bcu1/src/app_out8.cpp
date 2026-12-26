@@ -503,19 +503,49 @@ void checkTimeouts(void)
         _switchObjects(BETWEEN_CHANNEL_DELAY_MS);
 }
 
+#ifdef BUSFAIL
+static uint32_t appStartDelayMs = 1; ///< random delay of the application start, chosen by chooseAppStartDelay()
+
+void chooseAppStartDelay()
+{
+#   ifndef DEBUG
+    constexpr uint32_t FLOATING_SETTLE_MS = 500;
+    constexpr uint32_t FLOATING_READ_COUNT = 10;
+    constexpr uint32_t FLOATING_READ_INTERVAL_MS = 10;
+    constexpr uint32_t APP_START_DELAY_STEPS = 20;
+    constexpr uint32_t APP_START_DELAY_STEP_MS = 500;
+
+    uint32_t floatingValue = 0;
+    delay(FLOATING_SETTLE_MS); // let the AD pin "float"
+    analogBegin();
+    pinMode(FLOATING_AD_PIN, INPUT_ANALOG);
+    for (uint32_t i = 0; i < FLOATING_READ_COUNT; i++) // more reads make the value more "random"
+    {
+        floatingValue = static_cast<uint32_t>(analogRead(FLOATING_AD_CHANNEL)); // open/floating input as random number
+        delay(FLOATING_READ_INTERVAL_MS);
+    }
+    pinMode(FLOATING_AD_PIN, INPUT);
+    // delay the app start by 0-9.5 seconds, so not all out8-apps will return the same time the bus returns.
+    appStartDelayMs = (floatingValue % APP_START_DELAY_STEPS) * APP_START_DELAY_STEP_MS;
+#   endif
+}
+#endif
+
 void delayAppStart()
 {
     const int msMultiplier = 500;
     unsigned int delayAppStartms = 1;
-#ifndef DEBUG
+#ifdef BUSFAIL
+    // the ADC belongs to the bus voltage monitoring, the random delay was chosen before it started
+    delayAppStartms = appStartDelayMs;
+#elif !defined(DEBUG)
     delay(msMultiplier); // always delay a little bit to let the AD-Pin "float"
     // delay the app start by 0.5-10 seconds, so not all out8-apps will return the same time the bus returns.
-    analogBegin();  // this needs a re-enable of bus voltage monitoring (in app_main.cpp)
+    analogBegin();
     pinMode(FLOATING_AD_PIN, INPUT_ANALOG);
     for (int i = 0; i<10;i++) // this loop is needed so the analog will be more "random"
     {
         delayAppStartms = analogRead(FLOATING_AD_CHANNEL); // try to read open/floating analog input IO12 /AD5 to get a random number
-                                                           // and this needs a re-enable of bus voltage monitoring (in app_main.cpp)
         delay(10);
     }
     pinMode(FLOATING_AD_PIN, INPUT);

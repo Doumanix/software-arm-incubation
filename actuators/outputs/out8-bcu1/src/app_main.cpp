@@ -207,6 +207,8 @@ BcuBase* setup()
     bcu.begin(MANUFACTURER, DEVICETYPE, APPVERSION);
 #ifdef BUSFAIL
     bcu.setUsrCallback((UsrCallback *)&usrCallback);
+    // uses the ADC, so before the bus voltage monitoring takes it
+    chooseAppStartDelay();
     startBusVoltageMonitoring(); // enable bus voltage monitoring
 #endif
 
@@ -228,8 +230,10 @@ BcuBase* setup()
 #endif
 
 #ifdef BUSFAIL
+    // no bus voltage callbacks while the application starts, the monitoring restarts afterwards
+    busVoltageMonitor.disable();
     initApplication(AppData.relaysstate);
-    startBusVoltageMonitoring(); // needs to be called again, because Release version is using analog_pin.h functions from sblib which break our ADC Interrupts
+    startBusVoltageMonitoring(); // waits until the bus voltage is qualified again
 #else
     initApplication();
 #endif
