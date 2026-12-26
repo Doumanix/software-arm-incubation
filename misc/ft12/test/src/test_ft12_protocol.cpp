@@ -38,6 +38,14 @@ constexpr uint8_t FIXED_CHECK_SUM_INDEX = 2;                   //!< start, contr
 constexpr uint8_t REQ_STATUS_FRAME[FIXED_FRAME_LENGTH] = {
     FT_FIXED_START, REQ_STATUS_CONTROL_FIELD, REQ_STATUS_CONTROL_FIELD, FT_END};
 
+// FT1.2 user data lengths L of the frames, KNX Spec. 3.0 3/6/2 6.4.3.3.1 p.23f
+//! Longest frame, L 24
+constexpr uint8_t LONGEST_USER_DATA = VARIABLE_FRAME_USER_DATA_LENGTH_MAX;
+constexpr uint8_t SHORT_USER_DATA = 15; //!< A shorter frame that follows it
+constexpr uint8_t NO_FRAME_WAITING = 0; //!< ftFrameOutBufferLength after resetTx() in app_main.cpp
+// FCB of the first frame after a reset, KNX Spec. 3.0 3/6/2 6.4.6 p.27; sendFrameCountBit in app_main.cpp
+constexpr bool FIRST_FRAME_COUNT_BIT = true;
+
 } // namespace
 
 TEST_CASE("The control field is converted in both directions", "[ft12_protocol]")
@@ -80,4 +88,32 @@ TEST_CASE("A fixed frame is checked by start, end and checksum", "[ft12_protocol
     std::copy(std::begin(REQ_STATUS_FRAME), std::end(REQ_STATUS_FRAME), frame);
     frame[FIXED_CHECK_SUM_INDEX]++;
     REQUIRE(isValidFixedFrameHeader(frame, FIXED_FRAME_LENGTH) == FtError::FT_INVALID_CHECKSUM);
+}
+
+TEST_CASE("The ACK of a repeated frame does not alternate the frame count bit again", "[ft12_protocol]")
+{
+    constexpr uint8_t LONG_FRAME = VARIABLE_FRAME_HEADER_LENGTH + LONGEST_USER_DATA;
+    constexpr uint8_t SHORT_FRAME = VARIABLE_FRAME_HEADER_LENGTH + SHORT_USER_DATA;
+
+    // The long frame was repeated with the same FCB, because its ACK came after the time-out (3/6/2 6.4.5.3 p.27).
+    // The ACK of the first transmission ends the service, the ACK of the repetition finds no waiting frame.
+    bool frameCountBit = frameCountBitAfterAck(FIRST_FRAME_COUNT_BIT, LONG_FRAME);
+    frameCountBit = frameCountBitAfterAck(frameCountBit, NO_FRAME_WAITING);
+
+    // The next frame is a new service and needs the other FCB, 3/6/2 6.4.4.2 p.25; with the same FCB the other side
+    // takes it for a repetition and drops it
+    REQUIRE(frameCountBit != FIRST_FRAME_COUNT_BIT);
+    REQUIRE(frameCountBitAfterAck(frameCountBit, SHORT_FRAME) == FIRST_FRAME_COUNT_BIT);
+}
+
+TEST_CASE("A service that ends at the repeat limit alternates the frame count bit", "[ft12_protocol]")
+{
+    // No ACK came for the frame and its FT12_REPEAT_LIMIT repetitions, so the service ends, 3/6/2 6.4.5.2 p.26;
+    // sendFt12RepeatedFrame() in app_main.cpp. The next frame is a new service and needs the other FCB, 6.4.4.2 p.25
+    bool frameCountBit = frameCountBitAfterRepeatLimit(FIRST_FRAME_COUNT_BIT);
+    REQUIRE(frameCountBit != FIRST_FRAME_COUNT_BIT);
+
+    // A late ACK of the ended service finds no waiting frame (resetTx() in app_main.cpp) and keeps the FCB
+    frameCountBit = frameCountBitAfterAck(frameCountBit, NO_FRAME_WAITING);
+    REQUIRE(frameCountBit != FIRST_FRAME_COUNT_BIT);
 }
