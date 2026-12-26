@@ -104,7 +104,7 @@ uint8_t calcCheckSum(const uint8_t* frame, const uint8_t& userDataLength)
     return checkSum;
 }
 
-FtError isValidVariableFrameHeader(const uint8_t* frame, const uint8_t frameLength)
+FtError isValidVariableFrameHeader(const uint8_t* frame, const FtFrameLength frameLength)
 {
     if (frameLength < VARIABLE_FRAME_HEADER_LENGTH)
     {
@@ -174,7 +174,7 @@ bool fixedFrameAcknowledged(const FtControlField& cf)
     return true;
 }
 
-bool frameCountBitAfterAck(const bool frameCountBit, const uint8_t waitingFrameLength)
+bool frameCountBitAfterAck(const bool frameCountBit, const FtFrameLength waitingFrameLength)
 {
     if (waitingFrameLength == 0)
     {
@@ -189,7 +189,7 @@ bool frameCountBitAfterRepeatLimit(const bool frameCountBit)
     return !frameCountBit;
 }
 
-bool newFrameWaits(const uint8_t waitingFrameLength)
+bool newFrameWaits(const FtFrameLength waitingFrameLength)
 {
     return waitingFrameLength != 0;
 }
@@ -220,7 +220,7 @@ void Ft12ReceiveState::reset()
     processedCheckSum = InvalidCheckSum;
 }
 
-uint32_t ackTimeoutMs(const uint8_t frameLength, const uint32_t baudRate, const uint32_t exchangeTimeoutMs)
+uint32_t ackTimeoutMs(const FtFrameLength frameLength, const uint32_t baudRate, const uint32_t exchangeTimeoutMs)
 {
     constexpr uint32_t MILLISECONDS_PER_SECOND = 1000;
     const uint32_t frameBits = frameLength * FT12_CHARACTER_BITS;

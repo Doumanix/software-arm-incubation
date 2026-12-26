@@ -55,7 +55,7 @@ public:
      *                           the running service, 0 if none
      * \return What happens with the frame
      */
-    [[nodiscard]] DataRequestAction received(const uint8_t* frame, uint8_t frameLength, bool repetition,
+    [[nodiscard]] DataRequestAction received(const uint8_t* frame, FtFrameLength frameLength, bool repetition,
                                              bool sendBufferFree, uint8_t heldUserDataLength) const;
 
     /**
@@ -64,7 +64,7 @@ public:
      * \param frameLength Length of the frame in octets, at most FT_FRAME_SIZE
      * \return true if the frame is stored, false if the store is still full or the frame too long
      */
-    bool store(const uint8_t* frame, uint8_t frameLength);
+    bool store(const uint8_t* frame, FtFrameLength frameLength);
 
     /**
      * \brief Whether the stored L_Data.req is processed now, outside of the decision on a received frame.
@@ -85,7 +85,7 @@ public:
     /**
      * \brief Length of the stored FT1.2 frame in octets, 0 if none is stored.
      */
-    [[nodiscard]] uint8_t frameLength() const;
+    [[nodiscard]] FtFrameLength frameLength() const;
 
     /**
      * \brief The stored L_Data.req was processed, the store is free for the next one.
@@ -100,7 +100,7 @@ public:
 
 private:
     uint8_t storedFrame[FT_FRAME_SIZE] = {}; //!< The stored FT1.2 frame
-    uint8_t storedFrameLength = 0;     //!< Length of the stored frame, 0 if the store is free
+    FtFrameLength storedFrameLength = 0; //!< Length of the stored frame, 0 if the store is free
 };
 
 #endif /* PENDING_DATA_REQUEST_H_ */

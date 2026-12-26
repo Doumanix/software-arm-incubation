@@ -16,7 +16,7 @@ namespace
  * \brief Shortest variable frame with a message code: header and user data of the control field and the message code.
  * \note KNX Spec. 3.0 3/6/2 6.4.3.3.1 p.23f Frame format
  */
-constexpr uint8_t SHORTEST_MESSAGE_FRAME = VARIABLE_FRAME_HEADER_LENGTH + VARIABLE_FRAME_USER_DATA_LENGTH_MIN;
+constexpr FtFrameLength SHORTEST_MESSAGE_FRAME = VARIABLE_FRAME_HEADER_LENGTH + VARIABLE_FRAME_USER_DATA_LENGTH_MIN;
 
 /**
  * \brief Whether the frame is SEND_UDAT with a valid FCB, the only frame that processVariableFrame() processes.
@@ -30,7 +30,7 @@ bool sendUserData(const uint8_t* frame)
 
 } // namespace
 
-DataRequestAction PendingDataRequest::received(const uint8_t* frame, const uint8_t frameLength,
+DataRequestAction PendingDataRequest::received(const uint8_t* frame, const FtFrameLength frameLength,
                                                const bool repetition, const bool sendBufferFree,
                                                const uint8_t heldUserDataLength) const
 {
@@ -62,7 +62,7 @@ DataRequestAction PendingDataRequest::received(const uint8_t* frame, const uint8
     return DataRequestAction::Store;
 }
 
-bool PendingDataRequest::store(const uint8_t* frame, const uint8_t frameLength)
+bool PendingDataRequest::store(const uint8_t* frame, const FtFrameLength frameLength)
 {
     if ((storedFrameLength != 0) || (frameLength > FT_FRAME_SIZE))
     {
@@ -84,7 +84,7 @@ const uint8_t* PendingDataRequest::frame() const
     return storedFrame;
 }
 
-uint8_t PendingDataRequest::frameLength() const
+FtFrameLength PendingDataRequest::frameLength() const
 {
     return storedFrameLength;
 }

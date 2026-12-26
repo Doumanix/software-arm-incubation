@@ -27,7 +27,9 @@
 #define FT12_REPEAT_LIMIT (3)             //!< Repeat limit the retransmissions due to transmission errors (KNX Spec. 2.1 3/6/2 6.4.8 p.29)
 #define FT12_LINE_IDLE_TIMEOUT_BITS (33)  //!< maximum bit-time between two characters, minimum line idle time before an error is detected
 
+#if !defined(FT12_CEMI)
 #define FT_FRAME_SIZE               (32)  //!< Maximum size of FT1.2 frames
+#endif
 
 #define FIXED_FRAME_LENGTH (4)            //!< Length of a fixed ft12 frame
 #define VARIABLE_FRAME_HEADER_LENGTH (6)  //!< Header length of a variable ft12 frame
@@ -62,11 +64,31 @@ constexpr uint8_t FIXED_FRAME_CONTROL_FIELD_INDEX = 1;
  */
 constexpr uint8_t VARIABLE_FRAME_USER_DATA_LENGTH_MIN = 2;
 
-/** 
+#if defined(FT12_CEMI)
+/**
+ * \brief Maximum user data length of a variable frame in the cEMI mode, including the control field.
+ * \details The length octet allows 255. This deviates on purpose from the range 2..24 of the spec, so that
+ *          L_Data_Extended frames fit: control field (1) + cEMI L_Data (10 + APDU length), APDU length up to 244.
+ * \note KNX Spec. 3.0 3/6/2 6.4.3.3.1 p.23f Frame format
+ */
+constexpr uint8_t VARIABLE_FRAME_USER_DATA_LENGTH_MAX = 255;
+
+/**
+ * \brief Size of the FT1.2 frame buffers in the cEMI mode: start, length, length, start, user data, checksum, end.
+ * \note KNX Spec. 3.0 3/6/2 6.4.3.3.1 p.23 Frame format
+ */
+constexpr uint16_t FT_FRAME_SIZE = VARIABLE_FRAME_HEADER_LENGTH + VARIABLE_FRAME_USER_DATA_LENGTH_MAX;
+
+using FtFrameLength = uint16_t; //!< Length of a FT1.2 frame in octets, up to FT_FRAME_SIZE
+#else
+/**
  * \brief Maximum user data length of a variable frame, including the control field.
- * \note KNX Spec. 3.0 3/6/2 6.4.3.3.1 p.23 Frame format 
+ * \note KNX Spec. 3.0 3/6/2 6.4.3.3.1 p.23f Frame format
  */
 constexpr uint8_t VARIABLE_FRAME_USER_DATA_LENGTH_MAX = 24;
+
+using FtFrameLength = uint8_t; //!< Length of a FT1.2 frame in octets, up to FT_FRAME_SIZE
+#endif
 
 constexpr int16_t InvalidCheckSum = -1;  //!< Invalid checksum
 
@@ -338,7 +360,7 @@ uint8_t controlFieldToByte(const FtControlField& cf);
 FtControlField controlFieldFromByte(const uint8_t& controlByte);
 
 FtError isValidFixedFrameHeader(const uint8_t* frame, uint8_t frameLength);
-FtError isValidVariableFrameHeader(const uint8_t* frame, uint8_t frameLength);
+FtError isValidVariableFrameHeader(const uint8_t* frame, FtFrameLength frameLength);
 uint8_t calcCheckSum(const uint8_t* frame, const uint8_t& userDataLength);
 
 /**
@@ -375,7 +397,7 @@ bool fixedFrameAcknowledged(const FtControlField& cf);
  * \note KNX Spec. 3.0 3/6/2 6.4.4.2 p.25 Control field from primary station, 6.4.5.3 p.27 Protection against message
  *       loss or message duplication
  */
-bool frameCountBitAfterAck(bool frameCountBit, uint8_t waitingFrameLength);
+bool frameCountBitAfterAck(bool frameCountBit, FtFrameLength waitingFrameLength);
 
 /**
  * \brief Frame count bit for the next new frame, after the service ended at the repeat limit without an ACK.
@@ -396,7 +418,7 @@ bool frameCountBitAfterRepeatLimit(bool frameCountBit);
  * \return true if the new frame has to wait
  * \note KNX Spec. 3.0 3/6/2 6.4.5.1 p.26 General requirements, 6.4.5.2 p.26 Send/Confirm service
  */
-bool newFrameWaits(uint8_t waitingFrameLength);
+bool newFrameWaits(FtFrameLength waitingFrameLength);
 
 /**
  * \brief Whether a received frame is acknowledged now.
@@ -465,7 +487,7 @@ constexpr uint32_t FT12_CHARACTER_BITS = 11;
  * \return The time-out in milliseconds
  * \note KNX Spec. 3.0 3/6/2 6.4.8 p.29 Parameter descriptions (EXCHANGE_TIMEOUT)
  */
-uint32_t ackTimeoutMs(uint8_t frameLength, uint32_t baudRate, uint32_t exchangeTimeoutMs);
+uint32_t ackTimeoutMs(FtFrameLength frameLength, uint32_t baudRate, uint32_t exchangeTimeoutMs);
 
 #endif /* FT12_PROTOCOL_H_ */
 /** @}*/

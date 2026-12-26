@@ -36,10 +36,10 @@ constexpr uint32_t ft12LineIdleTimeoutMs = 2 * ((FT12_LINE_IDLE_TIMEOUT_BITS * 1
 constexpr uint16_t FT12_MASK_VERSION = 0x0012;
 
 uint8_t ftFrameIn[FT_FRAME_SIZE] = {};        //!< Buffer for incoming FT1.2 frames
-uint8_t ftFrameInLen = 0;                     //!< Length of the data in ftFrameIn
+FtFrameLength ftFrameInLen = 0;               //!< Length of the data in ftFrameIn
 uint8_t ftFrameOut[FT_FRAME_SIZE] = {};       //!< Buffer for preparing FT1.2 frames to send to serial port
 uint8_t ftFrameOutBuffer[FT_FRAME_SIZE] = {}; //!< Buffer for outgoing FT1.2 frames which are waiting an ACK
-uint8_t ftFrameOutBufferLength = 0;           //!< Length of the data in ftFrameOutBuffer
+FtFrameLength ftFrameOutBufferLength = 0;     //!< Length of the data in ftFrameOutBuffer
 
 int16_t repeatCounter = 0;                  //! Decrement on every repeat until its zero, initialized with @ref FT12_REPEAT_LIMIT
 
@@ -444,7 +444,7 @@ void handleDataConnectedRequest(const uint8_t * frame, const uint8_t frameLength
  * @param emiFrameLength Length of the frame in octets
  * \note KNX Spec. 3.0 3/6/3 3.3.4.2 p.21
  */
-void processEmiDataRequest(const uint8_t* emiFrame, const uint8_t emiFrameLength)
+void processEmiDataRequest(const uint8_t* emiFrame, const FtFrameLength emiFrameLength)
 {
     const uint8_t userDataLength = emiFrame[1];
     dump(
@@ -478,7 +478,7 @@ void processEmiDataRequest(const uint8_t* emiFrame, const uint8_t emiFrameLength
 /**
  * Process a variable length FT frame
  */
-bool processVariableFrame(const uint8_t* emiFrame, const uint8_t emiFrameLength)
+bool processVariableFrame(const uint8_t* emiFrame, const FtFrameLength emiFrameLength)
 {
     dump(softUART.print("->Rx ");)
     const FtControlField cf  = controlFieldFromByte(emiFrame[4]);

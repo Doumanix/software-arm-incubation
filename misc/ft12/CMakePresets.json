@@ -34,6 +34,18 @@
                 "default-generator-ninja-multi-config",
                 "default-toolchain-arm-none-eabi"
             ]
+        },
+        {
+            "name": "arm-cemi",
+            "displayName": "ARM Target, cEMI",
+            "description": "As arm, cEMI at the FT1.2 interface with extended frames (FT12_CEMI, image ft12_cemi_arm)",
+            "hidden": false,
+            "inherits": [
+                "arm"
+            ],
+            "cacheVariables": {
+                "FT12_CEMI": "ON"
+            }
         }
     ],
     "buildPresets": [
@@ -60,6 +72,30 @@
             "targets": [
                 "ft12_arm"
             ]
+        },
+        {
+            "name": "debug-arm-cemi",
+            "configurePreset": "arm-cemi",
+            "configuration": "Debug",
+            "displayName": "ARM Target Debug Build, cEMI",
+            "description": "Build ARM target (cEMI) in Debug configuration",
+            "hidden": false,
+            "verbose": true,
+            "targets": [
+                "ft12_cemi_arm"
+            ]
+        },
+        {
+            "name": "release-arm-cemi",
+            "configurePreset": "arm-cemi",
+            "configuration": "Release",
+            "displayName": "ARM Target Release Build, cEMI",
+            "description": "Build ARM target (cEMI) in Release configuration",
+            "hidden": false,
+            "verbose": true,
+            "targets": [
+                "ft12_cemi_arm"
+            ]
         }
     ],
     "workflowPresets": [
@@ -79,6 +115,25 @@
                 {
                     "type": "build",
                     "name": "debug-arm"
+                }
+            ]
+        },
+        {
+            "name": "build-arm-cemi-all",
+            "description": "Build ARM target (cEMI) in Debug and Release configurations",
+            "displayName": "Build ARM cEMI (all configs)",
+            "steps": [
+                {
+                    "type": "configure",
+                    "name": "arm-cemi"
+                },
+                {
+                    "type": "build",
+                    "name": "release-arm-cemi"
+                },
+                {
+                    "type": "build",
+                    "name": "debug-arm-cemi"
                 }
             ]
         }
