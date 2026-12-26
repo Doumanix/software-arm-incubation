@@ -52,3 +52,11 @@ and stored, its L_Data.con follows when the previous telegram is on the bus. Whi
 L_Data.req gets no ACK (KNX Spec. 3.0 3/6/2 6.4.5.2) and has to be repeated. The ACK of a new frame never waits
 behind the L_Data.con of the stored one. A client that waits for the L_Data.con before the next request, as knxd
 does, never meets this.
+
+## Data Link Layer mode (EMI2, PEI_Switch.req)
+
+knxd (driver `ft12`) switches the module with a PEI_Switch.req to the Data Link Layer mode: the Network Layer is
+redirected to the PEI (KNX Spec. 3.0 3/6/3 3.1.4). The module then switches its transport layer off and passes every
+error-free telegram from the bus to the PC as L_Data.ind, group, broadcast and individual. Any other redirection of the
+Network Layer switches the transport layer on again. System status 00h in the request keeps the system status; 90h is
+the Busmonitor mode, there the module sends no acknowledge and the telegrams come as L_Data.ind as well.

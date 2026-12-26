@@ -141,6 +141,33 @@ typedef struct
 } Emi2LayerRedirection;
 
 /**
+ * \brief Length of the payload of a PEI_Switch.req: system status and five octets of redirections (octets 2 to 7).
+ * \note KNX Spec. 3.0 3/6/3 3.1.4 p.15 Message format
+ */
+constexpr uint8_t PEI_SWITCH_PAYLOAD_LENGTH = 6;
+
+/**
+ * \brief System status 00h in a PEI_Switch.req: "do not change memory location system status".
+ * \note KNX Spec. 3.0 3/6/3 3.1.4 p.15
+ */
+constexpr uint8_t PEI_SWITCH_KEEP_SYSTEM_STATUS = 0x00;
+
+/**
+ * \brief The system status after a PEI_Switch.req.
+ * \details The system status of the request replaces the current one, 00h keeps it. In EMI2 the layers are redirected,
+ *          not switched (p.13). A redirection of the Network Layer to the PEI is the Data Link Layer mode, also the
+ *          Busmonitor mode: all messages of the Data Link Layer go to the PC, so the transport layer is switched off.
+ *          Any other redirection of the Network Layer switches it on. The parity bit follows the transport layer bit
+ *          as in BcuBase::loop() for the programming mode.
+ * \param payload       The payload of the PEI_Switch.req, starting with the system status (octet 2)
+ * \param length        The length of the payload
+ * \param systemStatus  The current system status, changed to the new one
+ * \return false if the payload is shorter than @ref PEI_SWITCH_PAYLOAD_LENGTH, the system status is not changed then
+ * \note KNX Spec. 3.0 3/6/3 3.1.1 p.13, 3.1.4 p.15f Figure 2, 3.3.9.7 p.57
+ */
+bool peiSwitchSystemStatus(const uint8_t* payload, uint8_t length, uint8_t& systemStatus);
+
+/**
  * \brief External message interface codes
  * \details Abbreviations:
  *          - DLL = Data Link Layer

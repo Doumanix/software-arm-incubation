@@ -20,6 +20,7 @@
  ---------------------------------------------------------------------------*/
 
 #include "ft12_protocol.h"
+#include <sblib/eib/bcu_const.h>
 //#include "debug_handler.h"
 
 uint8_t controlFieldToByte(const FtControlField& cf)
@@ -226,6 +227,31 @@ uint32_t ackTimeoutMs(const uint8_t frameLength, const uint32_t baudRate, const 
     // Rounded up to full milliseconds
     const uint32_t frameMs = (frameBits * millisecondsPerSecond + baudRate - 1) / baudRate;
     return frameMs + exchangeTimeoutMs;
+}
+
+bool peiSwitchSystemStatus(const uint8_t* payload, const uint8_t length, uint8_t& systemStatus)
+{
+    constexpr uint8_t networkLayerRedirectionIndex = 1; //!< Octet 3: LL (bits 4..7), NL (bits 0..3)
+    constexpr uint8_t networkLayerRedirectionMask = 0x0f;
+    if (length < PEI_SWITCH_PAYLOAD_LENGTH)
+    {
+        return false;
+    }
+    if (payload[0] != PEI_SWITCH_KEEP_SYSTEM_STATUS)
+    {
+        systemStatus = payload[0];
+    }
+
+    // Network Layer redirected to the PEI: Data Link Layer mode, also Busmonitor mode (3/6/3 3.1.4 p.16)
+    const auto networkLayer =
+        static_cast<Emi2ModuleID>(payload[networkLayerRedirectionIndex] & networkLayerRedirectionMask);
+    const bool linkLayerMode = networkLayer == EMI2_MODULE_PEI;
+    const bool transportLayerOn = (systemStatus & BCU_STATUS_TRANSPORT_LAYER) != 0;
+    if (linkLayerMode == transportLayerOn)
+    {
+        systemStatus ^= BCU_STATUS_PARITY | BCU_STATUS_TRANSPORT_LAYER; // toggle transport layer and parity bit
+    }
+    return true;
 }
 
 
