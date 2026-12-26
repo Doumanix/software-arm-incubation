@@ -229,6 +229,17 @@ uint32_t ackTimeoutMs(const FtFrameLength frameLength, const uint32_t baudRate, 
     return frameMs + exchangeTimeoutMs;
 }
 
+#if defined(FT12_CEMI)
+FtFrameLength transmitChunkLength(const FtFrameLength remainingLength)
+{
+    if (remainingLength > FT12_TRANSMIT_BUFFER_CAPACITY)
+    {
+        return FT12_TRANSMIT_BUFFER_CAPACITY;
+    }
+    return remainingLength;
+}
+#endif
+
 bool peiSwitchSystemStatus(const uint8_t* payload, const uint8_t length, uint8_t& systemStatus)
 {
     constexpr uint8_t NETWORK_LAYER_REDIRECTION_INDEX = 1; //!< Octet 3: LL (bits 4..7), NL (bits 0..3)

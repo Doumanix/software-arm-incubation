@@ -66,6 +66,31 @@ PendingDataRequest pendingDataRequest;
 CemiFrame cemiFrame; //!< Converts between cEMI and KNX telegrams, counts discarded telegrams from the bus
 #endif
 
+#if defined(FT12_CEMI)
+/** Size of the transmit buffer of the serial port, see @ref FT12_TRANSMIT_BUFFER_SIZE */
+constexpr auto FT12_TRANSMIT_RING_BUFFER_SIZE = RingBuffer::Size::bytes_128;
+static_assert(static_cast<uint16_t>(FT12_TRANSMIT_RING_BUFFER_SIZE) == FT12_TRANSMIT_BUFFER_SIZE);
+
+/**
+ * \brief Write a frame to the serial port in parts that fit into the transmit buffer.
+ * \details A long frame in one serial.write() would not start an idle transmitter (@ref transmitChunkLength); it
+ *          waited until the next received octet, so the L_Data.con of a long L_Data.req and the repetitions after the
+ *          ACK time-out did not go out.
+ * @param frame       The frame to send
+ * @param frameLength Length of the frame in octets
+ */
+void writeFrame(const uint8_t* frame, const FtFrameLength frameLength)
+{
+    FtFrameLength writtenLength = 0;
+    while (writtenLength < frameLength)
+    {
+        const FtFrameLength chunkLength = transmitChunkLength(frameLength - writtenLength);
+        serial.write(&frame[writtenLength], chunkLength);
+        writtenLength += chunkLength;
+    }
+}
+#endif
+
 bool ackPending()
 {
     // The sent frame waits for its ACK until its service ends with the ACK or at the repeat limit, the same
@@ -166,7 +191,11 @@ void sendFt12withAckWaiting(uint8_t* frame, const int32_t frameSize)
 
     ftFrameOutBufferLength = frameSize;
     memcpy(ftFrameOutBuffer, frame, ftFrameOutBufferLength);
+#if defined(FT12_CEMI)
+    writeFrame(frame, ftFrameOutBufferLength);
+#else
     serial.write(frame, ftFrameOutBufferLength);
+#endif
     lastSerialSendTime = millis();
     // The exchange time-out runs from the end of the frame, KNX Spec. 3.0 3/6/2 6.4.8 p.29
     ft12AckTimeout.start(ackTimeoutMs(ftFrameOutBufferLength, FT12_BAUD_RATE, ft12ExchangeTimeoutMs));
@@ -189,7 +218,11 @@ void sendFt12RepeatedFrame()
         return;
     }
 
+#if defined(FT12_CEMI)
+    writeFrame(ftFrameOutBuffer, ftFrameOutBufferLength);
+#else
     serial.write(ftFrameOutBuffer, ftFrameOutBufferLength);
+#endif
     ft12AckTimeout.start(ackTimeoutMs(ftFrameOutBufferLength, FT12_BAUD_RATE, ft12ExchangeTimeoutMs));
     repeatCounter--;
     digitalWrite(LED_SERIAL_RX, LED_ON);
@@ -247,7 +280,14 @@ BcuBase* setup()
     bcuFt12.setOwnAddress(FT_OWN_KNX_ADDRESS);
     serial.setTxPin(PIN_FT_SERIAL_TX);
     pinMode(PIN_FT_SERIAL_RX, SERIAL_RXD | PULL_UP | HYSTERESIS);
+#if defined(FT12_CEMI)
+    // ACKs are just one byte, and we need to be fast. writeFrame() splits a frame into parts that fit into the transmit
+    // buffer
+    serial.begin(FT12_BAUD_RATE, SERIAL_8E1, RxTriggerLevel::CHAR_1, RingBuffer::Size::bytes_128,
+                 FT12_TRANSMIT_RING_BUFFER_SIZE);
+#else
     serial.begin(FT12_BAUD_RATE, SERIAL_8E1, RxTriggerLevel::CHAR_1); /// ACKs are just one byte, and we need to be fast
+#endif
     reset();
     return &bcuFt12;
 }

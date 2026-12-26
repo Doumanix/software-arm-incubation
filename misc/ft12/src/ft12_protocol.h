@@ -509,5 +509,29 @@ constexpr uint32_t FT12_CHARACTER_BITS = 11;
  */
 uint32_t ackTimeoutMs(FtFrameLength frameLength, uint32_t baudRate, uint32_t exchangeTimeoutMs);
 
+#if defined(FT12_CEMI)
+/**
+ * \brief Size of the transmit buffer of the serial port in octets in the cEMI mode, for serial.begin() in setup().
+ */
+constexpr uint16_t FT12_TRANSMIT_BUFFER_SIZE = 128;
+
+/**
+ * \brief Octets a RingBuffer of @ref FT12_TRANSMIT_BUFFER_SIZE holds: one less than its size, because a full buffer
+ *        would look empty (sblib RingBuffer::full()).
+ */
+constexpr uint16_t FT12_TRANSMIT_BUFFER_CAPACITY = FT12_TRANSMIT_BUFFER_SIZE - 1;
+
+/**
+ * \brief Length of the next part of a frame that is written to the serial port with one serial.write().
+ * \details serial.write(data, count) starts the transmitter of an idle serial port only after all count octets are
+ *          in the transmit buffer (sblib Serial::write()). If they do not fit, it waits for space that only the
+ *          transmit interrupt makes, and no octet goes out until another UART interrupt (a received octet) comes.
+ * \param remainingLength Octets of the frame that are not yet written
+ * \return Octets to write now, 1 to remainingLength and at most @ref FT12_TRANSMIT_BUFFER_CAPACITY, so that each part
+ *         fits into the empty transmit buffer and the first part starts the transmitter
+ */
+FtFrameLength transmitChunkLength(FtFrameLength remainingLength);
+#endif
+
 #endif /* FT12_PROTOCOL_H_ */
 /** @}*/
