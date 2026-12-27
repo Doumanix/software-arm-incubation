@@ -65,6 +65,12 @@ public:
     /** As powerUp(), but the telegrams the application sends while starting stay observable. */
     void powerUpKeepingSent(const Out8Parameters& parameters);
 
+    /**
+     * @brief Result of the floating analog input that setup() reads as random number for the delayed start
+     *        (chooseAppStartDelay(), app_out8.cpp); set it before powerUp().
+     * @details Without a call the Release build waits one pass of 500 ms, as the Debug build always does.
+     */
+    void setFloatingInput(uint32_t sample);
     /** Bus voltage high (above the return threshold) or low (below the failure threshold). */
     void setBusVoltage(bool high);
     /** One sample of the bus voltage, as the ADC interrupt in a wait. */
@@ -93,11 +99,12 @@ public:
 
 private:
     void sample();
-    /** Bus voltage high and the bus fail storage constructed again before setup() reads it. */
+    /** Bus voltage high, the floating input set and the bus fail storage constructed again before setup() reads it. */
     void prepareColdStart();
 
     WaitHook sampling;
     bool busHigh = true;
+    uint32_t floatingSample;
 };
 
 /** Called by the probes (busfail_device.cpp) when the start of the application reaches a point. */

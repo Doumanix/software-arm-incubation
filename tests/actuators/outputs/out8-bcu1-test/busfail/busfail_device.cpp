@@ -29,6 +29,9 @@ namespace
     // thresholds of config.h converted by AppCallback::convertmVAD()
     constexpr uint32_t SampleHigh = 700; //!< about 2330, above the return threshold (26 V: 2029)
     constexpr uint32_t SampleLow = 300;  //!< about 998, below the failure threshold (24 V: 1950)
+    constexpr uint32_t ADC_DR_V_VREF_Pos = 6; //!< result in AD0DR0 to AD0DR7 (UM10398 Table 367)
+    /** (1 % 20) * 500 ms in chooseAppStartDelay() (app_out8.cpp): one pass of delayAppStart() */
+    constexpr uint32_t ONE_START_PASS_SAMPLE = 1;
     constexpr unsigned SettlingSamples = 3; //!< samples until the mean of the monitor follows a new level
     constexpr unsigned MaxPasses = 100000;
     constexpr unsigned BusFailStorage = 0xEE00;   //!< flash address of the bus fail storage, as AppNovSetting
@@ -76,7 +79,8 @@ BusFailDevice::BusFailDevice() :
             setMillis(millis() + 1);
         }
         return false;
-    })
+    }),
+    floatingSample(ONE_START_PASS_SAMPLE)
 {
     seen = {};
     insideInterrupt = false;
@@ -116,11 +120,17 @@ void BusFailDevice::prepareColdStart()
     // The ADC timer divides the core clock by SYSAHBCLKDIV, which the emulation leaves at 0
     _LPC_SYSCON.SYSAHBCLKDIV = 1;
     busHigh = true;
+    _LPC_ADC.DR[FLOATING_AD_CHANNEL] = AdcDone | (floatingSample << ADC_DR_V_VREF_Pos);
     // The start erases the emulated flash, the page of the bus fail storage is gone then, and its memory mapper still
     // holds the allocation of the case before. Construct the storage again before setup() reads it, as at power-up.
     at(StartPoint::BeforeRecall, []() {
         new (&AppNovSetting) NonVolatileSetting(BusFailStorage, BusFailStorageSize);
     });
+}
+
+void BusFailDevice::setFloatingInput(const uint32_t sample)
+{
+    floatingSample = sample;
 }
 
 void BusFailDevice::setBusVoltage(const bool high)
