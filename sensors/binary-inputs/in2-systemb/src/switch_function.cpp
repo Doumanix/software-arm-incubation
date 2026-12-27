@@ -11,8 +11,6 @@
 namespace
 {
     // Octets of the parameters of a channel
-    constexpr uint32_t MAIN_TYPE_OFFSET = 1;          //!< the function of the channel
-    constexpr uint32_t SUB_TYPE_OFFSET = 3;           //!< the setting of the function
     constexpr uint32_t SWITCH_VALUE_OFFSET = 4;       //!< the value that switching sends, the open contact sends
     constexpr uint32_t CLOSED_VALUE_OFFSET = 8;       //!< the value the closed contact sends
     constexpr uint32_t ADDITIONAL_VALUE_OFFSET = 16;  //!< the value the additional object sends when toggling
@@ -23,7 +21,6 @@ namespace
     constexpr uint32_t OPTIONS_OFFSET = 32;           //!< bit field: cyclic sending, action after bus power return
     constexpr uint32_t OBJECT_TYPE_OFFSET = 33;       //!< setting of the additional object, both edges
     constexpr uint32_t DELAY_TIME_OFFSET = 36;        //!< 16 bit send delay
-    constexpr uint32_t LOCK_OFFSET = 44;              //!< the action when the lock begins, 255: no lock
     constexpr uint32_t TRIGGER_OFFSET = 38;           //!< the edge that triggers
 
     constexpr uint8_t MAIN_TYPE_SWITCH = 0;
@@ -42,7 +39,6 @@ namespace
     constexpr uint8_t VALUE_TYPE_CLOSED_SENDS = 5; //!< the closed contact sends
 
     // Values of the octet at LOCK_OFFSET
-    constexpr uint8_t LOCK_NONE = 255; //!< the function has no lock object
     constexpr uint8_t LOCK_SENDS_CLOSED = 1;
     constexpr uint8_t LOCK_SENDS_OPEN = 2;
     constexpr uint8_t LOCK_STOPS_CYCLE = 4; //!< no action, the cyclic sending is not active while locked
@@ -80,18 +76,17 @@ void SwitchFunction::configure(ComObjects& comObjectsInstance, const Application
     onClosing = false;
     onOpening = false;
     additional = Additional::None;
-    toggleState = false;
+    toggleState.configure(comObjectsInstance, firstObject + OBJECT_STATUS);
     delay.stop();
     cycle.stop();
-    lockEnabled = false;
-    locked = false;
+    lock.configure(LOCK_NONE);
 
-    if (parameters.channelOctet(channel, MAIN_TYPE_OFFSET) != MAIN_TYPE_SWITCH)
+    if (parameters.channelOctet(channel, CHANNEL_MAIN_TYPE_OFFSET) != MAIN_TYPE_SWITCH)
     {
         return;
     }
 
-    const uint8_t subType = parameters.channelOctet(channel, SUB_TYPE_OFFSET);
+    const uint8_t subType = parameters.channelOctet(channel, CHANNEL_SUB_TYPE_OFFSET);
     if (subType == SUB_TYPE_SINGLE_EDGE)
     {
         configureSingleEdge(parameters, channel);
@@ -113,15 +108,15 @@ void SwitchFunction::configure(ComObjects& comObjectsInstance, const Application
 
 void SwitchFunction::configureLock(const ApplicationParameters& parameters, const uint8_t channel)
 {
-    const uint8_t lock = parameters.channelOctet(channel, LOCK_OFFSET);
-    lockEnabled = (lock != LOCK_NONE);
+    const uint8_t lockOctet = parameters.channelOctet(channel, CHANNEL_LOCK_OFFSET);
+    lock.configure(lockOctet);
     if (kind != Kind::SendState)
     {
         return; // switching and toggling have no action when the lock begins
     }
-    lockSendsClosed = (lock == LOCK_SENDS_CLOSED);
-    lockSendsOpen = (lock == LOCK_SENDS_OPEN);
-    lockStopsCycle = (lock == LOCK_STOPS_CYCLE);
+    lockSendsClosed = (lockOctet == LOCK_SENDS_CLOSED);
+    lockSendsOpen = (lockOctet == LOCK_SENDS_OPEN);
+    lockStopsCycle = (lockOctet == LOCK_STOPS_CYCLE);
 }
 
 void SwitchFunction::configureSingleEdge(const ApplicationParameters& parameters, const uint8_t channel)
@@ -250,7 +245,7 @@ void SwitchFunction::start(const bool readStatus, const bool contactClosed)
     inputClosed = contactClosed;
     if ((kind == Kind::Toggle) && readStatus)
     {
-        comObjects->requestObjectRead(firstObject + OBJECT_STATUS);
+        toggleState.requestStatus();
     }
     if (kind != Kind::SendState)
     {
@@ -276,7 +271,7 @@ void SwitchFunction::edge(const Edge input)
         return;
     }
     inputClosed = (input == Edge::Closing);
-    if (locked)
+    if (lock.locked())
     {
         return; // only the state of the contact is kept, it counts when the lock ends
     }
@@ -296,8 +291,7 @@ void SwitchFunction::edge(const Edge input)
         return;
     }
 
-    toggleState = !toggleState;
-    send(toggleState);
+    send(toggleState.toggle());
 }
 
 void SwitchFunction::edgeState(const bool closing)
@@ -358,7 +352,7 @@ void SwitchFunction::objectUpdated(const uint8_t channelObject)
 {
     if ((kind == Kind::Toggle) && (channelObject == OBJECT_STATUS))
     {
-        toggleState = comObjects->objectRead(firstObject + OBJECT_STATUS) != 0;
+        toggleState.update();
     }
     if ((kind != Kind::None) && (channelObject == OBJECT_LOCK))
     {
@@ -368,17 +362,16 @@ void SwitchFunction::objectUpdated(const uint8_t channelObject)
 
 void SwitchFunction::setLocked(const bool newLocked)
 {
-    if (!lockEnabled || (newLocked == locked))
+    if (!lock.set(newLocked))
     {
         return;
     }
-    locked = newLocked;
     if (kind != Kind::SendState)
     {
         return;
     }
 
-    if (!locked)
+    if (!lock.locked())
     {
         busClosed = inputClosed;
         if (lockStopsCycle)

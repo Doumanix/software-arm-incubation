@@ -33,6 +33,12 @@ constexpr uint8_t READ_TOGGLE_STATUS_Msk = FIRST_BIT_Msk >> READ_TOGGLE_STATUS_P
 constexpr uint32_t CHANNEL_PARAMETERS_START = 12;
 constexpr uint32_t CHANNEL_PARAMETERS_SIZE = 48;
 
+/// Octets of the parameters of a channel that every function reads
+constexpr uint32_t CHANNEL_MAIN_TYPE_OFFSET = 1; //!< the function of the channel
+constexpr uint32_t CHANNEL_SUB_TYPE_OFFSET = 3;  //!< the setting of the function
+constexpr uint32_t CHANNEL_LOCK_OFFSET = 44;     //!< the action when the lock begins
+constexpr uint8_t LOCK_NONE = 255;               //!< value of CHANNEL_LOCK_OFFSET: the function has no lock object
+
 /// Communication objects (numbers from 0 like the application interface of the sblib, the ETS counts from 1)
 constexpr uint8_t OBJECTS_PER_CHANNEL = 6; //!< channel n starts at object n * OBJECTS_PER_CHANNEL
 constexpr int OBJECT_IN_OPERATION = 216;   //!< "In operation", behind the objects of the channels

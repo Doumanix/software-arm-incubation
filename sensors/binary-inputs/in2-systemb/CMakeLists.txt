@@ -50,10 +50,12 @@ endif()
 
 set(IN2_SYSTEMB_SRC
     ${CMAKE_CURRENT_LIST_DIR}/src/app_main.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/src/channel_lock.cpp
     ${CMAKE_CURRENT_LIST_DIR}/src/input_application.cpp
     ${CMAKE_CURRENT_LIST_DIR}/src/input_channel.cpp
     ${CMAKE_CURRENT_LIST_DIR}/src/parameters.cpp
     ${CMAKE_CURRENT_LIST_DIR}/src/switch_function.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/src/toggle_state.cpp
 )
 
 add_executable(${target} ${IN2_SYSTEMB_SRC})

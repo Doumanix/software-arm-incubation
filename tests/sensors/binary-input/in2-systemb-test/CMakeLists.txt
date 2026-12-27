@@ -39,10 +39,12 @@ set(IN2_TEST_SRC
 # Application sources: all sources of the application folder
 set(IN2_APP_SRC
     ${IN2_APP_DIR}/src/app_main.cpp
+    ${IN2_APP_DIR}/src/channel_lock.cpp
     ${IN2_APP_DIR}/src/input_application.cpp
     ${IN2_APP_DIR}/src/input_channel.cpp
     ${IN2_APP_DIR}/src/parameters.cpp
     ${IN2_APP_DIR}/src/switch_function.cpp
+    ${IN2_APP_DIR}/src/toggle_state.cpp
 )
 
 host_test_add_executable(${TARGET}
