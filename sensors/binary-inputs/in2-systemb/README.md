@@ -42,6 +42,11 @@ The constants are in `src/config.h`.
   requested at the start if the parameter "Status for toggle" says so. The additional object (object 3) sends the
   same or the opposite value; for toggling on one edge a fixed value. A channel with another function or with a
   setting this firmware does not know stays silent.
+- Sending the contact state: a value for the closed and one for the open contact, each can be switched off (the
+  additional object sends the same or the opposite value). A send delay (closing, opening or both) holds the contact
+  change back, the opposite change within the delay cancels it and sends nothing. Cyclic sending repeats the state the
+  bus knows; a contact change does not restart the cycle. After bus power return (after the start-up delay) the state is
+  sent if the parameter for the state of the contact says so.
 
 ## Build
 
@@ -57,9 +62,10 @@ arm-none-eabi toolchain. The output is `cmake-build/rp2350-pico2/<config>/in2-sy
 
 ## Scope and known gaps
 
-Done: start-up, the object "In operation", switching and toggling with the additional object.
+Done: start-up, the object "In operation", switching and toggling, sending the contact state with delay, cycle and
+the action after bus power return.
 
-Not yet: sending the contact state (delay, cyclic), the lock object and the behaviour after bus power return. The
+Not yet: the lock object. The
 "innovative group control" (special function of switching and toggling) is not supported: with a group set, only the
 main object works. Every other function of the product (dimming, blinds, values, scenes, counters, logic, LEDs) and the devices with 4 and 6 inputs are
 planned.

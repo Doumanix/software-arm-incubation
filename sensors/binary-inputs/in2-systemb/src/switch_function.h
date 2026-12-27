@@ -1,5 +1,5 @@
 /*
- *  switch_function.h - The function "Switch" of an input: switching and toggling.
+ *  switch_function.h - The function "Switch" of an input: switching, toggling and sending the state.
  *
  *  This program is free software; you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License version 3 as
@@ -12,6 +12,7 @@
 #include "parameters.h"
 
 #include <sblib/eib/com_objects.h>
+#include <sblib/timeout.h>
 
 #include <cstdint>
 
@@ -20,8 +21,12 @@
  * @details The function evaluates the octets of the parameter segment, not the selection of the ETS. A channel that is
  *          set to another function, or to a setting this class does not know, stays silent.
  *
- *          Objects of the channel (numbers relative to its first object): 0 switch or toggle, 1 status for toggling,
- *          2 additional object, 5 lock object.
+ *          Objects of the channel (numbers relative to its first object): 0 switch, toggle or contact state, 1 status
+ *          for toggling, 2 additional object, 5 lock object.
+ *
+ *          Sending the contact state sends a value for the closed and one for the open contact, each can be switched
+ *          off. A send delay holds a contact change back; the opposite change within the delay cancels it and sends
+ *          nothing. Cyclic sending repeats the state the bus knows, and an edge does not restart the cycle.
  */
 class SwitchFunction
 {
@@ -36,12 +41,16 @@ public:
 
     /**
      * @brief The start-up delay is over.
-     * @param readStatus  request the status object of a toggling input from the bus
+     * @param readStatus   request the status object of a toggling input from the bus
+     * @param inputClosed  the state of the contact; sent if the parameters ask for it after bus power return
      */
-    void start(bool readStatus);
+    void start(bool readStatus, bool inputClosed);
 
     /// The debounced input changed
     void edge(Edge input);
+
+    /// Runs the send delay and the cycle, call it in every loop after start()
+    void poll();
 
     /// The bus updated the object @p channelObject of the channel (a number relative to its first object)
     void objectUpdated(uint8_t channelObject);
@@ -49,9 +58,10 @@ public:
 private:
     enum class Kind : uint8_t
     {
-        None,   //!< not this function or a setting that is not known: the channel stays silent
-        Switch, //!< sends a fixed value
-        Toggle  //!< sends the opposite of the state
+        None,     //!< not this function or a setting that is not known: the channel stays silent
+        Switch,   //!< sends a fixed value
+        Toggle,   //!< sends the opposite of the state
+        SendState //!< sends the state of the contact
     };
 
     /// What the additional object sends
@@ -65,6 +75,10 @@ private:
 
     void configureSingleEdge(const ApplicationParameters& parameters, uint8_t channel);
     void configureBothEdges(const ApplicationParameters& parameters, uint8_t channel);
+    void configureSendState(const ApplicationParameters& parameters, uint8_t channel, uint8_t subType);
+    void edgeState(bool closing);
+    void commitState(bool closed);
+    void sendState(bool closed);
     void send(bool value);
 
     ComObjects* comObjects = nullptr;
@@ -76,6 +90,22 @@ private:
     bool toggleState = false;
     Additional additional = Additional::None;
     bool additionalValue = false;
+
+    // Sending the contact state
+    bool closedSends = false; //!< a closed contact sends closedValue
+    bool closedValue = false;
+    bool openSends = false; //!< an open contact sends openValue
+    bool openValue = false;
+    bool delayClosed = false; //!< sending the closed state is delayed
+    bool delayOpen = false;   //!< sending the open state is delayed
+    uint32_t delayMs = 0;
+    bool sendClosedAtStart = false; //!< the closed state is sent after the start
+    bool sendOpenAtStart = false;   //!< the open state is sent after the start
+    uint32_t cycleMs = 0;           //!< 0: not cyclic
+    bool busClosed = false;         //!< the state the bus knows
+    bool pendingClosed = false;     //!< the state that waits for the send delay
+    Timeout delay;
+    Timeout cycle;
 };
 
 #endif /* IN2_SYSTEMB_SWITCH_FUNCTION_H_ */

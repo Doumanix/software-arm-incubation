@@ -100,9 +100,9 @@ void InputApplication::configure()
 void InputApplication::start()
 {
     started = true;
-    for (SwitchFunction& function: switches)
+    for (uint8_t channel = 0; channel < CHANNEL_COUNT; channel++)
     {
-        function.start(readToggleStatus);
+        switches[channel].start(readToggleStatus, inputs[channel].closed());
     }
     sendInOperation();
 }
@@ -116,6 +116,7 @@ void InputApplication::pollInputs()
         if (started)
         {
             switches[channel].edge(edge);
+            switches[channel].poll();
         }
     }
 }

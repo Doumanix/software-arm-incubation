@@ -32,6 +32,7 @@ set(IN2_TEST_SRC
     src/test_start.cpp
     src/test_switch.cpp
     src/test_toggle.cpp
+    src/test_send_state.cpp
 )
 
 # Application sources: all sources of the application folder

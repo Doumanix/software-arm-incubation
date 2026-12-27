@@ -25,6 +25,8 @@ namespace
     /// The interface object 4 holds the parameters, its table is the fourth (KNX 03_05_03 3.9.3.3)
     constexpr uint32_t PARAMETER_TABLE = 3;
     constexpr unsigned MILLISECONDS_PER_SECOND = 1000;
+    /// The application starts within this time after the start-up delay
+    constexpr unsigned START_MARGIN_MS = 2;
     /// A change that lasts the debounce time and this margin is surely accepted
     constexpr unsigned DEBOUNCE_MARGIN_MS = 4;
 } // namespace
@@ -63,7 +65,7 @@ void In2Device::powerUp()
 void In2Device::startUp()
 {
     powerUp();
-    advance((DEFAULT_STARTUP_DELAY_S + 1) * MILLISECONDS_PER_SECOND);
+    advance(DEFAULT_STARTUP_DELAY_S * MILLISECONDS_PER_SECOND + START_MARGIN_MS);
     clearSent();
 }
 

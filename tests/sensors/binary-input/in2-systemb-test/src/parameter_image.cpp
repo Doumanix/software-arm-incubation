@@ -30,8 +30,28 @@ namespace
     constexpr uint8_t ADDITIONAL_SWITCH_INVERTED = 14;
     constexpr uint8_t ADDITIONAL_TOGGLE_INVERTED = 30;
     constexpr uint8_t ADDITIONAL_TOGGLE_FIXED = 31;
+    constexpr uint8_t SUB_TYPE_STATE = 5;
+    constexpr uint8_t SUB_TYPE_STATE_DELAYED_CLOSED = 8;
+    constexpr uint8_t SUB_TYPE_STATE_DELAYED_OPEN = 9;
+    constexpr uint8_t SUB_TYPE_STATE_DELAYED_BOTH = 10;
+    constexpr uint8_t VALUE_TYPE_CLOSED_SENDS = 5;
+    constexpr uint8_t VALUE_TYPE_NOTHING = 8;
+    constexpr uint8_t OPTION_CYCLIC = 0x01;               //!< bit 7 of the octet at the offset OPTIONS
+    constexpr uint8_t OPTION_CYCLIC_TIMER = 0x02;         //!< bit 6, set together with bit 7 by the ETS
+    constexpr uint8_t OPTION_SEND_CLOSED_AT_START = 0x04; //!< bit 5
+    constexpr uint8_t OPTION_SEND_OPEN_AT_START = 0x08;   //!< bit 4
     constexpr uint8_t OBJECT_TYPE_SAME = 11;
     constexpr uint8_t OBJECT_TYPE_INVERTED = 12;
+
+    /// The value type of a contact state: @p sends, or "nothing" if the state sends nothing
+    uint8_t valueTypeOf(const StateValue value, const uint8_t sends)
+    {
+        if (value == StateValue::Nothing)
+        {
+            return VALUE_TYPE_NOTHING;
+        }
+        return sends;
+    }
 
     uint8_t triggerValue(const Trigger when)
     {
@@ -126,6 +146,59 @@ void ParameterImage::setToggleBothEdges(const uint8_t channel, const AdditionalO
         objectType = OBJECT_TYPE_SAME;
     }
     else if (additional == AdditionalObject::Inverted)
+    {
+        objectType = OBJECT_TYPE_INVERTED;
+    }
+    setChannelOctet(channel, ChannelOffset::OBJECT_TYPE, objectType);
+}
+
+void ParameterImage::setSendState(const uint8_t channel, const SendStateSetup& setup)
+{
+    setChannelOctet(channel, ChannelOffset::MAIN_TYPE, MAIN_TYPE_SWITCH);
+
+    uint8_t subType = SUB_TYPE_STATE;
+    if (setup.delay == StateDelay::Closing)
+    {
+        subType = SUB_TYPE_STATE_DELAYED_CLOSED;
+    }
+    else if (setup.delay == StateDelay::Opening)
+    {
+        subType = SUB_TYPE_STATE_DELAYED_OPEN;
+    }
+    else if (setup.delay == StateDelay::Both)
+    {
+        subType = SUB_TYPE_STATE_DELAYED_BOTH;
+    }
+    setChannelOctet(channel, ChannelOffset::SUB_TYPE, subType);
+    setChannelWord(channel, ChannelOffset::DELAY_TIME, setup.delaySeconds);
+
+    setChannelOctet(channel, ChannelOffset::CLOSED_VALUE, setup.closed == StateValue::On);
+    setChannelOctet(channel, ChannelOffset::CLOSED_VALUE_TYPE, valueTypeOf(setup.closed, VALUE_TYPE_CLOSED_SENDS));
+    setChannelOctet(channel, ChannelOffset::SWITCH_VALUE, setup.open == StateValue::On);
+    setChannelOctet(channel, ChannelOffset::VALUE_TYPE, valueTypeOf(setup.open, VALUE_TYPE_SWITCH));
+
+    uint8_t options = 0;
+    if (setup.cycleSeconds != 0)
+    {
+        options |= OPTION_CYCLIC | OPTION_CYCLIC_TIMER;
+    }
+    if (setup.sendClosedAtStart)
+    {
+        options |= OPTION_SEND_CLOSED_AT_START;
+    }
+    if (setup.sendOpenAtStart)
+    {
+        options |= OPTION_SEND_OPEN_AT_START;
+    }
+    setChannelOctet(channel, ChannelOffset::OPTIONS, options);
+    setChannelWord(channel, ChannelOffset::TIME, setup.cycleSeconds);
+
+    uint8_t objectType = 0;
+    if (setup.additional == AdditionalObject::SameValue)
+    {
+        objectType = OBJECT_TYPE_SAME;
+    }
+    else if (setup.additional == AdditionalObject::Inverted)
     {
         objectType = OBJECT_TYPE_INVERTED;
     }

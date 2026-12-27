@@ -16,6 +16,7 @@ time pass and check the telegrams it sends.
 | src/test_start.cpp | no valid application, start-up delay, "In operation" |
 | src/test_switch.cpp | switching, debounce time, additional object, unsupported settings |
 | src/test_toggle.cpp | toggling, status object, additional object |
+| src/test_send_state.cpp | sending the contact state: values, delay, cycle, bus power return |
 
 ## Build
 

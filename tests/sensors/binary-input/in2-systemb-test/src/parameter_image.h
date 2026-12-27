@@ -27,15 +27,19 @@ namespace ParameterOffset
 /// Offsets inside the parameters of a channel, from the parameter list of the ETS product
 namespace ChannelOffset
 {
-    constexpr uint32_t MAIN_TYPE = 1;         //!< 0: the function "Switch"
-    constexpr uint32_t SUB_TYPE = 3;          //!< the setting of the function
-    constexpr uint32_t SWITCH_VALUE = 4;      //!< value that switching sends
-    constexpr uint32_t ADDITIONAL_VALUE = 16; //!< value of the additional object of a toggling input
-    constexpr uint32_t VALUE_TYPE = 20;       //!< what the object sends: fixed value or toggled value
-    constexpr uint32_t TIME = 30;             //!< 16 bit time
-    constexpr uint32_t ADDITIONAL_TYPE = 23;  //!< the additional object of switching and toggling on one edge
-    constexpr uint32_t OBJECT_TYPE = 33;      //!< the additional object of toggling on both edges
-    constexpr uint32_t TRIGGER = 38;          //!< the contact change that triggers
+    constexpr uint32_t MAIN_TYPE = 1;          //!< 0: the function "Switch"
+    constexpr uint32_t SUB_TYPE = 3;           //!< the setting of the function
+    constexpr uint32_t SWITCH_VALUE = 4;       //!< value that switching sends, the open contact sends
+    constexpr uint32_t CLOSED_VALUE = 8;       //!< value the closed contact sends
+    constexpr uint32_t ADDITIONAL_VALUE = 16;  //!< value of the additional object of a toggling input
+    constexpr uint32_t VALUE_TYPE = 20;        //!< what the object sends: fixed value or toggled value
+    constexpr uint32_t CLOSED_VALUE_TYPE = 21; //!< whether the closed contact sends
+    constexpr uint32_t ADDITIONAL_TYPE = 23;   //!< the additional object of switching and toggling on one edge
+    constexpr uint32_t TIME = 30;              //!< 16 bit: group control time, cycle (seconds)
+    constexpr uint32_t OPTIONS = 32;           //!< bit field: cyclic sending, the action after bus power return
+    constexpr uint32_t DELAY_TIME = 36;        //!< 16 bit, seconds
+    constexpr uint32_t OBJECT_TYPE = 33;       //!< the additional object of toggling on both edges
+    constexpr uint32_t TRIGGER = 38;           //!< the contact change that triggers
 } // namespace ChannelOffset
 
 /// Values of the product defaults
@@ -61,6 +65,36 @@ enum class AdditionalObject : uint8_t
     FixedOff   //!< always OFF (toggling on one edge only)
 };
 
+/// What a contact state sends
+enum class StateValue : uint8_t
+{
+    Off,
+    On,
+    Nothing
+};
+
+/// Which contact changes the send delay holds back
+enum class StateDelay : uint8_t
+{
+    None,
+    Closing,
+    Opening,
+    Both
+};
+
+/// Settings of the function "send the contact state"
+struct SendStateSetup
+{
+    StateValue closed = StateValue::On; //!< what the closed contact sends
+    StateValue open = StateValue::Off;  //!< what the open contact sends
+    StateDelay delay = StateDelay::None;
+    uint16_t delaySeconds = 0;
+    uint16_t cycleSeconds = 0;      //!< 0: not cyclic
+    bool sendClosedAtStart = false; //!< after bus power return with a closed contact
+    bool sendOpenAtStart = false;   //!< after bus power return with an open contact
+    AdditionalObject additional = AdditionalObject::None;
+};
+
 /**
  * @brief The octets of the parameter segment, all 0 except the defaults of the general parameters.
  */
@@ -82,6 +116,9 @@ public:
 
     /// The channel toggles with every contact change
     void setToggleBothEdges(uint8_t channel, AdditionalObject additional = AdditionalObject::None);
+
+    /// The channel sends the state of its contact
+    void setSendState(uint8_t channel, const SendStateSetup& setup);
 
     /// Cuts the segment to @p size octets, as a download of an older or another product would leave it
     void truncate(uint32_t size);
