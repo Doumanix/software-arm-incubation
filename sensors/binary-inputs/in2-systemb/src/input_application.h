@@ -1,0 +1,53 @@
+/*
+ *  input_application.h - Application of the two input device: start-up, parameters and the object "In operation".
+ *
+ *  This program is free software; you can redistribute it and/or modify
+ *  it under the terms of the GNU General Public License version 3 as
+ *  published by the Free Software Foundation.
+ */
+#ifndef IN2_SYSTEMB_INPUT_APPLICATION_H_
+#define IN2_SYSTEMB_INPUT_APPLICATION_H_
+
+#include "parameters.h"
+
+#include <sblib/timeout.h>
+
+/**
+ * @brief The application the ETS loads into the device.
+ * @details It sends nothing as long as the ETS has not loaded a valid application (ApplicationParameters). The
+ *          parameters are read when the application runs for the first time after the start or a download, the start-up
+ *          delay begins then.
+ */
+class InputApplication
+{
+public:
+    explicit InputApplication(SYSTEMB& bcuInstance);
+
+    /// The device starts: forgets all state, the parameters are read when the application runs
+    void begin();
+
+    /// Runs the application, call it in every loop while the application is running
+    void loop();
+
+    /// The application does not run, e.g. during a download: the parameters are read again when it runs
+    void stop();
+
+private:
+    /// Reads the parameters if that is not done; false while there is no valid application
+    bool configureOnce();
+    /// Starts the application when the start-up delay is over; false until then
+    bool startOnce();
+    void configure();
+    void start();
+    void sendInOperation();
+
+    SYSTEMB& bcu;
+    ApplicationParameters parameters;
+    bool configured = false; //!< the parameters are read
+    bool started = false;    //!< the start-up delay is over
+    Timeout startupDelay;
+    Timeout operationCycle;
+    uint32_t operationCycleMs = 0;
+};
+
+#endif /* IN2_SYSTEMB_INPUT_APPLICATION_H_ */

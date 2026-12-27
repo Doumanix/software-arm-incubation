@@ -1,0 +1,78 @@
+/*
+ *  in2_device.cpp - The in2-systemb device on the host: download, inputs, time and the telegrams it sends.
+ *
+ *  This program is free software; you can redistribute it and/or modify
+ *  it under the terms of the GNU General Public License version 3 as
+ *  published by the Free Software Foundation.
+ */
+
+#include "in2_device.h"
+
+#include "config.h"
+
+#include <sblib/eibSYSTEMB.h>
+
+#include <algorithm>
+
+#include <catch.hpp> // If possible, include catch.hpp as last header
+
+extern SYSTEMB bcu;
+extern void loop_noapp();
+
+namespace
+{
+    /// The interface object 4 holds the parameters, its table is the fourth (KNX 03_05_03 3.9.3.3)
+    constexpr uint32_t PARAMETER_TABLE = 3;
+} // namespace
+
+In2Device::In2Device() :
+    ScenarioDevice(&bcu)
+{}
+
+void In2Device::download(const ParameterImage& image, const std::vector<GroupObjectSetup>& objects)
+{
+    downloadLikeEts(bcu, makeEtsApplication(image, objects));
+}
+
+void In2Device::unload(const uint8_t object)
+{
+    REQUIRE(static_cast<UserEepromSYSTEMB*>(bcu.userEeprom)->store().setLoadState(object, LS_UNLOADED));
+}
+
+std::vector<uint8_t> In2Device::userEepromContent()
+{
+    const uint8_t* mirror = bcu.userEeprom->mirror();
+    return std::vector<uint8_t>(mirror, mirror + bcu.userEeprom->size());
+}
+
+void In2Device::powerUp()
+{
+    start(userEepromContent(), MANUFACTURER_ID, APPLICATION_NUMBER, APPLICATION_VERSION);
+}
+
+void In2Device::powerUpKeepingSent()
+{
+    startKeepingSent(userEepromContent(), MANUFACTURER_ID, APPLICATION_NUMBER, APPLICATION_VERSION);
+}
+
+void In2Device::changeParameter(const uint32_t offset, const uint8_t value)
+{
+    const auto& store = static_cast<UserEepromSYSTEMB*>(bcu.userEeprom)->store();
+    REQUIRE(bcu.userEeprom->setUInt8(store.tableAddr(PARAMETER_TABLE) + offset, value));
+}
+
+void In2Device::stopApplication()
+{
+    loop_noapp();
+}
+
+void In2Device::advance(const unsigned milliseconds, const unsigned stepMs)
+{
+    unsigned passed = 0;
+    while (passed < milliseconds)
+    {
+        const unsigned step = std::min(stepMs, milliseconds - passed);
+        advanceTime(step);
+        passed += step;
+    }
+}

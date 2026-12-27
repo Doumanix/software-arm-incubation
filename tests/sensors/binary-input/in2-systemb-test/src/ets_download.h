@@ -1,0 +1,50 @@
+/*
+ *  ets_download.h - Loads an application into a SYSTEM B device the way the ETS does.
+ *
+ *  This program is free software; you can redistribute it and/or modify
+ *  it under the terms of the GNU General Public License version 3 as
+ *  published by the Free Software Foundation.
+ */
+#ifndef IN2_TEST_ETS_DOWNLOAD_H_
+#define IN2_TEST_ETS_DOWNLOAD_H_
+
+#include "parameter_image.h"
+
+#include <sblib/eibSYSTEMB.h>
+
+#include <cstdint>
+#include <vector>
+
+/// A group object with its group address, as the ETS puts it into the tables of the device
+struct GroupObjectSetup
+{
+    uint16_t number;       //!< number of the object, from 0 like the application interface of the sblib
+    uint8_t flags;         //!< upper octet of the group object descriptor, COMCONF_* of the sblib
+    uint16_t groupAddress; //!< the group address the object is linked to
+};
+
+/// The tables and segments the ETS loads into the interface objects 1 to 4
+struct EtsApplication
+{
+    std::vector<uint8_t> addressTable;     //!< interface object 1
+    std::vector<uint8_t> associationTable; //!< interface object 2
+    std::vector<uint8_t> groupObjectTable; //!< interface object 3
+    std::vector<uint8_t> parameters;       //!< interface object 4
+};
+
+/**
+ * @brief The tables for the group objects, with the parameters of @p image.
+ * @details The group object table has the number of descriptors of the ETS product, a descriptor without flags is
+ *          an object that is not used.
+ */
+EtsApplication makeEtsApplication(const ParameterImage& image, const std::vector<GroupObjectSetup>& objects);
+
+/**
+ * @brief Loads @p application into @p device with the connection oriented memory and property services of the ETS.
+ * @details The load procedure of the application program: unload the interface objects, load the segments of the
+ *          objects 3, 4, 1 and 2 with data relative allocation, write the version, load completed. The device must be
+ *          the global BCU of the application.
+ */
+void downloadLikeEts(SYSTEMB& device, const EtsApplication& application);
+
+#endif /* IN2_TEST_ETS_DOWNLOAD_H_ */
