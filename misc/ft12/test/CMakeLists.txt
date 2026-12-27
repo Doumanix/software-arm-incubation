@@ -54,9 +54,11 @@ add_executable(${TARGET_CEMI_X64}
     src/main.cpp
     src/test_cemi_frame.cpp
     src/test_ft12_protocol.cpp
+    src/test_indication_queue.cpp
     src/test_pending_data_request.cpp
     ${FT12_DIR}/src/ft12_protocol.cpp
     ${FT12_DIR}/src/cemi_frame.cpp
+    ${FT12_DIR}/src/indication_queue.cpp
     ${SBLIB_PATH}/src/eib/knx_lpdu.cpp
     ${FT12_DIR}/src/pending_data_request.cpp
 )
