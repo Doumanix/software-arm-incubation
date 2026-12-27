@@ -28,6 +28,9 @@ HostTestFixture::HostTestFixture()
     std::memset(&_LPC_GPIO3, 0, sizeof(_LPC_GPIO3));
     std::memset(&_LPC_IOCON, 0, sizeof(_LPC_IOCON));
     std::memset(&_LPC_SYSCON, 0, sizeof(_LPC_SYSCON));
+    // The sblib divides by SYSAHBCLKDIV (analogBegin()), 0 would stop the system clock (UM10398 Table 20)
+    constexpr uint32_t SYSAHBCLKDIV_RESET_VALUE = 1;
+    _LPC_SYSCON.SYSAHBCLKDIV = SYSAHBCLKDIV_RESET_VALUE;
     std::memset(&_NVIC, 0, sizeof(_NVIC));
     SystemCoreClock = 48000000;
 }
