@@ -82,6 +82,25 @@ namespace
     }
 } // namespace
 
+TEST_CASE_METHOD(Out8TestFixture, "OUT8 BUSFAIL - Return without start delay", "[BUSFAIL]")
+{
+    // The floating input reads 0: the Release build starts the application after the return without a delay
+    // (chooseAppStartDelay(), app_out8.cpp), the Debug build waits its fixed pass of 500 ms
+    constexpr uint32_t NO_DELAY_SAMPLE = 0;
+    BusFailDevice device;
+    device.setFloatingInput(NO_DELAY_SAMPLE);
+    failWithOutput1(device);
+
+    device.qualifiedReturn();
+    device.passLoopNoApp();
+    CHECK(device.probes().recalls == 1);
+    CHECK(device.probes().begins == 1);
+    CHECK(device.probes().relayReleases == 1);
+    CHECK(device.probes().stops == 0);
+    CHECK(device.contacts() == Output1);
+    CHECK(bcu.applicationRunning());
+}
+
 TEST_CASE_METHOD(Out8TestFixture, "OUT8 BUSFAIL - The ADC interrupt only reports the return", "[BUSFAIL]")
 {
     // The ADC interrupt only reports the return, the first pass of the main loop starts the application once:
