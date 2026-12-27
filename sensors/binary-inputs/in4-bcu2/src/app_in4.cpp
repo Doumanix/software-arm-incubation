@@ -27,7 +27,7 @@ inline int channelType(int channel)
 {
     unsigned char type = (*(bcu.userEeprom))[EE_INPUT1_TYPE + (channel >> 1)];
 
-    if (channel & 1) type >>= 1;
+    if (channel & 1) type >>= 4;
     else type &= 15;
 
     return type;
