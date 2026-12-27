@@ -1,0 +1,30 @@
+# in2-systemb host tests
+
+Host tests (Catch2) of the in2-systemb application. The device is loaded like the ETS loads it: the connection
+oriented memory and property services write the tables and the parameter segment into the interface objects 1 to 4
+(`src/ets_download.cpp`). Then the device starts as at power-up from its user EEPROM, the tests switch its inputs, let
+time pass and check the telegrams it sends.
+
+## Layout
+
+| File | Content |
+|---|---|
+| src/ets_download.h/.cpp | the tables of the ETS product and the download as telegrams |
+| src/parameter_image.h/.cpp | the parameter segment, built from named offsets |
+| src/in2_device.h/.cpp | `In2Device` (download, power-up, time) on `ScenarioDevice` of tests/common |
+| src/in2_fixture.h/.cpp | builds the global BCU again for each case |
+| src/test_start.cpp | no valid application, start-up delay, "In operation" |
+| src/test_switch.cpp | switching, debounce time, additional object, unsupported settings |
+| src/test_toggle.cpp | toggling, status object, additional object |
+| src/test_send_state.cpp | sending the contact state: values, delay, cycle, bus power return |
+| src/test_lock.cpp | the lock object and its behaviours |
+
+## Build
+
+```
+cmake --preset x64
+cmake --build --preset debug-x64
+```
+
+The application is compiled from `sensors/binary-inputs/in2-systemb` without change. The project sets the size of the
+System B user EEPROM to 4096 octets like the application.

@@ -1,0 +1,63 @@
+cmake_minimum_required(VERSION 3.28)
+
+# Host tests of the in2-systemb application (Catch2): the device is loaded like the ETS loads it and its inputs are
+# switched. Modelled on the in16-bim112-test project. The application is compiled from sensors/binary-inputs/in2-systemb
+# without change.
+project(in2-systemb-test LANGUAGES CXX)
+
+# The application needs the largest System B user EEPROM, as in its own build. The sblib reads the variable when it is
+# added by the common part below.
+set(SBLIB_SYSTEMB_USER_EEPROM_SIZE 4096 CACHE STRING "Size of the System B user EEPROM in octets" FORCE)
+
+# Common part of the host tests: sblib, Catch, sblib-test_<arch>, architecture, TARGET
+include(${CMAKE_CURRENT_SOURCE_DIR}/../../../common/host_test.cmake)
+
+set(IN2_APP_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../../../sensors/binary-inputs/in2-systemb" CACHE PATH "Path to the in2-systemb application")
+
+if(NOT EXISTS "${IN2_APP_DIR}/src")
+    message(FATAL_ERROR "Directory not found: ${IN2_APP_DIR}/src.")
+endif()
+
+# Test sources of this directory
+set(IN2_TEST_SRC
+    src/main.cpp
+    src/in2_fixture.h
+    src/in2_fixture.cpp
+    src/parameter_image.h
+    src/parameter_image.cpp
+    src/ets_download.h
+    src/ets_download.cpp
+    src/in2_device.h
+    src/in2_device.cpp
+    src/test_start.cpp
+    src/test_switch.cpp
+    src/test_toggle.cpp
+    src/test_send_state.cpp
+    src/test_lock.cpp
+)
+
+# Application sources: all sources of the application folder
+set(IN2_APP_SRC
+    ${IN2_APP_DIR}/src/app_main.cpp
+    ${IN2_APP_DIR}/src/input_application.cpp
+    ${IN2_APP_DIR}/src/input_channel.cpp
+    ${IN2_APP_DIR}/src/parameters.cpp
+    ${IN2_APP_DIR}/src/switch_function.cpp
+)
+
+host_test_add_executable(${TARGET}
+    ${HOST_TEST_SCENARIO_SOURCES}
+    ${IN2_TEST_SRC}
+    ${IN2_APP_SRC}
+)
+
+target_include_directories(${TARGET} PRIVATE
+    ${IN2_APP_DIR}/src
+)
+
+# Build variable of the host emulation: the application takes the pins of the LPC11xx emulation
+target_compile_definitions(${TARGET} PRIVATE
+    __LPC11XX__
+)
+
+host_test_add_cases(${TARGET} in2)

@@ -1,0 +1,248 @@
+/*
+ *  parameter_image.cpp - The parameter segment of the ETS product as the tests build it.
+ *
+ *  This program is free software; you can redistribute it and/or modify
+ *  it under the terms of the GNU General Public License version 3 as
+ *  published by the Free Software Foundation.
+ */
+
+#include "parameter_image.h"
+
+#include <cstddef>
+
+namespace
+{
+    constexpr unsigned int OCTET_BITS = 8;
+    constexpr uint16_t LOW_OCTET_Msk = 0x00FF;
+
+    // Values of the parameters of a channel, from the parameter list of the ETS product
+    constexpr uint8_t MAIN_TYPE_SWITCH = 0;
+    constexpr uint8_t SUB_TYPE_SINGLE_EDGE = 29;
+    constexpr uint8_t SUB_TYPE_BOTH_EDGES = 15;
+    constexpr uint8_t TRIGGER_OPENING = 0;
+    constexpr uint8_t TRIGGER_CLOSING = 1;
+    constexpr uint8_t VALUE_TYPE_TOGGLE = 2;
+    constexpr uint8_t VALUE_TYPE_SWITCH = 4;
+    constexpr uint8_t ADDITIONAL_NONE = 255;
+    /// The time octets the ETS writes when the additional object of switching or toggling is set
+    constexpr uint16_t NO_LONG_KEYPRESS_TIME = 0x8000;
+    constexpr uint8_t ADDITIONAL_SWITCH_SAME = 4;
+    constexpr uint8_t ADDITIONAL_SWITCH_INVERTED = 14;
+    constexpr uint8_t ADDITIONAL_TOGGLE_INVERTED = 30;
+    constexpr uint8_t ADDITIONAL_TOGGLE_FIXED = 31;
+    constexpr uint8_t SUB_TYPE_STATE = 5;
+    constexpr uint8_t SUB_TYPE_STATE_DELAYED_CLOSED = 8;
+    constexpr uint8_t SUB_TYPE_STATE_DELAYED_OPEN = 9;
+    constexpr uint8_t SUB_TYPE_STATE_DELAYED_BOTH = 10;
+    constexpr uint8_t VALUE_TYPE_CLOSED_SENDS = 5;
+    constexpr uint8_t VALUE_TYPE_NOTHING = 8;
+    constexpr uint8_t OPTION_CYCLIC = 0x01;               //!< bit 7 of the octet at the offset OPTIONS
+    constexpr uint8_t OPTION_CYCLIC_TIMER = 0x02;         //!< bit 6, set together with bit 7 by the ETS
+    constexpr uint8_t OPTION_SEND_CLOSED_AT_START = 0x04; //!< bit 5
+    constexpr uint8_t OPTION_SEND_OPEN_AT_START = 0x08;   //!< bit 4
+    constexpr uint8_t LOCK_NONE = 255;
+    constexpr uint8_t LOCK_SENDS_CLOSED = 1;
+    constexpr uint8_t LOCK_SENDS_OPEN = 2;
+    constexpr uint8_t LOCK_STOPS_CYCLE = 4;
+    constexpr uint8_t CHANNELS_IN_IMAGE = 2; //!< the channels of the two input device
+    constexpr uint8_t OBJECT_TYPE_SAME = 11;
+    constexpr uint8_t OBJECT_TYPE_INVERTED = 12;
+
+    /// The value type of a contact state: @p sends, or "nothing" if the state sends nothing
+    uint8_t valueTypeOf(const StateValue value, const uint8_t sends)
+    {
+        if (value == StateValue::Nothing)
+        {
+            return VALUE_TYPE_NOTHING;
+        }
+        return sends;
+    }
+
+    uint8_t triggerValue(const Trigger when)
+    {
+        if (when == Trigger::Closing)
+        {
+            return TRIGGER_CLOSING;
+        }
+        return TRIGGER_OPENING;
+    }
+} // namespace
+
+ParameterImage::ParameterImage() :
+    content(ParameterOffset::SEGMENT_SIZE, 0)
+{
+    setWord(ParameterOffset::STARTUP_DELAY, DEFAULT_STARTUP_DELAY_S);
+    setOctet(ParameterOffset::DEBOUNCE_TIME, DEFAULT_DEBOUNCE_TIME_MS);
+    setOctet(ParameterOffset::DEVICE_TYPE, DEVICE_TYPE_TWO_INPUTS);
+    for (uint8_t channel = 0; channel < CHANNELS_IN_IMAGE; channel++)
+    {
+        setChannelOctet(channel, ChannelOffset::LOCK, LOCK_NONE);
+    }
+}
+
+void ParameterImage::setOctet(const uint32_t offset, const uint8_t value)
+{
+    content.at(offset) = value;
+}
+
+void ParameterImage::setWord(const uint32_t offset, const uint16_t value)
+{
+    setOctet(offset, static_cast<uint8_t>(value >> OCTET_BITS));
+    setOctet(offset + 1, static_cast<uint8_t>(value & LOW_OCTET_Msk));
+}
+
+static void setAdditionalTime(ParameterImage& image, const uint8_t channel, const bool additionalObject)
+{
+    uint16_t time = 0;
+    if (additionalObject)
+    {
+        time = NO_LONG_KEYPRESS_TIME;
+    }
+    image.setChannelWord(channel, ChannelOffset::TIME, time);
+}
+
+void ParameterImage::setSwitch(const uint8_t channel, const Trigger when, const bool value,
+                               const AdditionalObject additional)
+{
+    setChannelOctet(channel, ChannelOffset::MAIN_TYPE, MAIN_TYPE_SWITCH);
+    setChannelOctet(channel, ChannelOffset::SUB_TYPE, SUB_TYPE_SINGLE_EDGE);
+    setChannelOctet(channel, ChannelOffset::TRIGGER, triggerValue(when));
+    setChannelOctet(channel, ChannelOffset::VALUE_TYPE, VALUE_TYPE_SWITCH);
+    setChannelOctet(channel, ChannelOffset::SWITCH_VALUE, value);
+
+    uint8_t additionalType = ADDITIONAL_NONE;
+    if (additional == AdditionalObject::SameValue)
+    {
+        additionalType = ADDITIONAL_SWITCH_SAME;
+    }
+    else if (additional == AdditionalObject::Inverted)
+    {
+        additionalType = ADDITIONAL_SWITCH_INVERTED;
+    }
+    setChannelOctet(channel, ChannelOffset::ADDITIONAL_TYPE, additionalType);
+    setAdditionalTime(*this, channel, additional != AdditionalObject::None);
+}
+
+void ParameterImage::setToggle(const uint8_t channel, const Trigger when, const AdditionalObject additional)
+{
+    setChannelOctet(channel, ChannelOffset::MAIN_TYPE, MAIN_TYPE_SWITCH);
+    setChannelOctet(channel, ChannelOffset::SUB_TYPE, SUB_TYPE_SINGLE_EDGE);
+    setChannelOctet(channel, ChannelOffset::TRIGGER, triggerValue(when));
+    setChannelOctet(channel, ChannelOffset::VALUE_TYPE, VALUE_TYPE_TOGGLE);
+
+    uint8_t additionalType = ADDITIONAL_NONE;
+    if ((additional == AdditionalObject::FixedOn) || (additional == AdditionalObject::FixedOff))
+    {
+        additionalType = ADDITIONAL_TOGGLE_FIXED;
+        setChannelOctet(channel, ChannelOffset::ADDITIONAL_VALUE, additional == AdditionalObject::FixedOn);
+    }
+    else if (additional == AdditionalObject::Inverted)
+    {
+        additionalType = ADDITIONAL_TOGGLE_INVERTED;
+    }
+    setChannelOctet(channel, ChannelOffset::ADDITIONAL_TYPE, additionalType);
+    setAdditionalTime(*this, channel, additional != AdditionalObject::None);
+}
+
+void ParameterImage::setToggleBothEdges(const uint8_t channel, const AdditionalObject additional)
+{
+    setChannelOctet(channel, ChannelOffset::MAIN_TYPE, MAIN_TYPE_SWITCH);
+    setChannelOctet(channel, ChannelOffset::SUB_TYPE, SUB_TYPE_BOTH_EDGES);
+
+    uint8_t objectType = 0;
+    if (additional == AdditionalObject::SameValue)
+    {
+        objectType = OBJECT_TYPE_SAME;
+    }
+    else if (additional == AdditionalObject::Inverted)
+    {
+        objectType = OBJECT_TYPE_INVERTED;
+    }
+    setChannelOctet(channel, ChannelOffset::OBJECT_TYPE, objectType);
+}
+
+void ParameterImage::setSendState(const uint8_t channel, const SendStateSetup& setup)
+{
+    setChannelOctet(channel, ChannelOffset::MAIN_TYPE, MAIN_TYPE_SWITCH);
+
+    uint8_t subType = SUB_TYPE_STATE;
+    if (setup.delay == StateDelay::Closing)
+    {
+        subType = SUB_TYPE_STATE_DELAYED_CLOSED;
+    }
+    else if (setup.delay == StateDelay::Opening)
+    {
+        subType = SUB_TYPE_STATE_DELAYED_OPEN;
+    }
+    else if (setup.delay == StateDelay::Both)
+    {
+        subType = SUB_TYPE_STATE_DELAYED_BOTH;
+    }
+    setChannelOctet(channel, ChannelOffset::SUB_TYPE, subType);
+    setChannelWord(channel, ChannelOffset::DELAY_TIME, setup.delaySeconds);
+
+    setChannelOctet(channel, ChannelOffset::CLOSED_VALUE, setup.closed == StateValue::On);
+    setChannelOctet(channel, ChannelOffset::CLOSED_VALUE_TYPE, valueTypeOf(setup.closed, VALUE_TYPE_CLOSED_SENDS));
+    setChannelOctet(channel, ChannelOffset::SWITCH_VALUE, setup.open == StateValue::On);
+    setChannelOctet(channel, ChannelOffset::VALUE_TYPE, valueTypeOf(setup.open, VALUE_TYPE_SWITCH));
+
+    uint8_t options = 0;
+    if (setup.cycleSeconds != 0)
+    {
+        options |= OPTION_CYCLIC | OPTION_CYCLIC_TIMER;
+    }
+    if (setup.sendClosedAtStart)
+    {
+        options |= OPTION_SEND_CLOSED_AT_START;
+    }
+    if (setup.sendOpenAtStart)
+    {
+        options |= OPTION_SEND_OPEN_AT_START;
+    }
+    setChannelOctet(channel, ChannelOffset::OPTIONS, options);
+    setChannelWord(channel, ChannelOffset::TIME, setup.cycleSeconds);
+
+    uint8_t objectType = 0;
+    if (setup.additional == AdditionalObject::SameValue)
+    {
+        objectType = OBJECT_TYPE_SAME;
+    }
+    else if (setup.additional == AdditionalObject::Inverted)
+    {
+        objectType = OBJECT_TYPE_INVERTED;
+    }
+    setChannelOctet(channel, ChannelOffset::OBJECT_TYPE, objectType);
+}
+
+void ParameterImage::setLock(const uint8_t channel, const LockBehaviour behaviour)
+{
+    uint8_t lock = 0;
+    if (behaviour == LockBehaviour::SendClosed)
+    {
+        lock = LOCK_SENDS_CLOSED;
+    }
+    else if (behaviour == LockBehaviour::SendOpen)
+    {
+        lock = LOCK_SENDS_OPEN;
+    }
+    else if (behaviour == LockBehaviour::NoActionCycleStops)
+    {
+        lock = LOCK_STOPS_CYCLE;
+    }
+    setChannelOctet(channel, ChannelOffset::LOCK, lock);
+}
+
+void ParameterImage::truncate(const uint32_t size)
+{
+    content.resize(size);
+}
+
+void ParameterImage::setChannelOctet(const uint8_t channel, const uint32_t offset, const uint8_t value)
+{
+    setOctet(ParameterOffset::CHANNELS + channel * ParameterOffset::CHANNEL_SIZE + offset, value);
+}
+
+void ParameterImage::setChannelWord(const uint8_t channel, const uint32_t offset, const uint16_t value)
+{
+    setWord(ParameterOffset::CHANNELS + channel * ParameterOffset::CHANNEL_SIZE + offset, value);
+}
