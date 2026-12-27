@@ -40,6 +40,11 @@ namespace
     constexpr uint8_t OPTION_CYCLIC_TIMER = 0x02;         //!< bit 6, set together with bit 7 by the ETS
     constexpr uint8_t OPTION_SEND_CLOSED_AT_START = 0x04; //!< bit 5
     constexpr uint8_t OPTION_SEND_OPEN_AT_START = 0x08;   //!< bit 4
+    constexpr uint8_t LOCK_NONE = 255;
+    constexpr uint8_t LOCK_SENDS_CLOSED = 1;
+    constexpr uint8_t LOCK_SENDS_OPEN = 2;
+    constexpr uint8_t LOCK_STOPS_CYCLE = 4;
+    constexpr uint8_t CHANNELS_IN_IMAGE = 2; //!< the channels of the two input device
     constexpr uint8_t OBJECT_TYPE_SAME = 11;
     constexpr uint8_t OBJECT_TYPE_INVERTED = 12;
 
@@ -69,6 +74,10 @@ ParameterImage::ParameterImage() :
     setWord(ParameterOffset::STARTUP_DELAY, DEFAULT_STARTUP_DELAY_S);
     setOctet(ParameterOffset::DEBOUNCE_TIME, DEFAULT_DEBOUNCE_TIME_MS);
     setOctet(ParameterOffset::DEVICE_TYPE, DEVICE_TYPE_TWO_INPUTS);
+    for (uint8_t channel = 0; channel < CHANNELS_IN_IMAGE; channel++)
+    {
+        setChannelOctet(channel, ChannelOffset::LOCK, LOCK_NONE);
+    }
 }
 
 void ParameterImage::setOctet(const uint32_t offset, const uint8_t value)
@@ -203,6 +212,24 @@ void ParameterImage::setSendState(const uint8_t channel, const SendStateSetup& s
         objectType = OBJECT_TYPE_INVERTED;
     }
     setChannelOctet(channel, ChannelOffset::OBJECT_TYPE, objectType);
+}
+
+void ParameterImage::setLock(const uint8_t channel, const LockBehaviour behaviour)
+{
+    uint8_t lock = 0;
+    if (behaviour == LockBehaviour::SendClosed)
+    {
+        lock = LOCK_SENDS_CLOSED;
+    }
+    else if (behaviour == LockBehaviour::SendOpen)
+    {
+        lock = LOCK_SENDS_OPEN;
+    }
+    else if (behaviour == LockBehaviour::NoActionCycleStops)
+    {
+        lock = LOCK_STOPS_CYCLE;
+    }
+    setChannelOctet(channel, ChannelOffset::LOCK, lock);
 }
 
 void ParameterImage::truncate(const uint32_t size)

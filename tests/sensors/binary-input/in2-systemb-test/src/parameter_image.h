@@ -38,6 +38,7 @@ namespace ChannelOffset
     constexpr uint32_t TIME = 30;              //!< 16 bit: group control time, cycle (seconds)
     constexpr uint32_t OPTIONS = 32;           //!< bit field: cyclic sending, the action after bus power return
     constexpr uint32_t DELAY_TIME = 36;        //!< 16 bit, seconds
+    constexpr uint32_t LOCK = 44;              //!< the action when the lock begins, 255: no lock object
     constexpr uint32_t OBJECT_TYPE = 33;       //!< the additional object of toggling on both edges
     constexpr uint32_t TRIGGER = 38;           //!< the contact change that triggers
 } // namespace ChannelOffset
@@ -82,6 +83,15 @@ enum class StateDelay : uint8_t
     Both
 };
 
+/// What happens when the lock object locks a channel that sends the contact state
+enum class LockBehaviour : uint8_t
+{
+    NoAction,          //!< nothing is sent, a cycle goes on
+    SendClosed,        //!< the closed state is sent, a cycle goes on
+    SendOpen,          //!< the open state is sent, a cycle goes on
+    NoActionCycleStops //!< nothing is sent, the cycle stops while the channel is locked
+};
+
 /// Settings of the function "send the contact state"
 struct SendStateSetup
 {
@@ -119,6 +129,9 @@ public:
 
     /// The channel sends the state of its contact
     void setSendState(uint8_t channel, const SendStateSetup& setup);
+
+    /// The lock object works on @p channel; switching and toggling ignore @p behaviour
+    void setLock(uint8_t channel, LockBehaviour behaviour);
 
     /// Cuts the segment to @p size octets, as a download of an older or another product would leave it
     void truncate(uint32_t size);

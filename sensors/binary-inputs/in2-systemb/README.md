@@ -39,7 +39,7 @@ The constants are in `src/config.h`.
 - Function "Switch" of an input (main type 0), evaluated from the loaded octets and not from the selection in the ETS:
   switching (sends ON or OFF when the contact closes or when it opens) and toggling (when the contact closes, opens or
   with both). The status object (object 2 of the channel) sets the state a toggling input starts from, the status is
-  requested at the start if the parameter "Status for toggle" says so. The additional object (object 3) sends the
+  requested at the start if the parameter for it says so. The additional object (object 3) sends the
   same or the opposite value; for toggling on one edge a fixed value. A channel with another function or with a
   setting this firmware does not know stays silent.
 - Sending the contact state: a value for the closed and one for the open contact, each can be switched off (the
@@ -47,6 +47,12 @@ The constants are in `src/config.h`.
   change back, the opposite change within the delay cancels it and sends nothing. Cyclic sending repeats the state the
   bus knows; a contact change does not restart the cycle. After bus power return (after the start-up delay) the state is
   sent if the parameter for the state of the contact says so.
+- Lock object (object 6 of the channel, value 1 locks, 0 releases) of a channel whose lock octet is not 255: contact
+  changes are not sent while locked, they only change the remembered state of the contact, and a running send delay
+  ends with the lock. For sending the contact state the parameter can also send the closed or the open state when the
+  lock begins, or stop the cyclic sending while locked. While locked the cycle repeats the state the bus knew when the
+  lock began (the state the lock sent, else the last one). Nothing is sent when the lock ends; from then on the state of
+  the contact counts and the next cycle sends it.
 
 ## Build
 
@@ -62,10 +68,19 @@ arm-none-eabi toolchain. The output is `cmake-build/rp2350-pico2/<config>/in2-sy
 
 ## Scope and known gaps
 
-Done: start-up, the object "In operation", switching and toggling, sending the contact state with delay, cycle and
-the action after bus power return.
+Done: start-up, the object "In operation", the function "Switch" (switching, toggling, sending the contact state
+with delay, cycle and the action after bus power return) with additional object and lock object.
 
-Not yet: the lock object. The
-"innovative group control" (special function of switching and toggling) is not supported: with a group set, only the
-main object works. Every other function of the product (dimming, blinds, values, scenes, counters, logic, LEDs) and the devices with 4 and 6 inputs are
-planned.
+Not supported, the channel stays silent or the setting has no effect:
+
+- the "innovative group control" (special function of switching and toggling, long and extra long keypress): with a
+  group set only the main object works;
+- all other functions of the product (dimming, blinds, values, scenes, sequences, counters, switching with short and
+  long keypress), the logic, the LEDs and the ECO mode;
+- the devices with 4 and 6 inputs, the device type of the parameters must be the two input device.
+
+The firmware evaluates the loaded octets. Where the product database only names codes, the behaviour is a reading of
+what the ETS shows: the value 1 of the lock object locks, the cycle of the object "In operation" runs if its cycle
+time is not 0, an edge does not restart cyclic sending, and the additional object of toggling on one edge sends a fixed
+value. The group object table the ETS loads decides which objects communicate; "In operation" sends only if the table
+enables its communication flag.

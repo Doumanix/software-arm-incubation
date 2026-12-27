@@ -23,6 +23,7 @@ namespace
     constexpr uint32_t OPTIONS_OFFSET = 32;           //!< bit field: cyclic sending, action after bus power return
     constexpr uint32_t OBJECT_TYPE_OFFSET = 33;       //!< setting of the additional object, both edges
     constexpr uint32_t DELAY_TIME_OFFSET = 36;        //!< 16 bit send delay
+    constexpr uint32_t LOCK_OFFSET = 44;              //!< the action when the lock begins, 255: no lock
     constexpr uint32_t TRIGGER_OFFSET = 38;           //!< the edge that triggers
 
     constexpr uint8_t MAIN_TYPE_SWITCH = 0;
@@ -39,6 +40,12 @@ namespace
     constexpr uint8_t VALUE_TYPE_TOGGLE = 2;
     constexpr uint8_t VALUE_TYPE_SWITCH = 4;       //!< also: the open contact sends
     constexpr uint8_t VALUE_TYPE_CLOSED_SENDS = 5; //!< the closed contact sends
+
+    // Values of the octet at LOCK_OFFSET
+    constexpr uint8_t LOCK_NONE = 255; //!< the function has no lock object
+    constexpr uint8_t LOCK_SENDS_CLOSED = 1;
+    constexpr uint8_t LOCK_SENDS_OPEN = 2;
+    constexpr uint8_t LOCK_STOPS_CYCLE = 4; //!< no action, the cyclic sending is not active while locked
 
     // Bits of the octet at OPTIONS_OFFSET
     constexpr uint8_t CYCLIC_Pos = 7;
@@ -61,6 +68,7 @@ namespace
     constexpr uint8_t OBJECT_SWITCH = 0;
     constexpr uint8_t OBJECT_STATUS = 1;
     constexpr uint8_t OBJECT_ADDITIONAL = 2;
+    constexpr uint8_t OBJECT_LOCK = 5;
 } // namespace
 
 void SwitchFunction::configure(ComObjects& comObjectsInstance, const ApplicationParameters& parameters,
@@ -75,6 +83,8 @@ void SwitchFunction::configure(ComObjects& comObjectsInstance, const Application
     toggleState = false;
     delay.stop();
     cycle.stop();
+    lockEnabled = false;
+    locked = false;
 
     if (parameters.channelOctet(channel, MAIN_TYPE_OFFSET) != MAIN_TYPE_SWITCH)
     {
@@ -94,6 +104,24 @@ void SwitchFunction::configure(ComObjects& comObjectsInstance, const Application
     {
         configureSendState(parameters, channel, subType);
     }
+
+    if (kind != Kind::None)
+    {
+        configureLock(parameters, channel);
+    }
+}
+
+void SwitchFunction::configureLock(const ApplicationParameters& parameters, const uint8_t channel)
+{
+    const uint8_t lock = parameters.channelOctet(channel, LOCK_OFFSET);
+    lockEnabled = (lock != LOCK_NONE);
+    if (kind != Kind::SendState)
+    {
+        return; // switching and toggling have no action when the lock begins
+    }
+    lockSendsClosed = (lock == LOCK_SENDS_CLOSED);
+    lockSendsOpen = (lock == LOCK_SENDS_OPEN);
+    lockStopsCycle = (lock == LOCK_STOPS_CYCLE);
 }
 
 void SwitchFunction::configureSingleEdge(const ApplicationParameters& parameters, const uint8_t channel)
@@ -217,8 +245,9 @@ void SwitchFunction::configureSendState(const ApplicationParameters& parameters,
     }
 }
 
-void SwitchFunction::start(const bool readStatus, const bool inputClosed)
+void SwitchFunction::start(const bool readStatus, const bool contactClosed)
 {
+    inputClosed = contactClosed;
     if ((kind == Kind::Toggle) && readStatus)
     {
         comObjects->requestObjectRead(firstObject + OBJECT_STATUS);
@@ -245,6 +274,11 @@ void SwitchFunction::edge(const Edge input)
     if (input == Edge::None)
     {
         return;
+    }
+    inputClosed = (input == Edge::Closing);
+    if (locked)
+    {
+        return; // only the state of the contact is kept, it counts when the lock ends
     }
     if (kind == Kind::SendState)
     {
@@ -325,6 +359,48 @@ void SwitchFunction::objectUpdated(const uint8_t channelObject)
     if ((kind == Kind::Toggle) && (channelObject == OBJECT_STATUS))
     {
         toggleState = comObjects->objectRead(firstObject + OBJECT_STATUS) != 0;
+    }
+    if ((kind != Kind::None) && (channelObject == OBJECT_LOCK))
+    {
+        setLocked(comObjects->objectRead(firstObject + OBJECT_LOCK) != 0);
+    }
+}
+
+void SwitchFunction::setLocked(const bool newLocked)
+{
+    if (!lockEnabled || (newLocked == locked))
+    {
+        return;
+    }
+    locked = newLocked;
+    if (kind != Kind::SendState)
+    {
+        return;
+    }
+
+    if (!locked)
+    {
+        busClosed = inputClosed;
+        if (lockStopsCycle)
+        {
+            cycle.start(cycleMs);
+        }
+        return;
+    }
+
+    delay.stop();
+    if (lockStopsCycle)
+    {
+        cycle.stop();
+    }
+    // The cycle repeats the state the bus knows when the lock begins: the one this action sends or the last one
+    if (lockSendsClosed)
+    {
+        commitState(true);
+    }
+    else if (lockSendsOpen)
+    {
+        commitState(false);
     }
 }
 

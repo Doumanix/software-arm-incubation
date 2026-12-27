@@ -27,6 +27,12 @@
  *          Sending the contact state sends a value for the closed and one for the open contact, each can be switched
  *          off. A send delay holds a contact change back; the opposite change within the delay cancels it and sends
  *          nothing. Cyclic sending repeats the state the bus knows, and an edge does not restart the cycle.
+ *
+ *          The lock object (value 1: locked) stops the function: contact changes are not sent and only change the
+ *          remembered state of the contact. Sending the contact state can also send the closed or the open state when
+ *          the lock begins; the cycle then repeats that state while the lock lasts, with no such action the state the
+ *          bus knew when the lock began, or it stops. A running send delay ends with the lock. When the lock ends
+ *          nothing is sent, the state of the contact counts from then on and the next cycle sends it.
  */
 class SwitchFunction
 {
@@ -42,9 +48,9 @@ public:
     /**
      * @brief The start-up delay is over.
      * @param readStatus   request the status object of a toggling input from the bus
-     * @param inputClosed  the state of the contact; sent if the parameters ask for it after bus power return
+     * @param contactClosed  the state of the contact; sent if the parameters ask for it after bus power return
      */
-    void start(bool readStatus, bool inputClosed);
+    void start(bool readStatus, bool contactClosed);
 
     /// The debounced input changed
     void edge(Edge input);
@@ -76,6 +82,8 @@ private:
     void configureSingleEdge(const ApplicationParameters& parameters, uint8_t channel);
     void configureBothEdges(const ApplicationParameters& parameters, uint8_t channel);
     void configureSendState(const ApplicationParameters& parameters, uint8_t channel, uint8_t subType);
+    void configureLock(const ApplicationParameters& parameters, uint8_t channel);
+    void setLocked(bool newLocked);
     void edgeState(bool closing);
     void commitState(bool closed);
     void sendState(bool closed);
@@ -106,6 +114,14 @@ private:
     bool pendingClosed = false;     //!< the state that waits for the send delay
     Timeout delay;
     Timeout cycle;
+
+    // Lock
+    bool lockEnabled = false; //!< the lock object belongs to the function
+    bool locked = false;
+    bool lockSendsClosed = false; //!< the state "closed" is sent when the lock begins
+    bool lockSendsOpen = false;   //!< the state "open" is sent when the lock begins
+    bool lockStopsCycle = false;  //!< no cyclic sending while locked
+    bool inputClosed = false;     //!< the state of the contact
 };
 
 #endif /* IN2_SYSTEMB_SWITCH_FUNCTION_H_ */
