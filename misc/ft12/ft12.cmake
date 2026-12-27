@@ -17,5 +17,7 @@ if(FT12_CEMI)
     list(APPEND FT12_SRC
         src/cemi_frame.cpp
         src/cemi_frame.h
+        src/indication_queue.cpp
+        src/indication_queue.h
     )
 endif()
