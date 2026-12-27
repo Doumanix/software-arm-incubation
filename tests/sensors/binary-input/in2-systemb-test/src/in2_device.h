@@ -21,10 +21,37 @@ constexpr uint16_t OBJECT_IN_OPERATION = 216;
 /// Flags of a group object that sends and can be read (R, C, T) with the low priority
 constexpr uint8_t FLAGS_READ_COMM_TRANS = COMCONF_READ | COMCONF_COMM | COMCONF_TRANS | COMCONF_PRIO_LOW;
 
+/// Number of inputs of the device
+constexpr uint8_t CHANNELS = 2;
+
+/// Objects of a channel (numbers relative to its first object, ETS numbers 1 to 6)
+constexpr uint16_t OBJECTS_PER_CHANNEL = 6;
+constexpr uint16_t OBJECT_SWITCH = 0;     //!< switches, toggles or sends the state
+constexpr uint16_t OBJECT_STATUS = 1;     //!< status for toggling
+constexpr uint16_t OBJECT_ADDITIONAL = 2; //!< additional object
+constexpr uint16_t OBJECT_LOCK = 5;       //!< lock object
+
+/// Number of the object @p relativeObject of @p channel (from 0)
+constexpr uint16_t channelObject(const uint8_t channel, const uint16_t relativeObject)
+{
+    return channel * OBJECTS_PER_CHANNEL + relativeObject;
+}
+
+/// Flags of the objects the ETS product has: C, T (send), W, C, T, U (status and lock) with the low priority
+constexpr uint8_t FLAGS_COMM_TRANS = COMCONF_COMM | COMCONF_TRANS | COMCONF_PRIO_LOW;
+constexpr uint8_t FLAGS_WRITE_COMM_TRANS_UPDATE =
+        COMCONF_WRITE | COMCONF_COMM | COMCONF_TRANS | COMCONF_UPDATE | COMCONF_PRIO_LOW;
+
 /// The group address object @p objectNumber is linked to in the tests: 5/0/(number + 1)
 constexpr uint16_t objectAddress(const uint16_t objectNumber)
 {
     return groupAddress(5, 0, objectNumber + 1);
+}
+
+/// The object @p number with its flags, linked to the group address objectAddress()
+constexpr GroupObjectSetup groupObject(const uint16_t number, const uint8_t flags)
+{
+    return {number, flags, objectAddress(number)};
 }
 
 /**
@@ -44,8 +71,20 @@ public:
     /// Starts the device as at power-up from what is in its user EEPROM; the telegrams of the start are dropped
     void powerUp();
 
+    /// powerUp(), then the start-up delay passes and the telegrams of the start-up are dropped
+    void startUp();
+
     /// As powerUp(), the telegrams of the start stay observable
     void powerUpKeepingSent();
+
+    /// Sets the contact of @p channel: the level of its pin changes at once
+    void setContact(uint8_t channel, bool closed);
+
+    /// Sets the contact of @p channel and lets the debounce time of the default parameters pass
+    void moveContact(uint8_t channel, bool closed);
+
+    /// The values of the group write telegrams the device has sent on the group address of an object
+    [[nodiscard]] std::vector<unsigned> written(uint16_t objectNumber) const;
 
     /// Changes a parameter of the loaded application in the user EEPROM (a partial download)
     void changeParameter(uint32_t offset, uint8_t value);

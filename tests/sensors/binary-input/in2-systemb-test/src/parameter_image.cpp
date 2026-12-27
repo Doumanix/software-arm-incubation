@@ -14,6 +14,33 @@ namespace
 {
     constexpr unsigned int OCTET_BITS = 8;
     constexpr uint16_t LOW_OCTET_Msk = 0x00FF;
+
+    // Values of the parameters of a channel, from the parameter list of the ETS product
+    constexpr uint8_t MAIN_TYPE_SWITCH = 0;
+    constexpr uint8_t SUB_TYPE_SINGLE_EDGE = 29;
+    constexpr uint8_t SUB_TYPE_BOTH_EDGES = 15;
+    constexpr uint8_t TRIGGER_OPENING = 0;
+    constexpr uint8_t TRIGGER_CLOSING = 1;
+    constexpr uint8_t VALUE_TYPE_TOGGLE = 2;
+    constexpr uint8_t VALUE_TYPE_SWITCH = 4;
+    constexpr uint8_t ADDITIONAL_NONE = 255;
+    /// The time octets the ETS writes when the additional object of switching or toggling is set
+    constexpr uint16_t NO_LONG_KEYPRESS_TIME = 0x8000;
+    constexpr uint8_t ADDITIONAL_SWITCH_SAME = 4;
+    constexpr uint8_t ADDITIONAL_SWITCH_INVERTED = 14;
+    constexpr uint8_t ADDITIONAL_TOGGLE_INVERTED = 30;
+    constexpr uint8_t ADDITIONAL_TOGGLE_FIXED = 31;
+    constexpr uint8_t OBJECT_TYPE_SAME = 11;
+    constexpr uint8_t OBJECT_TYPE_INVERTED = 12;
+
+    uint8_t triggerValue(const Trigger when)
+    {
+        if (when == Trigger::Closing)
+        {
+            return TRIGGER_CLOSING;
+        }
+        return TRIGGER_OPENING;
+    }
 } // namespace
 
 ParameterImage::ParameterImage() :
@@ -33,6 +60,76 @@ void ParameterImage::setWord(const uint32_t offset, const uint16_t value)
 {
     setOctet(offset, static_cast<uint8_t>(value >> OCTET_BITS));
     setOctet(offset + 1, static_cast<uint8_t>(value & LOW_OCTET_Msk));
+}
+
+static void setAdditionalTime(ParameterImage& image, const uint8_t channel, const bool additionalObject)
+{
+    uint16_t time = 0;
+    if (additionalObject)
+    {
+        time = NO_LONG_KEYPRESS_TIME;
+    }
+    image.setChannelWord(channel, ChannelOffset::TIME, time);
+}
+
+void ParameterImage::setSwitch(const uint8_t channel, const Trigger when, const bool value,
+                               const AdditionalObject additional)
+{
+    setChannelOctet(channel, ChannelOffset::MAIN_TYPE, MAIN_TYPE_SWITCH);
+    setChannelOctet(channel, ChannelOffset::SUB_TYPE, SUB_TYPE_SINGLE_EDGE);
+    setChannelOctet(channel, ChannelOffset::TRIGGER, triggerValue(when));
+    setChannelOctet(channel, ChannelOffset::VALUE_TYPE, VALUE_TYPE_SWITCH);
+    setChannelOctet(channel, ChannelOffset::SWITCH_VALUE, value);
+
+    uint8_t additionalType = ADDITIONAL_NONE;
+    if (additional == AdditionalObject::SameValue)
+    {
+        additionalType = ADDITIONAL_SWITCH_SAME;
+    }
+    else if (additional == AdditionalObject::Inverted)
+    {
+        additionalType = ADDITIONAL_SWITCH_INVERTED;
+    }
+    setChannelOctet(channel, ChannelOffset::ADDITIONAL_TYPE, additionalType);
+    setAdditionalTime(*this, channel, additional != AdditionalObject::None);
+}
+
+void ParameterImage::setToggle(const uint8_t channel, const Trigger when, const AdditionalObject additional)
+{
+    setChannelOctet(channel, ChannelOffset::MAIN_TYPE, MAIN_TYPE_SWITCH);
+    setChannelOctet(channel, ChannelOffset::SUB_TYPE, SUB_TYPE_SINGLE_EDGE);
+    setChannelOctet(channel, ChannelOffset::TRIGGER, triggerValue(when));
+    setChannelOctet(channel, ChannelOffset::VALUE_TYPE, VALUE_TYPE_TOGGLE);
+
+    uint8_t additionalType = ADDITIONAL_NONE;
+    if ((additional == AdditionalObject::FixedOn) || (additional == AdditionalObject::FixedOff))
+    {
+        additionalType = ADDITIONAL_TOGGLE_FIXED;
+        setChannelOctet(channel, ChannelOffset::ADDITIONAL_VALUE, additional == AdditionalObject::FixedOn);
+    }
+    else if (additional == AdditionalObject::Inverted)
+    {
+        additionalType = ADDITIONAL_TOGGLE_INVERTED;
+    }
+    setChannelOctet(channel, ChannelOffset::ADDITIONAL_TYPE, additionalType);
+    setAdditionalTime(*this, channel, additional != AdditionalObject::None);
+}
+
+void ParameterImage::setToggleBothEdges(const uint8_t channel, const AdditionalObject additional)
+{
+    setChannelOctet(channel, ChannelOffset::MAIN_TYPE, MAIN_TYPE_SWITCH);
+    setChannelOctet(channel, ChannelOffset::SUB_TYPE, SUB_TYPE_BOTH_EDGES);
+
+    uint8_t objectType = 0;
+    if (additional == AdditionalObject::SameValue)
+    {
+        objectType = OBJECT_TYPE_SAME;
+    }
+    else if (additional == AdditionalObject::Inverted)
+    {
+        objectType = OBJECT_TYPE_INVERTED;
+    }
+    setChannelOctet(channel, ChannelOffset::OBJECT_TYPE, objectType);
 }
 
 void ParameterImage::truncate(const uint32_t size)

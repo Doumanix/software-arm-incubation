@@ -30,13 +30,17 @@ set(IN2_TEST_SRC
     src/in2_device.h
     src/in2_device.cpp
     src/test_start.cpp
+    src/test_switch.cpp
+    src/test_toggle.cpp
 )
 
 # Application sources: all sources of the application folder
 set(IN2_APP_SRC
     ${IN2_APP_DIR}/src/app_main.cpp
     ${IN2_APP_DIR}/src/input_application.cpp
+    ${IN2_APP_DIR}/src/input_channel.cpp
     ${IN2_APP_DIR}/src/parameters.cpp
+    ${IN2_APP_DIR}/src/switch_function.cpp
 )
 
 host_test_add_executable(${TARGET}

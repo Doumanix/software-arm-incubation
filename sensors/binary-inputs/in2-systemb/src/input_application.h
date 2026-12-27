@@ -1,5 +1,5 @@
 /*
- *  input_application.h - Application of the two input device: start-up, parameters and the object "In operation".
+ *  input_application.h - Application of the two input device: start-up, inputs and the object "In operation".
  *
  *  This program is free software; you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License version 3 as
@@ -8,7 +8,10 @@
 #ifndef IN2_SYSTEMB_INPUT_APPLICATION_H_
 #define IN2_SYSTEMB_INPUT_APPLICATION_H_
 
+#include "config.h"
+#include "input_channel.h"
 #include "parameters.h"
+#include "switch_function.h"
 
 #include <sblib/timeout.h>
 
@@ -39,15 +42,20 @@ private:
     bool startOnce();
     void configure();
     void start();
+    void pollInputs();
+    void routeUpdatedObjects();
     void sendInOperation();
 
     SYSTEMB& bcu;
     ApplicationParameters parameters;
-    bool configured = false; //!< the parameters are read
-    bool started = false;    //!< the start-up delay is over
+    bool configured = false;       //!< the parameters are read
+    bool started = false;          //!< the start-up delay is over
+    bool readToggleStatus = false; //!< request the status objects of toggling inputs after the start
     Timeout startupDelay;
     Timeout operationCycle;
     uint32_t operationCycleMs = 0;
+    InputChannel inputs[CHANNEL_COUNT];
+    SwitchFunction switches[CHANNEL_COUNT];
 };
 
 #endif /* IN2_SYSTEMB_INPUT_APPLICATION_H_ */

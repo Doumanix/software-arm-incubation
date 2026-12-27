@@ -10,6 +10,7 @@
 
 #include "config.h"
 
+#include <sblib/digital_pin.h>
 #include <sblib/eibSYSTEMB.h>
 
 #include <algorithm>
@@ -23,11 +24,20 @@ namespace
 {
     /// The interface object 4 holds the parameters, its table is the fourth (KNX 03_05_03 3.9.3.3)
     constexpr uint32_t PARAMETER_TABLE = 3;
+    constexpr unsigned MILLISECONDS_PER_SECOND = 1000;
+    /// A change that lasts the debounce time and this margin is surely accepted
+    constexpr unsigned DEBOUNCE_MARGIN_MS = 4;
 } // namespace
 
 In2Device::In2Device() :
     ScenarioDevice(&bcu)
-{}
+{
+    // The emulated pins read low after the reset of the hardware: all contacts are open
+    for (uint8_t channel = 0; channel < CHANNELS; channel++)
+    {
+        setContact(channel, false);
+    }
+}
 
 void In2Device::download(const ParameterImage& image, const std::vector<GroupObjectSetup>& objects)
 {
@@ -50,9 +60,32 @@ void In2Device::powerUp()
     start(userEepromContent(), MANUFACTURER_ID, APPLICATION_NUMBER, APPLICATION_VERSION);
 }
 
+void In2Device::startUp()
+{
+    powerUp();
+    advance((DEFAULT_STARTUP_DELAY_S + 1) * MILLISECONDS_PER_SECOND);
+    clearSent();
+}
+
 void In2Device::powerUpKeepingSent()
 {
     startKeepingSent(userEepromContent(), MANUFACTURER_ID, APPLICATION_NUMBER, APPLICATION_VERSION);
+}
+
+void In2Device::setContact(const uint8_t channel, const bool closed)
+{
+    digitalWrite(INPUT_PINS[channel], !closed); // the contact connects the pin to GND
+}
+
+void In2Device::moveContact(const uint8_t channel, const bool closed)
+{
+    setContact(channel, closed);
+    advance(DEFAULT_DEBOUNCE_TIME_MS + DEBOUNCE_MARGIN_MS);
+}
+
+std::vector<unsigned> In2Device::written(const uint16_t objectNumber) const
+{
+    return sentValues(objectAddress(objectNumber), APCI_GROUP_VALUE_WRITE_PDU);
 }
 
 void In2Device::changeParameter(const uint32_t offset, const uint8_t value)

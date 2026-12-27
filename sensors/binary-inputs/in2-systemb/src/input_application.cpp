@@ -1,5 +1,5 @@
 /*
- *  input_application.cpp - Application of the two input device: start-up, parameters and the object "In operation".
+ *  input_application.cpp - Application of the two input device: start-up, inputs and the object "In operation".
  *
  *  This program is free software; you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License version 3 as
@@ -37,6 +37,9 @@ void InputApplication::loop()
     {
         return;
     }
+
+    pollInputs();
+    routeUpdatedObjects();
 
     if (!startOnce())
     {
@@ -80,6 +83,12 @@ bool InputApplication::startOnce()
 void InputApplication::configure()
 {
     configured = true;
+    readToggleStatus = ApplicationParameters::bitSet(parameters.octet(START_OPTIONS_OFFSET), READ_TOGGLE_STATUS_Pos);
+    for (uint8_t channel = 0; channel < CHANNEL_COUNT; channel++)
+    {
+        inputs[channel].begin(INPUT_PINS[channel], parameters.octet(DEBOUNCE_TIME_OFFSET));
+        switches[channel].configure(*bcu.comObjects, parameters, channel);
+    }
     operationCycleMs = parameters.word(OPERATION_CYCLE_OFFSET) * MILLISECONDS_PER_MINUTE;
     startupDelay.start(parameters.word(STARTUP_DELAY_OFFSET) * MILLISECONDS_PER_SECOND);
     if (startupDelay.stopped())
@@ -91,7 +100,38 @@ void InputApplication::configure()
 void InputApplication::start()
 {
     started = true;
+    for (SwitchFunction& function: switches)
+    {
+        function.start(readToggleStatus);
+    }
     sendInOperation();
+}
+
+void InputApplication::pollInputs()
+{
+    // The state of the inputs is followed during the start-up delay, its changes are not sent
+    for (uint8_t channel = 0; channel < CHANNEL_COUNT; channel++)
+    {
+        const Edge edge = inputs[channel].poll();
+        if (started)
+        {
+            switches[channel].edge(edge);
+        }
+    }
+}
+
+void InputApplication::routeUpdatedObjects()
+{
+    int object = bcu.comObjects->nextUpdatedObject();
+    while (object != INVALID_OBJECT_NUMBER)
+    {
+        const int channel = object / OBJECTS_PER_CHANNEL;
+        if (channel < CHANNEL_COUNT)
+        {
+            switches[channel].objectUpdated(static_cast<uint8_t>(object % OBJECTS_PER_CHANNEL));
+        }
+        object = bcu.comObjects->nextUpdatedObject();
+    }
 }
 
 void InputApplication::sendInOperation()
