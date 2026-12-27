@@ -24,6 +24,7 @@
 #include "debug_handler.h"
 #if defined(FT12_CEMI)
 #   include "cemi_frame.h"
+#   include "indication_queue.h"
 #endif
 
 
@@ -64,11 +65,14 @@ PendingDataRequest pendingDataRequest;
 
 #if defined(FT12_CEMI)
 CemiFrame cemiFrame; //!< Converts between cEMI and KNX telegrams, counts discarded telegrams from the bus
+IndicationQueue indicationQueue; //!< Telegrams from the bus that wait for the FT1.2 interface
+// Every telegram from the bus fits into the empty queue, so none stays in the receive buffer of the bus for good
+static_assert(TelegramBufferSize <= IndicationQueue::LONGEST_TELEGRAM_LENGTH);
 #endif
 
 #if defined(FT12_CEMI)
 /** Size of the transmit buffer of the serial port, see @ref FT12_TRANSMIT_BUFFER_SIZE */
-constexpr auto FT12_TRANSMIT_RING_BUFFER_SIZE = RingBuffer::Size::bytes_128;
+constexpr auto FT12_TRANSMIT_RING_BUFFER_SIZE = RingBuffer::Size::bytes_256;
 static_assert(static_cast<uint16_t>(FT12_TRANSMIT_RING_BUFFER_SIZE) == FT12_TRANSMIT_BUFFER_SIZE);
 
 /** Size of the receive buffer of the serial port, see @ref FT12_RECEIVE_BUFFER_SIZE */
@@ -125,6 +129,13 @@ void resetRx()
  */
 void reset()
 {
+#if defined(FT12_CEMI)
+    // sendFt12Ack() does not wait: the ACK of a FC_SEND_RESET and the rest of a frame before it still wait in the
+    // transmit buffer; clearBuffers() would delete them. The telegrams in the queue are deleted, KNX Spec. 3.0 3/6/2
+    // 6.4.6 p.27
+    serial.flush();
+    indicationQueue.clear();
+#endif
     serial.clearBuffers();
     sendFrameCountBit = true;
     ft12ReceiveState.reset();
@@ -172,7 +183,11 @@ uint8_t * getFtFrameOut()
 void sendFt12Ack()
 {
     serial.write(FT_ACK);
+    // The cEMI image does not wait in serial.flush(): meanwhile loop() moves the telegrams from the bus into
+    // indicationQueue
+#if !defined(FT12_CEMI)
     serial.flush(); /// Don't buffer the ACK, send it right now
+#endif
     digitalWrite(LED_SERIAL_RX, LED_OFF);
     dump(softUART.println("<-A"));
 }
@@ -721,12 +736,13 @@ void processTelegram()
 {
 #if defined(FT12_CEMI)
     uint8_t* buffer = getFtFrameOut();
-    constexpr uint8_t CHECK_SUM_LENGTH = 1;
-    const auto knxTelegramLength = static_cast<uint16_t>(bcuFt12.bus->telegramLen - CHECK_SUM_LENGTH);
+    uint16_t knxTelegramLength = 0;
+    const uint8_t* knxTelegram = indicationQueue.front(knxTelegramLength);
     dump(softUART.print("Kin ", knxTelegramLength);)
-    // A telegram that does not fit into a FT1.2 frame is discarded and counted
-    const uint8_t cemiLength = cemiFrame.indicationFromTelegram(&buffer[MESSAGE_CODE_INDEX],
-                                                                bcuFt12.bus->telegram, knxTelegramLength);
+    // A telegram that does not fit into a FT1.2 frame is discarded and counted; the next one follows in the next loop()
+    const uint8_t cemiLength = cemiFrame.indicationFromTelegram(&buffer[MESSAGE_CODE_INDEX], knxTelegram,
+                                                                knxTelegramLength);
+    indicationQueue.take();
     if (cemiLength == 0)
     {
         dump(softUART.println(" ERROR discarded ", cemiFrame.discardedTelegrams());)
@@ -953,6 +969,24 @@ void loop()
 
     sendStoredDataRequest();
 
+#if defined(FT12_CEMI)
+    // Also while a sent frame waits for its ACK, so that the receive buffer of the bus is free for the next telegram.
+    // If the queue is full, the telegram stays there and the bus drops further ones without an acknowledge (sblib
+    // Bus), as without the queue
+    if (bcuFt12.bus->telegramReceived() &&
+        indicationQueue.put(bcuFt12.bus->telegram,
+                            static_cast<uint16_t>(bcuFt12.bus->telegramLen - LPDU_CHECKSUM_LENGTH)))
+    {
+        digitalWrite(LED_KNX_RX, LED_ON);
+        knxRxTimeout.start(LED_KNX_RX_BLINK_TIME_MS);
+        bcuFt12.bus->discardReceivedTelegram();
+    }
+    // The oldest telegram goes when no frame waits for its ACK; a held frame waits only then (sendVariableFrame())
+    if (!indicationQueue.empty() && !ackPending())
+    {
+        processTelegram();
+    }
+#else
     if (bcuFt12.bus->telegramReceived() && !ackPending())
     {
         digitalWrite(LED_KNX_RX, LED_ON);
@@ -963,6 +997,7 @@ void loop()
             bcuFt12.bus->discardReceivedTelegram();
         }
     }
+#endif
 
     if (ftFrameType != FT_NONE && elapsed(lastSerialRecvTime) > ft12ExchangeTimeoutMs)
     {

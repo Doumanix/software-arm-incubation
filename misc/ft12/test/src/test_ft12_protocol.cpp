@@ -78,8 +78,8 @@ constexpr uint8_t SEND_RESET_CONTROL_FIELD = 0x40; //!< DIR 0, PRM 1, FCB 0, FCV
 // 2..24 of KNX Spec. 3.0 3/6/2 6.4.3.3.1 p.23f, so that L_Data_Extended frames fit
 constexpr uint8_t CEMI_LONGEST_USER_DATA = 255;
 constexpr uint16_t CEMI_FRAME_SIZE = 261; //!< start, L, L, start, 255 octets of user data, checksum, end
-// A RingBuffer of 128 octets, the transmit buffer of the serial port, holds 127 (sblib RingBuffer::full())
-constexpr FtFrameLength TRANSMIT_BUFFER_CAPACITY = 127;
+// A RingBuffer of 256 octets, the transmit buffer of the serial port, holds 255 (sblib RingBuffer::full())
+constexpr FtFrameLength TRANSMIT_BUFFER_CAPACITY = 255;
 // A RingBuffer of 256 octets, the receive buffer of the serial port in the cEMI mode, holds 255
 constexpr uint16_t RECEIVE_BUFFER_CAPACITY = 255;
 #else
@@ -372,7 +372,7 @@ TEST_CASE("The longest variable frame is accepted", "[ft12_protocol]")
 TEST_CASE("A long frame is written to the serial port in parts that fit into the transmit buffer",
           "[ft12_protocol]")
 {
-    // L_Data.con L 14 and L 255; 127 and 128 octets are the limits of the transmit buffer
+    // L_Data.con L 14 and L 255; 255 and 256 octets are the limits of the transmit buffer
     const FtFrameLength frameLength = GENERATE(FtFrameLength(VARIABLE_FRAME_HEADER_LENGTH + READ_USER_DATA),
                                                TRANSMIT_BUFFER_CAPACITY, FtFrameLength(TRANSMIT_BUFFER_CAPACITY + 1),
                                                FtFrameLength(VARIABLE_FRAME_HEADER_LENGTH + LONGEST_USER_DATA));
@@ -395,12 +395,10 @@ TEST_CASE("A long frame is written to the serial port in parts that fit into the
 TEST_CASE("The octets received while the transmit buffer waits count the part of the frame that does not fit",
           "[ft12_protocol]")
 {
-    // writeFrame() waits for the part beyond the transmit buffer (sblib Serial::write(data, count)), serial.flush()
-    // for the frame and the ACK in the transmit buffer (sblib Serial::flush()); plus 2 octets before the wait.
-    // Frame of 20 octets: 20 + ACK = 21 -> 23. 127 octets: 127 + ACK = 128 -> 130. 128 octets: the flush wait is
-    // limited to the full buffer and the ACK, 128 -> 130. 261 octets: 261 - 127 = 134 -> 136.
-    const auto [frameLength, octets] = GENERATE(table<uint16_t, uint16_t>({{20, 23}, {127, 130}, {128, 130},
-                                                                            {261, 136}}));
+    // writeFrame() waits for the part beyond the transmit buffer (sblib Serial::write(data, count)), sendFt12Ack() at
+    // most for room for the ACK (sblib Serial::write(ch)); plus 2 octets before the wait. Frames of 20, 255 and 256
+    // octets: ACK 1 -> 3. 261 octets: 261 - 255 = 6 -> 8.
+    const auto [frameLength, octets] = GENERATE(table<uint16_t, uint16_t>({{20, 3}, {255, 3}, {256, 3}, {261, 8}}));
     REQUIRE(octetsReceivedWhileTransmitWaits(frameLength) == octets);
 }
 
@@ -412,8 +410,8 @@ TEST_CASE("The receive buffer takes the octets up to its capacity", "[ft12_proto
 
 TEST_CASE("The receive buffer takes all octets that arrive while the longest frame is written", "[ft12_protocol]")
 {
-    // A L_Data.con L 255 waits 134 octet times in writeFrame(), while the other side may send a frame of the same
-    // length (KNX Spec. 3.0 3/6/2 6.4.5.1 p.26, both directions run at the same time); 128 octets were too few
+    // A L_Data.con L 255 waits 6 octet times in writeFrame(), while the other side may send (KNX Spec. 3.0 3/6/2
+    // 6.4.5.1 p.26, both directions run at the same time)
     REQUIRE(receiveBufferTakes(octetsReceivedWhileTransmitWaits(VARIABLE_FRAME_HEADER_LENGTH + LONGEST_USER_DATA)));
 }
 #endif

@@ -75,11 +75,19 @@ unchanged. knxd uses the driver `ft12cemi` for it (`driver = ft12cemi` instead o
 
 ## Serial buffers of the cEMI image
 
-A frame that does not fit into the transmit buffer of 128 octets is written in parts. Until its last part is in the
-transmit buffer, loop() reads nothing: for a cEMI frame of 261 octets up to 134 octet times (77 ms at 19200 baud). The
-ACK of a received frame waits in `serial.flush()` until the transmit buffer is empty. The receive buffer of the cEMI
-image has 256 octets and takes what the PC sends meanwhile (`octetsReceivedWhileTransmitWaits()` in
-`src/ft12_protocol.h`); the EMI image keeps 128 octets, its frames fit into the transmit buffer.
+A frame that does not fit into the transmit buffer of 256 octets is written in parts. Until its last part is in the
+transmit buffer, loop() reads nothing: for a cEMI frame of 261 octets up to 6 octet times (3.4 ms at 19200 baud). The
+ACK of a received frame does not wait in `serial.flush()`; it goes out behind the rest of a frame that is being sent,
+for the longest frame up to its transmission time (150 ms). The receive buffer of the cEMI image has 256 octets and
+takes what the PC sends meanwhile (`octetsReceivedWhileTransmitWaits()` in `src/ft12_protocol.h`); the EMI image
+keeps 128 octets, its frames fit into the transmit buffer, and its ACK waits in `serial.flush()`.
+
+The sblib has one receive buffer for telegrams from the bus. The cEMI image moves each received telegram into a queue
+of 512 octets in every pass of loop(), also while a sent frame waits for its ACK (`src/indication_queue.h`), and
+sends the oldest one as soon as no frame waits. The queue takes the longest telegram and the short ones that arrive
+while it goes to the PC. If the queue is full, the telegram stays in the receive buffer and the bus drops further ones
+without an acknowledge, as without the queue. The telegrams in the queue are taken from the bus but not yet at the PC;
+a reset of the link (FC_SEND_RESET) deletes them.
 
 The cEMI image starts without transport layer (system status 9Ah, `INITIAL_SYSTEM_STATUS` in `src/ft12_protocol.h`)
 and passes every error-free telegram from the bus to the PC as L_Data.ind, group, broadcast and individual, like most
