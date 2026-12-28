@@ -62,10 +62,6 @@ volatile int led_on_time = 0;
 volatile int value_without_LED = 0;
 volatile int dimm_steps_cnt = 0;
 
-#ifdef _DEBUG__
-Serial Serial(PIO2_7, PIO2_8);
-#endif
-
 extern "C" void TIMER32_0_IRQHandler() {
 
 	timer32_0.resetFlags(); /* clear MAT0 interrupt flag */
