@@ -7,6 +7,9 @@
 
 #include "ledoutput.h"
 
+// The LED output drives an input pin, SPI_IO_2TE has none (app_in.cpp creates no LedOutput there)
+#if !defined(SPI_IO_2TE)
+
 LedOutput::LedOutput(unsigned int no, unsigned int longPress,
         unsigned int channelConfig, unsigned int busReturn, unsigned int value) :
         _LedOutput_(no, longPress)
@@ -58,3 +61,5 @@ void LedOutput::checkPeriodic(void)
     	}
     }
 }
+
+#endif /* !SPI_IO_2TE */

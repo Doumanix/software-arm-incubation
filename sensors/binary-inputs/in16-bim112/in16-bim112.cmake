@@ -10,6 +10,7 @@ set(IN16_BIM112_SRC
     inc/ledoutput.h
     inc/logic.h
     inc/scene.h
+    inc/spi_input.h
     inc/switch.h
     src/app_in.cpp
     src/app_main.cpp
@@ -21,5 +22,6 @@ set(IN16_BIM112_SRC
     src/ledoutput.cpp
     src/logic.cpp
     src/scene.cpp
+    src/spi_input.cpp
     src/switch.cpp
 )
