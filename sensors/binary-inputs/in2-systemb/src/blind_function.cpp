@@ -1,5 +1,5 @@
 /*
- *  blind_function.cpp - The function "Blinds/Shutter" of an input.
+ *  blind_function.cpp - The function "Blinds/Shutter" of an input: one input, or two inputs as a pair.
  *
  *  This program is free software; you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License version 3 as
@@ -12,9 +12,16 @@ namespace
 {
     constexpr uint8_t MAIN_TYPE_BLINDS = 2;
 
-    // Settings of the octet CHANNEL_SUB_TYPE_OFFSET: one input that alternates its direction
+    // Settings of the octet CHANNEL_SUB_TYPE_OFFSET; of two inputs of a pair, one moves up and the other one down
+    constexpr uint8_t SUB_TYPE_PAIR_SHORT_STEP_UP = 0;
+    constexpr uint8_t SUB_TYPE_PAIR_SHORT_STEP_DOWN = 1;
+    constexpr uint8_t SUB_TYPE_PAIR_SHORT_MOVE_UP = 2;
+    constexpr uint8_t SUB_TYPE_PAIR_SHORT_MOVE_DOWN = 3;
     constexpr uint8_t SUB_TYPE_ALTERNATING_SHORT_STEP = 4;
     constexpr uint8_t SUB_TYPE_ALTERNATING_SHORT_MOVE = 6;
+
+    /// The settings of a direction differ in the lowest bit: 0 is up, 1 is down
+    constexpr uint8_t DIRECTION_Msk = 1;
 
     // The values of the objects for the direction
     constexpr uint8_t DIRECTION_UP = 0;
@@ -28,12 +35,16 @@ namespace
 } // namespace
 
 void BlindFunction::configure(ComObjects& comObjectsInstance, const ApplicationParameters& parameters,
-                              const uint8_t channel)
+                              const uint8_t channel, BlindFunction& neighbourFunction)
 {
     comObjects = &comObjectsInstance;
     firstObject = channel * OBJECTS_PER_CHANNEL;
     operation = Operation::None;
+    alternating = false;
+    direction = 0;
     longDone = false;
+    neighbour = nullptr;
+    lockHolder = this;
     key.configure(parameters, channel);
     toggleState.configure(comObjectsInstance, firstObject + OBJECT_STATUS);
     lock.reset();
@@ -44,19 +55,71 @@ void BlindFunction::configure(ComObjects& comObjectsInstance, const ApplicationP
     }
 
     const uint8_t subType = parameters.channelOctet(channel, CHANNEL_SUB_TYPE_OFFSET);
-    if (subType == SUB_TYPE_ALTERNATING_SHORT_STEP)
+    const bool pair = readSetting(subType);
+    if (pair && !pairComplete(parameters, channel, subType))
     {
-        operation = Operation::ShortStep;
+        operation = Operation::None;
     }
-    else if (subType == SUB_TYPE_ALTERNATING_SHORT_MOVE)
+    if (operation == Operation::None)
     {
-        operation = Operation::ShortMove;
+        return;
     }
+
+    direction = subType & DIRECTION_Msk;
+    if (pair)
+    {
+        // The inputs of a pair use the objects and the lock of the first channel
+        const uint8_t firstChannel = pairFirst(channel);
+        firstObject = firstChannel * OBJECTS_PER_CHANNEL;
+        neighbour = &neighbourFunction;
+        if (channel != firstChannel)
+        {
+            lockHolder = &neighbourFunction;
+        }
+    }
+}
+
+bool BlindFunction::readSetting(const uint8_t subType)
+{
+    switch (subType)
+    {
+        case SUB_TYPE_PAIR_SHORT_STEP_UP:
+        case SUB_TYPE_PAIR_SHORT_STEP_DOWN:
+            operation = Operation::ShortStep;
+            return true;
+        case SUB_TYPE_PAIR_SHORT_MOVE_UP:
+        case SUB_TYPE_PAIR_SHORT_MOVE_DOWN:
+            operation = Operation::ShortMove;
+            return true;
+        case SUB_TYPE_ALTERNATING_SHORT_STEP:
+            operation = Operation::ShortStep;
+            alternating = true;
+            return false;
+        case SUB_TYPE_ALTERNATING_SHORT_MOVE:
+            operation = Operation::ShortMove;
+            alternating = true;
+            return false;
+        default:
+            return false;
+    }
+}
+
+bool BlindFunction::pairComplete(const ApplicationParameters& parameters, const uint8_t channel,
+                                 const uint8_t subType)
+{
+    // A pair needs the other direction of the same setting in the other channel, else the input stays silent
+    const uint8_t partner = pairPartner(channel);
+    if (parameters.channelOctet(partner, CHANNEL_MAIN_TYPE_OFFSET) != MAIN_TYPE_BLINDS)
+    {
+        return false;
+    }
+    const uint8_t partnerSubType = parameters.channelOctet(partner, CHANNEL_SUB_TYPE_OFFSET);
+    return (subType ^ partnerSubType) == DIRECTION_Msk;
 }
 
 void BlindFunction::start(const bool readStatus)
 {
-    if (readStatus && (operation != Operation::None))
+    if (readStatus && alternating)
     {
         toggleState.requestStatus();
     }
@@ -82,7 +145,7 @@ void BlindFunction::press()
 {
     key.release();
     longDone = false;
-    if (lock.locked())
+    if (lockHolder->lock.locked())
     {
         return; // a locked key acts after it is pressed again
     }
@@ -138,27 +201,50 @@ void BlindFunction::actWhenLong()
     }
 }
 
+void BlindFunction::abortKey()
+{
+    key.release();
+}
+
 void BlindFunction::objectUpdated(const uint8_t channelObject)
 {
     if (operation == Operation::None)
     {
         return;
     }
-    if (channelObject == OBJECT_STATUS)
+    if ((channelObject == OBJECT_STATUS) && alternating)
     {
         toggleState.update();
     }
-    else if ((channelObject == OBJECT_LOCK) && lock.set(comObjects->objectRead(firstObject + OBJECT_LOCK) != 0))
+    else if ((channelObject == OBJECT_LOCK) && (lockHolder == this))
     {
-        key.release(); // a key that is held counts as released
+        setLocked(comObjects->objectRead(firstObject + OBJECT_LOCK) != 0);
+    }
+}
+
+void BlindFunction::setLocked(const bool newLocked)
+{
+    if (!lock.set(newLocked) || !lock.locked())
+    {
+        return;
+    }
+
+    abortKey();
+    if (neighbour != nullptr)
+    {
+        neighbour->abortKey();
     }
 }
 
 void BlindFunction::move()
 {
-    // The state is the direction of the last move; the first move after the start goes down
-    if (toggleState.toggle())
+    if (!alternating)
     {
+        send(OBJECT_MOVE, direction);
+    }
+    else if (toggleState.toggle())
+    {
+        // The state is the direction of the last move; the first move after the start goes down
         send(OBJECT_MOVE, DIRECTION_DOWN);
     }
     else
@@ -169,9 +255,13 @@ void BlindFunction::move()
 
 void BlindFunction::step()
 {
-    // A step does not change the state: after a move down the steps open the slats
-    if (toggleState.on())
+    if (!alternating)
     {
+        send(OBJECT_STEP, direction);
+    }
+    else if (toggleState.on())
+    {
+        // A step does not change the state: after a move down the steps open the slats
         send(OBJECT_STEP, DIRECTION_UP);
     }
     else

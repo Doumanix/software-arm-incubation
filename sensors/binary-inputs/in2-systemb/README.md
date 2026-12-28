@@ -83,6 +83,16 @@ The constants are in `src/config.h`.
   a move down the steps open the slats. A key that is held at the start does nothing, the parameter for the status at
   the start requests the status object. The lock object (object 6) always works: a key that is held counts as released
   and acts only after it is pressed again, a move that runs goes on, the octet at offset 44 is not read.
+  Two inputs move blinds as a pair when both channels are set to blinds, the first channel is an even one and the
+  settings are the two directions of the same operating function: 0 and 1 (short keypress steps, long keypress moves),
+  2 and 3 (short keypress moves, long keypress steps), either way round; the even setting sends up, the odd one down.
+  Move and step both send the direction of the key. A pair uses the objects and the lock object of the first channel;
+  the time for the long keypress is the one of each input, and the keys act on their own when they are held at the same
+  time. With the "Single Object Control" functions of the ETS no extra code is needed: "short = up/down/stop" loads the
+  settings 0 and 1 with a time of 1 ms, so the move is sent as soon as the key is closed; "long = central object" loads
+  2 and 3, object 2 then is the central object and gets the same direction. An incomplete pair (the other channel has
+  another function or the same direction, or another operating function) stays silent. The settings 4 and 5, 6 and 7
+  are no pairs.
 
 ## Build
 
@@ -100,7 +110,7 @@ arm-none-eabi toolchain. The output is `cmake-build/rp2350-pico2/<config>/in2-sy
 
 Done: start-up, the object "In operation", the function "Switch" (switching, toggling, sending the contact state
 with delay, cycle and the action after bus power return) with additional object and lock object, and the functions
-"Dimming" and "Blinds/Shutter" (one input).
+"Dimming" and "Blinds/Shutter" (one input and two inputs as a pair).
 
 Not supported, the channel stays silent or the setting has no effect:
 
@@ -109,6 +119,8 @@ Not supported, the channel stays silent or the setting has no effect:
 - dimming with steps: its behaviour is not known;
 - the group control "extra long" of blinds (objects 4 and 5, extra long keypress): the objects send nothing, move and
   step work as without it;
+- if two keys of a blinds pair send a telegram on the same object in the same pass of the main loop, only the last
+  value goes on the bus;
 - a dim command that runs is not stopped when a download ends the application;
 - all other functions of the product (values, scenes, sequences, counters, switching with short and
   long keypress), the logic, the LEDs and the ECO mode;

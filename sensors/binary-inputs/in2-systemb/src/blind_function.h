@@ -1,5 +1,5 @@
 /*
- *  blind_function.h - The function "Blinds/Shutter" of an input.
+ *  blind_function.h - The function "Blinds/Shutter" of an input: one input, or two inputs as a pair.
  *
  *  This program is free software; you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License version 3 as
@@ -32,6 +32,11 @@
  *          the status object (+2) and what the input moved last, it starts as up. A step sends the opposite of the
  *          state as well and does not change it, so the steps open the slats after a move down.
  *
+ *          Two inputs form a pair when the first of them is an even channel and the next channel is set to the other
+ *          direction of the same setting. Each of them sends its own direction, always the same one for move and
+ *          step. They use the objects and the lock of the first channel, the time of each input is its own. Both keys
+ *          act on their own, also when they are held at the same time. An incomplete pair stays silent.
+ *
  *          The lock object (+5, value 1: locked) stops the function: a key that is held then counts as released.
  *          A travel that runs goes on. A key that is held when the lock ends acts after it is pressed again.
  *
@@ -45,8 +50,10 @@ public:
      * @param comObjects  the group objects of the device
      * @param parameters  the loaded parameters
      * @param channel     the channel, from 0
+     * @param neighbour   the function of the other channel of the pair @p channel could belong to
      */
-    void configure(ComObjects& comObjects, const ApplicationParameters& parameters, uint8_t channel);
+    void configure(ComObjects& comObjects, const ApplicationParameters& parameters, uint8_t channel,
+                   BlindFunction& neighbour);
 
     /**
      * @brief The start-up delay is over.
@@ -72,9 +79,13 @@ private:
         ShortMove  //!< short keypress: move, long keypress: step
     };
 
+    [[nodiscard]] bool readSetting(uint8_t subType);
+    [[nodiscard]] static bool pairComplete(const ApplicationParameters& parameters, uint8_t channel, uint8_t subType);
     void press();
     void release();
     void actWhenLong();
+    void abortKey();
+    void setLocked(bool newLocked);
     void move();
     void step();
     void send(uint8_t channelObject, uint8_t value);
@@ -82,10 +93,14 @@ private:
     ComObjects* comObjects = nullptr;
     int firstObject = 0;
     Operation operation = Operation::None;
-    bool longDone = false; //!< the long keypress acted, the release does nothing
+    bool alternating = false; //!< one input that alternates its direction
+    uint8_t direction = 0;    //!< the direction of an input of a pair: 0 up, 1 down
+    bool longDone = false;    //!< the long keypress acted, the release does nothing
     LongKeypress key;
     ToggleState toggleState;
     ChannelLock lock;
+    BlindFunction* neighbour = nullptr;  //!< the other input of the pair, nullptr for one input
+    BlindFunction* lockHolder = nullptr; //!< the function whose lock object counts: this, or the first of a pair
 };
 
 #endif /* IN2_SYSTEMB_BLIND_FUNCTION_H_ */

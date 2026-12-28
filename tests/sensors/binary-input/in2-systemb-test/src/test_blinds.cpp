@@ -18,6 +18,7 @@ namespace
     constexpr unsigned MARGIN_MS = 4;          //!< the application runs in steps of 1 ms
     constexpr unsigned LONG_KEYPRESS_MS = 500; //!< the basic setting of the product, 33268 = 0.5 s
     constexpr unsigned SHORT_KEYPRESS_MS = 100;
+    constexpr unsigned COARSE_STEP_MS = 100; //!< for a time of seconds
     constexpr unsigned MILLISECONDS_200 = 200;
     constexpr unsigned SECONDS_2 = 2;
     constexpr unsigned READ_STATUS_AT_START = 0x02;                    //!< bit 6 of the octet at offset 2004
@@ -322,7 +323,10 @@ TEST_CASE_METHOD(In2TestFixture, "Blinds: Group control extra long is not suppor
 
     device.holdKey(0, SHORT_KEYPRESS_MS);
     device.holdKey(0, LONG_KEYPRESS_MS + SHORT_KEYPRESS_MS);
-    device.holdKey(1, (extraLongTime + 1) * MILLISECONDS_PER_SECOND * 2);
+    device.setContact(1, true);
+    device.advance((extraLongTime + 1) * MILLISECONDS_PER_SECOND * 2, COARSE_STEP_MS);
+    device.setContact(1, false);
+    device.advance(DEBOUNCE_MS + MARGIN_MS);
     CHECK(steps(device, 0) == Values{DOWN});
     CHECK(moves(device, 0) == Values{DOWN});
     CHECK(moves(device, 1) == Values{DOWN});

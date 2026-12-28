@@ -90,7 +90,7 @@ void InputApplication::configure()
         switches[channel].configure(*bcu.comObjects, parameters, channel);
         const uint8_t partner = pairPartner(channel);
         dimmers[channel].configure(*bcu.comObjects, parameters, channel, dimmers[partner]);
-        blinds[channel].configure(*bcu.comObjects, parameters, channel);
+        blinds[channel].configure(*bcu.comObjects, parameters, channel, blinds[partner]);
     }
     operationCycleMs = parameters.word(OPERATION_CYCLE_OFFSET) * MILLISECONDS_PER_MINUTE;
     startupDelay.start(parameters.word(STARTUP_DELAY_OFFSET) * MILLISECONDS_PER_SECOND);
