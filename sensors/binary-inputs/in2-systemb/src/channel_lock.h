@@ -12,13 +12,13 @@
 
 /**
  * @brief The state of the lock object (value 1: locked) of a channel.
- * @details A channel whose parameters say "no lock" ignores the object and is never locked.
+ * @details The ETS only enables the object, there is no parameter that switches the lock off.
  */
 class ChannelLock
 {
 public:
-    /// Reads the octet of the parameter "behaviour on lock"; forgets the state
-    void configure(uint8_t lockOctet);
+    /// Forgets the state: the channel is not locked
+    void reset();
 
     /**
      * @brief The bus wrote the lock object.
@@ -31,7 +31,6 @@ public:
     [[nodiscard]] bool locked() const { return isLocked; }
 
 private:
-    bool enabled = false; //!< the lock object belongs to the function
     bool isLocked = false;
 };
 

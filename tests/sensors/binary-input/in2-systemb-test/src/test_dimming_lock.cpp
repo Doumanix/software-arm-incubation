@@ -154,13 +154,20 @@ TEST_CASE_METHOD(In2TestFixture, "A key that is pressed while locked does nothin
     CHECK(device.sentCount() == 0);
 }
 
-TEST_CASE_METHOD(In2TestFixture, "Without the parameter for the lock the lock object does nothing", "[dimming-lock]")
+TEST_CASE_METHOD(In2TestFixture, "A locked input with the lock octet 255 sends nothing, and acts again",
+                 "[dimming-lock]")
 {
     const uint8_t channel = GENERATE(0, 1);
     In2Device device;
     startDimming(device, false);
 
     lock(device, channel, LOCKED);
+    holdKey(device, channel, SHORT_KEYPRESS_MS);
     holdKey(device, channel, LONG_KEYPRESS_MS + SHORT_KEYPRESS_MS);
-    CHECK(commands(device, channel) == Values{BRIGHTER, STOP});
+    CHECK(device.sentCount() == 0);
+
+    lock(device, channel, RELEASED);
+    CHECK(device.sentCount() == 0);
+    holdKey(device, channel, SHORT_KEYPRESS_MS);
+    CHECK(switched(device, channel) == Values{1});
 }

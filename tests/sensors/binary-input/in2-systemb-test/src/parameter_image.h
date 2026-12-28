@@ -39,7 +39,7 @@ namespace ChannelOffset
     constexpr uint32_t TIME = 30;              //!< 16 bit: group control time, cycle (seconds)
     constexpr uint32_t OPTIONS = 32;           //!< bit field: cyclic sending, the action after bus power return
     constexpr uint32_t DELAY_TIME = 36;        //!< 16 bit, seconds
-    constexpr uint32_t LOCK = 44;              //!< the action when the lock begins, 255: no lock object
+    constexpr uint32_t LOCK = 44;              //!< the action when the lock begins (contact state), 255: none
     constexpr uint32_t OBJECT_TYPE = 33;       //!< the additional object of toggling on both edges
     constexpr uint32_t DIM_THRESHOLD = 40;     //!< dimming: the status of the dim value below which brighter
     constexpr uint32_t TRIGGER = 38;           //!< the contact change that triggers

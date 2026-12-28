@@ -36,8 +36,7 @@ constexpr uint32_t CHANNEL_PARAMETERS_SIZE = 48;
 /// Octets of the parameters of a channel that every function reads
 constexpr uint32_t CHANNEL_MAIN_TYPE_OFFSET = 1; //!< the function of the channel
 constexpr uint32_t CHANNEL_SUB_TYPE_OFFSET = 3;  //!< the setting of the function
-constexpr uint32_t CHANNEL_LOCK_OFFSET = 44;     //!< the action when the lock begins
-constexpr uint8_t LOCK_NONE = 255;               //!< value of CHANNEL_LOCK_OFFSET: the function has no lock object
+constexpr uint32_t CHANNEL_LOCK_OFFSET = 44;     //!< the action when the lock begins (contact state), 255: none
 
 /// The two channels of a pair are the channels 2n and 2n + 1: they differ in the lowest bit of the number
 constexpr uint8_t PAIR_PARTNER_Msk = 1;

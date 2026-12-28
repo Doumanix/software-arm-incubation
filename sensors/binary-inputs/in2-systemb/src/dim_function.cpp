@@ -78,7 +78,7 @@ void DimFunction::configure(ComObjects& comObjectsInstance, const ApplicationPar
     lockHolder = this;
     longKeypress.stop();
     toggleState.configure(comObjectsInstance, firstObject + OBJECT_STATUS);
-    lock.configure(LOCK_NONE);
+    lock.reset();
 
     if (parameters.channelOctet(channel, CHANNEL_MAIN_TYPE_OFFSET) != MAIN_TYPE_DIMMING)
     {
@@ -119,10 +119,6 @@ void DimFunction::configure(ComObjects& comObjectsInstance, const ApplicationPar
     darkerCommand = parameters.channelOctet(commandChannel, DARKER_COMMAND_OFFSET) & COMMAND_Msk;
     brighterCommand = parameters.channelOctet(commandChannel, BRIGHTER_COMMAND_OFFSET) & COMMAND_Msk;
     longKeypressMs = longKeypressTime(parameters, channel);
-    if (lockHolder == this)
-    {
-        lock.configure(parameters.channelOctet(channel, CHANNEL_LOCK_OFFSET));
-    }
 }
 
 DimFunction::Kind DimFunction::pairKind(const ApplicationParameters& parameters, const uint8_t channel,

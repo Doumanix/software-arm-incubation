@@ -79,7 +79,7 @@ void SwitchFunction::configure(ComObjects& comObjectsInstance, const Application
     toggleState.configure(comObjectsInstance, firstObject + OBJECT_STATUS);
     delay.stop();
     cycle.stop();
-    lock.configure(LOCK_NONE);
+    lock.reset();
 
     if (parameters.channelOctet(channel, CHANNEL_MAIN_TYPE_OFFSET) != MAIN_TYPE_SWITCH)
     {
@@ -109,7 +109,6 @@ void SwitchFunction::configure(ComObjects& comObjectsInstance, const Application
 void SwitchFunction::configureLock(const ApplicationParameters& parameters, const uint8_t channel)
 {
     const uint8_t lockOctet = parameters.channelOctet(channel, CHANNEL_LOCK_OFFSET);
-    lock.configure(lockOctet);
     if (kind != Kind::SendState)
     {
         return; // switching and toggling have no action when the lock begins

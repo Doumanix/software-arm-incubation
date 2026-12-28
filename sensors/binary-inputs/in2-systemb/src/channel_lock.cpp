@@ -8,17 +8,14 @@
 
 #include "channel_lock.h"
 
-#include "parameters.h"
-
-void ChannelLock::configure(const uint8_t lockOctet)
+void ChannelLock::reset()
 {
-    enabled = (lockOctet != LOCK_NONE);
     isLocked = false;
 }
 
 bool ChannelLock::set(const bool newLocked)
 {
-    if (!enabled || (newLocked == isLocked))
+    if (newLocked == isLocked)
     {
         return false;
     }

@@ -382,33 +382,23 @@ TEST_CASE_METHOD(In2TestFixture, "The lock object of the first channel locks bot
     CHECK(commands(device) == Values{BRIGHTER, STOP});
 }
 
-TEST_CASE_METHOD(In2TestFixture, "The lock parameter of the first channel decides, not that of the second",
-                 "[dimming-pair]")
+TEST_CASE_METHOD(In2TestFixture, "The lock object locks both keys of a pair whose lock octet is 255", "[dimming-pair]")
 {
-    const bool firstLocks = GENERATE(true, false);
-    ParameterImage image = pairImage(true);
-    if (firstLocks)
-    {
-        image.setLock(0, LockBehaviour::NoAction);
-    }
-    else
-    {
-        image.setLock(1, LockBehaviour::NoAction);
-    }
     In2Device device;
-    startPair(device, image);
+    startPair(device, pairImage(true));
 
     lock(device, LOCKED);
-    holdKey(device, 0, LONG_KEYPRESS_MS + SHORT_KEYPRESS_MS);
-    holdKey(device, 1, LONG_KEYPRESS_MS + SHORT_KEYPRESS_MS);
-    if (firstLocks)
+    for (uint8_t channel = 0; channel < CHANNELS; channel++)
     {
-        CHECK(device.sentCount() == 0);
+        holdKey(device, channel, SHORT_KEYPRESS_MS);
+        holdKey(device, channel, LONG_KEYPRESS_MS + SHORT_KEYPRESS_MS);
     }
-    else
-    {
-        CHECK(commands(device) == Values{BRIGHTER, STOP, DARKER, STOP});
-    }
+    CHECK(device.sentCount() == 0);
+
+    lock(device, RELEASED);
+    CHECK(device.sentCount() == 0);
+    holdKey(device, 1, SHORT_KEYPRESS_MS);
+    CHECK(switched(device) == Values{OFF});
 }
 
 TEST_CASE_METHOD(In2TestFixture, "A lock that begins while a key of a pair dims stops it, once", "[dimming-pair]")
