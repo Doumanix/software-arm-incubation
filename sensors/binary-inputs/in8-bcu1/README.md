@@ -8,8 +8,8 @@ lock object, start-up delay and bus power return, plus scenes, counters, logic a
 ### Known gaps of in16-bim112 compared to this application
 
 - The 8 x 24 V board in the 2TE housing with LED board (74HC595 via SPI, default variant `IN8_24V_2TE` in
-  `src/app_main.cpp`) is not a variant of in16-bim112 (`TS_ARM`, `TE4`, `FUSED_IO` in `IN16_VARIANTS` of
-  `CMakeLists.txt`).
+  `src/app_main.cpp`) is the variant `BI8_2TE_SPI` of in16-bim112, not tested on hardware (see its
+  [README](../in16-bim112/README), "Variant BI8_2TE_SPI").
 - Actions at the start and end of a lock and the dim value encoder: in8-bcu1 acts on the lock object
   (`switchLock()`, `dimLock()`, `jaloLock()`, `dimEncoderLock()`); in16-bim112 only stores the lock state
   (`Channel::setLock()` in `src/channel.cpp`) and has no dim value encoder.

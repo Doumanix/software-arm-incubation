@@ -58,6 +58,7 @@ set(IN16_COMMON_DEFINES
 #   BI4/BI8/BI16: binary inputs (NUM_INPUTS), UI6: universal interface with LEDs (LED),
 #   TS_ARM/4TE: controller, Fused_IOs: controller with fused IOs (FUSED_IO, __LPC11XX_FUSED_IO__),
 #   inverted: inverted inputs (INVERT)
+#   2TE_SPI: 2TE board 2te8x24V_DC_In_4_v02 with LED board 2te8LED_v03, inputs by SPI (SPI_IO_2TE, src/spi_input.cpp)
 #   Format: "<name>|<flashstart>|<define>,<define>,..."
 #   <flashstart>: FS = also as Flashstart variant (MCUXpresso "Flashstart 0x3000 Release <name>"), - = standalone only
 # Debug in MCUXpresso only for BI16_TS_ARM, BI16_TS_ARM_inverted, BI16_4TE, BI16_4TE_inverted, BI8_TS_ARM, BI8_4TE,
@@ -69,6 +70,7 @@ set(IN16_VARIANTS
     "BI8_TS_ARM_inverted|-|TS_ARM,NUM_INPUTS=8,INVERT"
     "BI8_4TE|FS|TE4,NUM_INPUTS=8"
     "BI8_4TE_inverted|-|TE4,NUM_INPUTS=8,INVERT"
+    "BI8_2TE_SPI|FS|SPI_IO_2TE,NUM_INPUTS=8"
     "BI16_TS_ARM|FS|TS_ARM,NUM_INPUTS=16"
     "BI16_TS_ARM_inverted|-|TS_ARM,NUM_INPUTS=16,INVERT"
     "BI16_4TE|-|TE4,NUM_INPUTS=16"

@@ -20,13 +20,20 @@
 #include "input.h"
 #include "logic.h"
 #include "ledoutput.h"
+#if defined(SPI_IO_2TE)
+#   include "spi_input.h"
+#endif
 //#include "LedIndication.h"
 
 //extern Led_Indication leds;
 
 MASK0701 bcu = MASK0701();
 
+#if defined(SPI_IO_2TE)
+SpiInput inputs;
+#else
 Input inputs;
+#endif
 
 Channel * channelConfig[MAX_CHANNELS];
 Logic * logicConfig[MAX_LOGIC];
@@ -204,9 +211,11 @@ void initApplication(void)
         case 4: // channel is configured as counter
             channel = new Counter(i, longKeyTime, configBase, busReturn, value);
             break;
+#if !defined(SPI_IO_2TE) // the LED output drives an input pin, SPI_IO_2TE has none
         case 511: // channel is configured as LED output
         	channel = new LedOutput(i, longKeyTime, configBase, busReturn, value);
             break;
+#endif
         default:
             channel = 0;
         }

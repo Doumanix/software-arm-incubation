@@ -57,6 +57,19 @@ const HardwareVersion hardwareVersion[7] =
 #   error "NUM_INPUTS must be defined and can only have a value of 2, 4, 6, 8 or 16"
 #endif
 
+/**
+ *  @def SPI_IO_2TE The 8 inputs of the board 2te8x24V_DC_In_4_v02 come by SPI from a shift register (SpiInput),
+ *       the board 2te8LED_v03 shows them. 2TE controller from v1.04 on.
+ */
+#if defined(SPI_IO_2TE)
+#   if (NUM_INPUTS != 8)
+#      error "SPI_IO_2TE reads 8 inputs, NUM_INPUTS must be 8"
+#   endif
+#   if defined(INVERT)
+#      error "SPI_IO_2TE reads the inputs not inverted, INVERT must not be defined"
+#   endif
+#endif
+
 #ifndef LED
 #   if (NUM_INPUTS == 16)
 #       define HARDWARE_ID 0
@@ -89,6 +102,7 @@ const HardwareVersion hardwareVersion[7] =
 //Led_Indication leds(SPI_PORT_1, PIN_LT9, PIN_LT1, PIN_LT2, PIN_LT3);
 
 // Input pins
+#if !defined(SPI_IO_2TE) // SPI_IO_2TE has no input pins, SpiInput reads the inputs by SPI
 const int inputPins[] =
 {
 #if defined TS_ARM
@@ -178,5 +192,6 @@ const int inputPins[] =
 #   endif
 #endif
 };
+#endif /* !SPI_IO_2TE */
 
 #endif /* CONFIG_H_ */

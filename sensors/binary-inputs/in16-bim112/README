@@ -19,6 +19,29 @@ Replaces
 This application is also intended for the cases of the deprecated in4-bcu2 and in8-bcu1 applications; see
 the lists of known gaps in their READMEs (`../in4-bcu2/README.md`, `../in8-bcu1/README.md`).
 
+Variant BI8_2TE_SPI (2TE board, inputs by SPI)
+----------------------------------------------
+Not tested on hardware.
+
+Board 2te8x24V_DC_In_4_v02 (8 x 24 V DC, 2TE housing) with the LED board 2te8LED_v03 on the 2TE controller
+(LPC1115) from version v1.04 on. Build variables `SPI_IO_2TE`, `NUM_INPUTS=8`, also as Flashstart variant.
+
+| Function | ARM-GPIO |
+|---|---|
+| Inputs, SPI0 SCK | PIO0_6 |
+| Inputs, SPI0 MISO | PIO0_8 |
+| Inputs, latch of the shift register (low, then high before each read) | PIO0_2 |
+| LEDs (74HC595), SPI1 SCK | PIO2_1 |
+| LEDs, SPI1 MOSI | PIO2_3 |
+| LEDs, latch (high after each byte) | PIO2_4 |
+
+Bit n of the shift register is input n, not inverted. The LEDs show the inputs as read. PIO2_0 stays the
+programming button and LED of the sblib.
+
+This variant replaces in8-bcu1 (`IN8_24V_2TE`) on this board, but the device must be configured again with the
+MDT product database (application "Binary input 8f"). Three functions of in8-bcu1 are missing: actions at the
+start and end of a lock, the inverted lock, and changing the value of the dim value encoder by a long press.
+
 Changelog:
 V1.01 erste
 V1.02 Bugfix Logikfunktionen 2 bis 4:  externe Objekte keine Funktion

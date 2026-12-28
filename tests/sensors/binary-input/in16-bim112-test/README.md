@@ -22,6 +22,10 @@ compiles src/app_in.cpp so that In16TestFixture can reset its channel and logic 
 | src/catalog_lock.cpp | group SP (lock), sets A, C, D, E and F |
 | src/catalog_startup.cpp | groups W (start-up, bus voltage return), sets A, C and G, and R (telegram rate), set A |
 | src/in16.h, src/fixture.cpp | `In16TestFixture` |
+| images/bi8_defaults.eep.txt | user EEPROM 0x3f00-0x46b5 of the 8 channel application for the variant BI8_2TE_SPI, built (header) |
+| src/spi_2te_board.h/.cpp | `Spi2teBoard`: shift register and 74HC595 of the 2TE boards, in place of the SPI class of the sblib |
+| src/in16_spi_device.h/.cpp | `In16SpiDevice` (steps and observations) for the variant BI8_2TE_SPI |
+| src/catalog_spi_input.cpp | group SPI (inputs and LEDs by SPI), variant BI8_2TE_SPI |
 
 The scenarios are derived from the manual of the MDT binary input BE-16xxx.01. Each scenario carries
 its ID in its name (`Scenario: S-01 ...`) and the source of the expectation as a comment: H is the MDT
@@ -99,3 +103,18 @@ and run only when selected. At present no case carries the tag.
 
 The cycle of send state runs from the end of the device start-up time, which is time 0 of the clock
 when the power-up telegrams are dropped; Z-03 and Z-04 therefore put the first edge at 4 s.
+
+## Variant BI8_2TE_SPI
+
+The second test program in16-bim112-test_2te_spi_<arch> builds the application with SPI_IO_2TE and
+NUM_INPUTS=8, as the variant BI8_2TE_SPI. src/spi_2te_board.cpp defines the members of the class SPI that the
+application uses, so the linker takes them instead of sblib/src/spi.cpp, and models the shift register of the
+inputs on SPI0 and the 74HC595 of the LEDs on SPI1 (pins and order as in8-bcu1, `IN8_24V_2TE`). On the host a
+latch pin is one word of the emulated GPIO registers: the model sees the last level written before a byte, not
+each edge. A latch that is low at the read, or not written since the byte before, is counted; a latch set to 1
+without the 0 before cannot be told from a pulse.
+
+images/bi8_defaults.eep.txt is not read from a device. Its header names the sources: the system area of set A
+with the device type of the application M-0083_A-0031-20 and the segment data of that application in the ETS
+product database (defaults: every channel switches, rising edge ON; object 5c linked to 3/1/c), with the
+debounce time and the start-up time of set A.

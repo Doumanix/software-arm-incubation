@@ -16,7 +16,8 @@
             "description": "Build the x64 host test in Debug configuration",
             "hidden": false,
             "targets": [
-                "in16-bim112-test_x64"
+                "in16-bim112-test_x64",
+                "in16-bim112-test_2te_spi_x64"
             ]
         },
         {
@@ -26,7 +27,8 @@
             "description": "Build the x64 host test in Release configuration",
             "hidden": false,
             "targets": [
-                "in16-bim112-test_x64"
+                "in16-bim112-test_x64",
+                "in16-bim112-test_2te_spi_x64"
             ]
         },
         {
@@ -36,7 +38,8 @@
             "description": "Build the x86 host test in Debug configuration",
             "hidden": false,
             "targets": [
-                "in16-bim112-test_x86"
+                "in16-bim112-test_x86",
+                "in16-bim112-test_2te_spi_x86"
             ]
         }
     ]
