@@ -93,14 +93,39 @@ TEST_CASE_METHOD(In2TestFixture, "A locked toggling input keeps its state", "[lo
     CHECK(device.written(channelObject(0, OBJECT_SWITCH)) == Values{1, 0});
 }
 
-TEST_CASE_METHOD(In2TestFixture, "The lock object of a channel without a lock is ignored", "[lock]")
+TEST_CASE_METHOD(In2TestFixture, "The lock object locks a channel whose lock octet is 255, as the ETS loads it",
+                 "[lock]")
 {
+    enum class Function
+    {
+        Switching,
+        Toggling,
+        SendState
+    };
+    const Function function = GENERATE(Function::Switching, Function::Toggling, Function::SendState);
     ParameterImage image;
-    image.setSwitch(0, Trigger::Closing, true);
+    if (function == Function::Switching)
+    {
+        image.setSwitch(0, Trigger::Closing, true);
+    }
+    else if (function == Function::Toggling)
+    {
+        image.setToggle(0, Trigger::Closing);
+    }
+    else
+    {
+        image.setSendState(0, SendStateSetup());
+    }
     In2Device device;
     startDevice(device, image);
 
     lock(device, 0, LOCKED);
+    device.moveContact(0, true);
+    device.moveContact(0, false);
+    CHECK(device.sentCount() == 0);
+
+    lock(device, 0, RELEASED);
+    CHECK(device.sentCount() == 0);
     device.moveContact(0, true);
     CHECK(device.written(channelObject(0, OBJECT_SWITCH)) == Values{1});
 }

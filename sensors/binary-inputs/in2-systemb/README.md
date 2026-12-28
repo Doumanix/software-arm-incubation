@@ -47,12 +47,32 @@ The constants are in `src/config.h`.
   change back, the opposite change within the delay cancels it and sends nothing. Cyclic sending repeats the state the
   bus knows; a contact change does not restart the cycle. After bus power return (after the start-up delay) the state is
   sent if the parameter for the state of the contact says so.
-- Lock object (object 6 of the channel, value 1 locks, 0 releases) of a channel whose lock octet is not 255: contact
-  changes are not sent while locked, they only change the remembered state of the contact, and a running send delay
-  ends with the lock. For sending the contact state the parameter can also send the closed or the open state when the
-  lock begins, or stop the cyclic sending while locked. While locked the cycle repeats the state the bus knew when the
-  lock began (the state the lock sent, else the last one). Nothing is sent when the lock ends; from then on the state of
-  the contact counts and the next cycle sends it.
+- Lock object (object 6 of the channel, value 1 locks, 0 releases): it always works, the ETS only enables the object and
+  stores no parameter for it. Contact changes are not sent while locked, they only change the remembered state of the
+  contact, and a running send delay ends with the lock. For sending the contact state the lock octet is the action when
+  the lock begins (255: none) and can send the closed or the open state, or stop the cyclic sending while locked. While
+  locked the cycle repeats the state the bus knew when the lock began (the state the lock sent, else the last one).
+  Nothing is sent when the lock ends; from then on the state of the contact counts and the next cycle sends it.
+- Function "Dimming" of one input (main type 1, standard dimming function), evaluated from the loaded octets. A short
+  keypress, released before the time for the long keypress has passed, toggles when the key is released: it sends the
+  opposite of the state on object 1 of the channel. The state starts as OFF and follows the status object (object 3) and
+  what the input sent itself. A long keypress sends one dim command on object 2 when the time has passed (darker or
+  brighter, the values of the parameters, ETS 1 and 9) and the stop command (0) when the key is released; the command is
+  not repeated while the key is held. The time is the one of the input, 0 takes the basic setting; bit 15 set is
+  milliseconds, otherwise seconds, and a time of 0 ms counts as 1 ms. The direction follows the state: OFF dims
+  brighter, ON dims opposite to the last time, darker the first time after the start. A key that is held at the start
+  does nothing; the parameter for the status at the start also requests the status object. The lock object (object 6 of
+  the channel) stops the input: a key that is held counts as released, a dim command that runs is stopped, and a key
+  that is held when the lock ends acts only after it is pressed again. With the setting "threshold value" the direction
+  follows the status of the dim value (object 4 of the channel) instead: a value below the threshold parameter dims
+  brighter, otherwise darker; until the bus sends the status it counts as 0, and the parameter for the status at the
+  start requests it as well.
+  Two inputs dim as a pair when both channels are set to dimming, the first channel is an even one and the settings are
+  "brighter" and "darker" (either way round). The input set to brighter switches ON and dims brighter, the other one
+  switches OFF and dims darker. A pair uses the objects, the dim commands and the lock object of the first channel; the
+  time for the long keypress is the one of each input. The values of the second channel at the offsets of the dim
+  commands do not belong to dimming and are not read. An incomplete pair (the other channel has another function or the
+  same direction) stays silent. While one key of a pair dims the other one does nothing, not even when it is released.
 
 ## Build
 
@@ -69,13 +89,16 @@ arm-none-eabi toolchain. The output is `cmake-build/rp2350-pico2/<config>/in2-sy
 ## Scope and known gaps
 
 Done: start-up, the object "In operation", the function "Switch" (switching, toggling, sending the contact state
-with delay, cycle and the action after bus power return) with additional object and lock object.
+with delay, cycle and the action after bus power return) with additional object and lock object, and the function
+"Dimming".
 
 Not supported, the channel stays silent or the setting has no effect:
 
 - the "innovative group control" (special function of switching and toggling, long and extra long keypress): with a
   group set only the main object works;
-- all other functions of the product (dimming, blinds, values, scenes, sequences, counters, switching with short and
+- dimming with steps: its behaviour is not known;
+- a dim command that runs is not stopped when a download ends the application;
+- all other functions of the product (blinds, values, scenes, sequences, counters, switching with short and
   long keypress), the logic, the LEDs and the ECO mode;
 - the devices with 4 and 6 inputs, the device type of the parameters must be the two input device.
 

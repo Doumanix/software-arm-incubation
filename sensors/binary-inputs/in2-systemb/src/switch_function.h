@@ -8,8 +8,10 @@
 #ifndef IN2_SYSTEMB_SWITCH_FUNCTION_H_
 #define IN2_SYSTEMB_SWITCH_FUNCTION_H_
 
+#include "channel_lock.h"
 #include "input_channel.h"
 #include "parameters.h"
+#include "toggle_state.h"
 
 #include <sblib/eib/com_objects.h>
 #include <sblib/timeout.h>
@@ -95,7 +97,7 @@ private:
     bool onClosing = false; //!< the closing contact triggers
     bool onOpening = false; //!< the opening contact triggers
     bool switchValue = false;
-    bool toggleState = false;
+    ToggleState toggleState;
     Additional additional = Additional::None;
     bool additionalValue = false;
 
@@ -116,8 +118,7 @@ private:
     Timeout cycle;
 
     // Lock
-    bool lockEnabled = false; //!< the lock object belongs to the function
-    bool locked = false;
+    ChannelLock lock;
     bool lockSendsClosed = false; //!< the state "closed" is sent when the lock begins
     bool lockSendsOpen = false;   //!< the state "open" is sent when the lock begins
     bool lockStopsCycle = false;  //!< no cyclic sending while locked
