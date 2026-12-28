@@ -88,7 +88,7 @@ void InputApplication::configure()
     {
         inputs[channel].begin(INPUT_PINS[channel], parameters.octet(DEBOUNCE_TIME_OFFSET));
         switches[channel].configure(*bcu.comObjects, parameters, channel);
-        const uint8_t partner = channel ^ PAIR_PARTNER_Msk;
+        const uint8_t partner = pairPartner(channel);
         dimmers[channel].configure(*bcu.comObjects, parameters, channel, dimmers[partner]);
     }
     operationCycleMs = parameters.word(OPERATION_CYCLE_OFFSET) * MILLISECONDS_PER_MINUTE;

@@ -46,6 +46,7 @@ set(IN2_APP_SRC
     ${IN2_APP_DIR}/src/dim_function.cpp
     ${IN2_APP_DIR}/src/input_application.cpp
     ${IN2_APP_DIR}/src/input_channel.cpp
+    ${IN2_APP_DIR}/src/long_keypress.cpp
     ${IN2_APP_DIR}/src/parameters.cpp
     ${IN2_APP_DIR}/src/switch_function.cpp
     ${IN2_APP_DIR}/src/toggle_state.cpp

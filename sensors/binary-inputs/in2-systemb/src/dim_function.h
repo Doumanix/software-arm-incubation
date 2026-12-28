@@ -10,11 +10,11 @@
 
 #include "channel_lock.h"
 #include "input_channel.h"
+#include "long_keypress.h"
 #include "parameters.h"
 #include "toggle_state.h"
 
 #include <sblib/eib/com_objects.h>
-#include <sblib/timeout.h>
 
 #include <cstdint>
 
@@ -105,10 +105,8 @@ private:
     uint8_t threshold = 0;
     uint8_t dimValue = 0;     //!< the status of the dim value
     bool lastBrighter = true; //!< the last dim command was brighter; the first one counts as brighter
-    bool pressed = false;     //!< the key is held and counts
     bool active = false;      //!< the dim command was sent, the stop command is not
-    uint32_t longKeypressMs = 0;
-    Timeout longKeypress;
+    LongKeypress key;
     ToggleState toggleState;
     ChannelLock lock;
     DimFunction* neighbour = nullptr;  //!< the other input of the pair, nullptr for one input
