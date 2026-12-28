@@ -378,3 +378,131 @@ TEST_CASE_METHOD(In2TestFixture, "A new download with another function changes w
     CHECK(commands(device, 0).empty());
     CHECK(switched(device, 0) == Values{1});
 }
+
+namespace
+{
+    constexpr uint8_t THRESHOLD = 127; //!< the value of the product, 50 %
+    constexpr uint8_t DIM_VALUE_MAX = 255;
+
+    void writeDimValue(In2Device& device, const uint8_t channel, const uint8_t value)
+    {
+        device.receiveWriteData(objectAddress(channelObject(channel, OBJECT_DIM_VALUE)), {value});
+    }
+
+    /// The device with two inputs that dim with the threshold, started
+    void startThreshold(In2Device& device, ParameterImage& image)
+    {
+        image.setDimming(0, DimInput::SingleThreshold);
+        image.setDimming(1, DimInput::SingleThreshold);
+        device.download(image, singleDimmingObjects());
+        device.startUp();
+    }
+
+    /// A status of the dim value and the direction it gives
+    struct ValueDirection
+    {
+        uint8_t value;
+        unsigned command;
+    };
+} // namespace
+
+TEST_CASE_METHOD(In2TestFixture, "With the threshold a dim value below it dims brighter, otherwise darker",
+                 "[dimming]")
+{
+    const uint8_t channel = GENERATE(0, 1);
+    const ValueDirection dimValue = GENERATE(
+            ValueDirection{0, BRIGHTER}, ValueDirection{THRESHOLD - 1, BRIGHTER}, ValueDirection{THRESHOLD, DARKER},
+            ValueDirection{THRESHOLD + 1, DARKER}, ValueDirection{DIM_VALUE_MAX, DARKER});
+    ParameterImage image;
+    In2Device device;
+    startThreshold(device, image);
+
+    writeDimValue(device, channel, dimValue.value);
+    holdKey(device, channel, LONG_KEYPRESS_MS + SHORT_KEYPRESS_MS);
+    CHECK(commands(device, channel) == Values{dimValue.command, STOP});
+}
+
+TEST_CASE_METHOD(In2TestFixture, "With the threshold a dim value that the bus did not send counts as 0", "[dimming]")
+{
+    const uint8_t channel = GENERATE(0, 1);
+    ParameterImage image;
+    In2Device device;
+    startThreshold(device, image);
+
+    holdKey(device, channel, LONG_KEYPRESS_MS + SHORT_KEYPRESS_MS);
+    CHECK(commands(device, channel) == Values{BRIGHTER, STOP});
+}
+
+TEST_CASE_METHOD(In2TestFixture, "The threshold is the value of the parameter", "[dimming]")
+{
+    constexpr uint8_t OTHER_THRESHOLD = 50;
+    const uint8_t channel = GENERATE(0, 1);
+    ParameterImage image;
+    image.setDimming(0, DimInput::SingleThreshold);
+    image.setDimming(1, DimInput::SingleThreshold);
+    image.setChannelOctet(channel, ChannelOffset::DIM_THRESHOLD, OTHER_THRESHOLD);
+    In2Device device;
+    device.download(image, singleDimmingObjects());
+    device.startUp();
+
+    writeDimValue(device, channel, OTHER_THRESHOLD - 1);
+    holdKey(device, channel, LONG_KEYPRESS_MS + SHORT_KEYPRESS_MS);
+    writeDimValue(device, channel, OTHER_THRESHOLD);
+    holdKey(device, channel, LONG_KEYPRESS_MS + SHORT_KEYPRESS_MS);
+    CHECK(commands(device, channel) == Values{BRIGHTER, STOP, DARKER, STOP});
+}
+
+TEST_CASE_METHOD(In2TestFixture, "With the threshold the last dim value counts, not the state or the last direction",
+                 "[dimming]")
+{
+    const uint8_t channel = GENERATE(0, 1);
+    ParameterImage image;
+    In2Device device;
+    startThreshold(device, image);
+
+    writeStatus(device, channel, 1); // the state on would dim darker without the threshold
+    writeDimValue(device, channel, 10);
+    holdKey(device, channel, LONG_KEYPRESS_MS + SHORT_KEYPRESS_MS);
+    holdKey(device, channel, LONG_KEYPRESS_MS + SHORT_KEYPRESS_MS);
+    writeStatus(device, channel, 0);
+    writeDimValue(device, channel, 200);
+    holdKey(device, channel, LONG_KEYPRESS_MS + SHORT_KEYPRESS_MS);
+    holdKey(device, channel, LONG_KEYPRESS_MS + SHORT_KEYPRESS_MS);
+    CHECK(commands(device, channel) == Values{BRIGHTER, STOP, BRIGHTER, STOP, DARKER, STOP, DARKER, STOP});
+}
+
+TEST_CASE_METHOD(In2TestFixture, "With the threshold a short keypress toggles", "[dimming]")
+{
+    const uint8_t channel = GENERATE(0, 1);
+    ParameterImage image;
+    In2Device device;
+    startThreshold(device, image);
+
+    holdKey(device, channel, SHORT_KEYPRESS_MS);
+    holdKey(device, channel, SHORT_KEYPRESS_MS);
+    CHECK(switched(device, channel) == Values{1, 0});
+    CHECK(commands(device, channel).empty());
+}
+
+TEST_CASE_METHOD(In2TestFixture, "The status of the dim value is requested at the start only with the threshold",
+                 "[dimming]")
+{
+    ParameterImage image;
+    image.setOctet(ParameterOffset::START_OPTIONS, READ_STATUS_AT_START);
+    image.setDimming(0, DimInput::SingleThreshold);
+    image.setDimming(1, DimInput::Single);
+    In2Device device;
+    device.download(image, singleDimmingObjects());
+    device.powerUpKeepingSent();
+    device.advance((DEFAULT_STARTUP_DELAY_S + 1) * MILLISECONDS_PER_SECOND);
+
+    CHECK(device.sentCount(objectAddress(channelObject(0, OBJECT_DIM_STATUS)), APCI_GROUP_VALUE_READ_PDU) == 1);
+    CHECK(device.sentCount(objectAddress(channelObject(0, OBJECT_DIM_VALUE)), APCI_GROUP_VALUE_READ_PDU) == 1);
+    CHECK(device.sentCount(objectAddress(channelObject(1, OBJECT_DIM_STATUS)), APCI_GROUP_VALUE_READ_PDU) == 1);
+    CHECK(device.sentCount(objectAddress(channelObject(1, OBJECT_DIM_VALUE)), APCI_GROUP_VALUE_READ_PDU) == 0);
+
+    device.receiveResponseData(objectAddress(channelObject(0, OBJECT_DIM_VALUE)), {200});
+    device.clearSent();
+    holdKey(device, 0, LONG_KEYPRESS_MS + SHORT_KEYPRESS_MS);
+    CHECK(commands(device, 0) == Values{DARKER, STOP});
+}

@@ -14,12 +14,14 @@ namespace
     constexpr uint32_t DARKER_COMMAND_OFFSET = 4;   //!< the dim command "darker"
     constexpr uint32_t BRIGHTER_COMMAND_OFFSET = 8; //!< the dim command "brighter"
     constexpr uint32_t LONG_KEYPRESS_OFFSET = 30;   //!< 16 bit, time for the long keypress
+    constexpr uint32_t THRESHOLD_OFFSET = 40;       //!< the status of the dim value below which it dims brighter
 
     // Octet of the general parameters
     constexpr uint32_t BASIC_LONG_KEYPRESS_OFFSET = 4; //!< 16 bit, time for the long keypress of all inputs
 
     constexpr uint8_t MAIN_TYPE_DIMMING = 1;
     constexpr uint8_t SUB_TYPE_SINGLE = 0;
+    constexpr uint8_t SUB_TYPE_THRESHOLD = 8;
 
     /// The time for the long keypress: 0 takes the basic setting, bit 15 set is milliseconds, else seconds
     constexpr uint16_t BASIC_SETTING = 0;
@@ -35,6 +37,7 @@ namespace
     constexpr uint8_t OBJECT_SWITCH = 0;
     constexpr uint8_t OBJECT_COMMAND = 1;
     constexpr uint8_t OBJECT_STATUS = 2;
+    constexpr uint8_t OBJECT_VALUE = 3;
     constexpr uint8_t OBJECT_LOCK = 5;
 
     /// The time for the long keypress of @p channel in milliseconds
@@ -76,12 +79,22 @@ void DimFunction::configure(ComObjects& comObjectsInstance, const ApplicationPar
     {
         return;
     }
-    if (parameters.channelOctet(channel, CHANNEL_SUB_TYPE_OFFSET) != SUB_TYPE_SINGLE)
+    dimValue = 0;
+    const uint8_t subType = parameters.channelOctet(channel, CHANNEL_SUB_TYPE_OFFSET);
+    if (subType == SUB_TYPE_SINGLE)
+    {
+        kind = Kind::Single;
+    }
+    else if (subType == SUB_TYPE_THRESHOLD)
+    {
+        kind = Kind::SingleThreshold;
+        threshold = parameters.channelOctet(channel, THRESHOLD_OFFSET);
+    }
+    else
     {
         return;
     }
 
-    kind = Kind::Single;
     darkerCommand = parameters.channelOctet(channel, DARKER_COMMAND_OFFSET) & COMMAND_Msk;
     brighterCommand = parameters.channelOctet(channel, BRIGHTER_COMMAND_OFFSET) & COMMAND_Msk;
     longKeypressMs = longKeypressTime(parameters, channel);
@@ -90,9 +103,14 @@ void DimFunction::configure(ComObjects& comObjectsInstance, const ApplicationPar
 
 void DimFunction::start(const bool readStatus)
 {
-    if ((kind != Kind::None) && readStatus)
+    if ((kind == Kind::None) || !readStatus)
     {
-        toggleState.requestStatus();
+        return;
+    }
+    toggleState.requestStatus();
+    if (kind == Kind::SingleThreshold)
+    {
+        comObjects->requestObjectRead(firstObject + OBJECT_VALUE);
     }
 }
 
@@ -176,6 +194,10 @@ void DimFunction::beginDimmingWhenLong()
 
 bool DimFunction::brighter()
 {
+    if (kind == Kind::SingleThreshold)
+    {
+        return dimValue < threshold;
+    }
     if (!toggleState.on())
     {
         return true;
@@ -208,6 +230,10 @@ void DimFunction::objectUpdated(const uint8_t channelObject)
     if (channelObject == OBJECT_STATUS)
     {
         toggleState.update();
+    }
+    else if ((channelObject == OBJECT_VALUE) && (kind == Kind::SingleThreshold))
+    {
+        dimValue = static_cast<uint8_t>(comObjects->objectRead(firstObject + OBJECT_VALUE));
     }
     else if (channelObject == OBJECT_LOCK)
     {

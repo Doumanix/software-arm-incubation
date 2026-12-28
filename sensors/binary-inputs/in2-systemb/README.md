@@ -64,6 +64,9 @@ The constants are in `src/config.h`.
   does nothing; the parameter for the status at the start also requests the status object. The lock object (object 6
   of the channel) of a channel whose lock octet is not 255 stops the input: a key that is held counts as released, a
   dim command that runs is stopped, and a key that is held when the lock ends acts only after it is pressed again.
+  With the setting "threshold value" the direction follows the status of the dim value (object 4 of the channel)
+  instead: a value below the threshold parameter dims brighter, otherwise darker; until the bus sends the status it
+  counts as 0, and the parameter for the status at the start requests it as well.
 
 ## Build
 

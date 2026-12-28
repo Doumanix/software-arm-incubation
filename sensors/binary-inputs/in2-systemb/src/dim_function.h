@@ -31,10 +31,12 @@
  *          contact.
  *
  *          The input dims brighter when the state is off. Otherwise it dims in the direction opposite to the last
- *          time, darker the first time after the start.
+ *          time, darker the first time after the start. With the setting "threshold value" the direction follows
+ *          the status of the dim value instead: below the threshold it dims brighter, otherwise darker. Until the
+ *          bus sends the status, it counts as 0.
  *
  *          Objects of the channel (numbers relative to its first object): 0 switch, 1 dim command, 2 status for
- *          toggling, 5 lock object.
+ *          toggling, 3 status of the dim value (only with the threshold), 5 lock object.
  *
  *          The lock object (value 1: locked) stops the function: a key that is held then counts as released, a dim
  *          command that runs is stopped. A key that is held when the lock ends acts after it is pressed again.
@@ -68,8 +70,9 @@ public:
 private:
     enum class Kind : uint8_t
     {
-        None,  //!< not this function or a setting that is not known: the channel stays silent
-        Single //!< one input, the direction follows the state
+        None,           //!< not this function or a setting that is not known: the channel stays silent
+        Single,         //!< one input, the direction follows the state
+        SingleThreshold //!< one input, the direction follows the status of the dim value
     };
 
     void press();
@@ -85,6 +88,8 @@ private:
     Kind kind = Kind::None;
     uint8_t darkerCommand = 0;
     uint8_t brighterCommand = 0;
+    uint8_t threshold = 0;
+    uint8_t dimValue = 0;     //!< the status of the dim value
     bool lastBrighter = true; //!< the last dim command was brighter; the first one counts as brighter
     bool pressed = false;     //!< the key is held and counts
     bool active = false;      //!< the dim command was sent, the stop command is not

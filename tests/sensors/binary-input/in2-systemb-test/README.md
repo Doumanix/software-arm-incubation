@@ -18,7 +18,7 @@ time pass and check the telegrams it sends.
 | src/test_toggle.cpp | toggling, status object, additional object |
 | src/test_send_state.cpp | sending the contact state: values, delay, cycle, bus power return |
 | src/test_lock.cpp | the lock object and its behaviours |
-| src/test_dimming.cpp | "Dimming" of one input: short and long keypress, time, direction |
+| src/test_dimming.cpp | "Dimming" of one input: short and long keypress, time, direction, threshold |
 | src/test_dimming_lock.cpp | "Dimming": the lock object |
 
 ## Build
