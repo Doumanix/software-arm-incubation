@@ -27,18 +27,23 @@
  *          "step" (+1) stops it or moves the slats by one step. A short keypress, released before the time for the
  *          long keypress has passed, acts when the key is released. A long keypress acts when the time has passed.
  *          One of them moves, the other one steps, as the setting says. A keypress sends at most one telegram.
+ *          With the setting "pressed = move, released = stop" the key moves the blind as soon as it is pressed and
+ *          stops it when it is released: two telegrams.
  *
- *          One input alternates its direction: a move sends the opposite of its state and remembers it. The state is
- *          the status object (+2) and what the input moved last, it starts as up. A step sends the opposite of the
- *          state as well and does not change it, so the steps open the slats after a move down.
+ *          One input alternates its direction (not with "pressed and released"): a move sends the opposite of its
+ *          state and remembers it. The state is the status object (+2) and what the input moved last, it starts as up.
+ *          A step sends the opposite of the state as well and does not change it, so the steps open the slats after a
+ *          move down.
  *
  *          Two inputs form a pair when the first of them is an even channel and the next channel is set to the other
  *          direction of the same setting. Each of them sends its own direction, always the same one for move and
  *          step. They use the objects and the lock of the first channel, the time of each input is its own. Both keys
- *          act on their own, also when they are held at the same time. An incomplete pair stays silent.
+ *          act on their own, also when they are held at the same time; with "pressed and released" the other key
+ *          does nothing while one key moves, not even when it is released. An incomplete pair stays silent.
  *
  *          The lock object (+5, value 1: locked) stops the function: a key that is held then counts as released.
- *          A travel that runs goes on. A key that is held when the lock ends acts after it is pressed again.
+ *          A travel that "pressed and released" started is stopped, any other travel goes on. A key that is held when
+ *          the lock ends acts after it is pressed again.
  *
  *          Not supported: "Group control: Extra long". The objects +3 and +4 send nothing.
  */
@@ -74,9 +79,10 @@ private:
     /// What a keypress does
     enum class Operation : uint8_t
     {
-        None,      //!< not this function or a setting that is not known: the channel stays silent
-        ShortStep, //!< short keypress: step, long keypress: move
-        ShortMove  //!< short keypress: move, long keypress: step
+        None,       //!< not this function or a setting that is not known: the channel stays silent
+        ShortStep,  //!< short keypress: step, long keypress: move
+        ShortMove,  //!< short keypress: move, long keypress: step
+        PressedMove //!< pressed: move, released: stop
     };
 
     [[nodiscard]] bool readSetting(uint8_t subType);
@@ -88,7 +94,9 @@ private:
     void setLocked(bool newLocked);
     void move();
     void step();
+    void stop();
     void send(uint8_t channelObject, uint8_t value);
+    [[nodiscard]] bool otherKeyMoves() const;
 
     ComObjects* comObjects = nullptr;
     int firstObject = 0;
@@ -96,6 +104,7 @@ private:
     bool alternating = false; //!< one input that alternates its direction
     uint8_t direction = 0;    //!< the direction of an input of a pair: 0 up, 1 down
     bool longDone = false;    //!< the long keypress acted, the release does nothing
+    bool moving = false;      //!< "pressed and released": the key moves the blind, the stop is not sent
     LongKeypress key;
     ToggleState toggleState;
     ChannelLock lock;

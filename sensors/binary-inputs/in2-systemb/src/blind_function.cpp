@@ -19,6 +19,10 @@ namespace
     constexpr uint8_t SUB_TYPE_PAIR_SHORT_MOVE_DOWN = 3;
     constexpr uint8_t SUB_TYPE_ALTERNATING_SHORT_STEP = 4;
     constexpr uint8_t SUB_TYPE_ALTERNATING_SHORT_MOVE = 6;
+    constexpr uint8_t SUB_TYPE_PAIR_PRESSED_UP = 8;
+    constexpr uint8_t SUB_TYPE_PAIR_PRESSED_DOWN = 9;
+    constexpr uint8_t SUB_TYPE_PRESSED_UP = 10;
+    constexpr uint8_t SUB_TYPE_PRESSED_DOWN = 11;
 
     /// The settings of a direction differ in the lowest bit: 0 is up, 1 is down
     constexpr uint8_t DIRECTION_Msk = 1;
@@ -43,6 +47,7 @@ void BlindFunction::configure(ComObjects& comObjectsInstance, const ApplicationP
     alternating = false;
     direction = 0;
     longDone = false;
+    moving = false;
     neighbour = nullptr;
     lockHolder = this;
     key.configure(parameters, channel);
@@ -91,6 +96,14 @@ bool BlindFunction::readSetting(const uint8_t subType)
         case SUB_TYPE_PAIR_SHORT_MOVE_DOWN:
             operation = Operation::ShortMove;
             return true;
+        case SUB_TYPE_PAIR_PRESSED_UP:
+        case SUB_TYPE_PAIR_PRESSED_DOWN:
+            operation = Operation::PressedMove;
+            return true;
+        case SUB_TYPE_PRESSED_UP:
+        case SUB_TYPE_PRESSED_DOWN:
+            operation = Operation::PressedMove;
+            return false;
         case SUB_TYPE_ALTERNATING_SHORT_STEP:
             operation = Operation::ShortStep;
             alternating = true;
@@ -145,11 +158,16 @@ void BlindFunction::press()
 {
     key.release();
     longDone = false;
-    if (lockHolder->lock.locked())
+    if (lockHolder->lock.locked() || otherKeyMoves())
     {
-        return; // a locked key acts after it is pressed again
+        return; // a locked key acts after it is pressed again, a key does nothing while the other one moves
     }
     key.press();
+    if (operation == Operation::PressedMove)
+    {
+        moving = true;
+        move();
+    }
 }
 
 void BlindFunction::release()
@@ -161,6 +179,12 @@ void BlindFunction::release()
     }
 
     key.release();
+    if (moving)
+    {
+        moving = false;
+        stop();
+        return;
+    }
     if (longDone)
     {
         return;
@@ -185,7 +209,7 @@ void BlindFunction::poll()
 
 void BlindFunction::actWhenLong()
 {
-    if (!key.held() || longDone || !key.expired())
+    if (!key.held() || moving || longDone || !key.expired())
     {
         return;
     }
@@ -204,6 +228,11 @@ void BlindFunction::actWhenLong()
 void BlindFunction::abortKey()
 {
     key.release();
+    if (moving)
+    {
+        moving = false;
+        stop();
+    }
 }
 
 void BlindFunction::objectUpdated(const uint8_t channelObject)
@@ -268,6 +297,16 @@ void BlindFunction::step()
     {
         send(OBJECT_STEP, DIRECTION_DOWN);
     }
+}
+
+void BlindFunction::stop()
+{
+    send(OBJECT_STEP, direction);
+}
+
+bool BlindFunction::otherKeyMoves() const
+{
+    return (neighbour != nullptr) && neighbour->moving;
 }
 
 void BlindFunction::send(const uint8_t channelObject, const uint8_t value)

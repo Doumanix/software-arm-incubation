@@ -40,6 +40,7 @@ set(IN2_TEST_SRC
     src/test_blinds.cpp
     src/test_blinds_lock.cpp
     src/test_blinds_pair.cpp
+    src/test_blinds_pressed.cpp
 )
 
 # Application sources: all sources of the application folder

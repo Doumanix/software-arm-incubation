@@ -73,16 +73,17 @@ The constants are in `src/config.h`.
   time for the long keypress is the one of each input. The values of the second channel at the offsets of the dim
   commands do not belong to dimming and are not read. An incomplete pair (the other channel has another function or the
   same direction) stays silent. While one key of a pair dims the other one does nothing, not even when it is released.
-- Function "Blinds/Shutter" of one input that alternates its direction (main type 2, settings 4 and 6), evaluated from
+- Function "Blinds/Shutter" of one input (main type 2, settings 4, 6, 10 and 11), evaluated from
   the loaded octets. The objects use 0 for up and 1 for down: object 1 of the channel moves the blind, object 2 stops it
   or steps the slats. A short keypress, released before the time for the long keypress has passed, acts when the key is
   released; a long keypress acts when the time has passed. With setting 4 the short keypress steps and the long one
-  moves, with setting 6 the other way round. A keypress sends one telegram. The time is read as for dimming. A move
-  sends the opposite of the state and remembers it; the state starts as up, so the first move goes down, and follows
-  the status object (object 3, 1 is down). A step sends the opposite of the state too and does not change it, so after
-  a move down the steps open the slats. A key that is held at the start does nothing, the parameter for the status at
-  the start requests the status object. The lock object (object 6) always works: a key that is held counts as released
-  and acts only after it is pressed again, a move that runs goes on, the octet at offset 44 is not read.
+  moves, with setting 6 the other way round. A keypress sends one telegram. The time is read as for dimming.
+  Settings 4 and 6 alternate the direction: a move sends the opposite of the state and remembers it. The state starts
+  as up, so the first move goes down, and follows the status object (object 3, 1 is down). A step sends the opposite of
+  the state too and does not change it, so after a move down the steps open the slats. A key that is held at the
+  start does nothing, the parameter for the status at the start requests the status object. The lock object (object 6)
+  always works: a key that is held counts as released and acts only after it is pressed again, a move that runs goes on,
+  the octet at offset 44 is not read.
   Two inputs move blinds as a pair when both channels are set to blinds, the first channel is an even one and the
   settings are the two directions of the same operating function: 0 and 1 (short keypress steps, long keypress moves),
   2 and 3 (short keypress moves, long keypress steps), either way round; the even setting sends up, the odd one down.
@@ -93,6 +94,12 @@ The constants are in `src/config.h`.
   2 and 3, object 2 then is the central object and gets the same direction. An incomplete pair (the other channel has
   another function or the same direction, or another operating function) stays silent. The settings 4 and 5, 6 and 7
   are no pairs.
+  With "pressed = up/down, released = stop" (settings 10 and 11 for one input, 8 and 9 for a pair) the key moves the
+  blind as soon as it is pressed, on object 1, and sends the stop on object 2 when it is released. The stop has the
+  direction of the key. The time for the long keypress, the status object and the state are not used: a keypress sends
+  two telegrams. With a pair, the other key does nothing while one key moves, not even when it is released. A lock
+  that begins while such a key moves stops the move once and a key that is held then counts as released; for the other
+  settings the move goes on.
 
 ## Build
 
