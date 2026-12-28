@@ -22,6 +22,7 @@ namespace
     constexpr uint16_t GROUP_OBJECT_COUNT = 277;
     constexpr uint32_t LENGTH_FIELD_SIZE = 2;
     constexpr uint32_t DESCRIPTOR_SIZE = 2;
+    constexpr uint32_t TYPE_INDEX = 1; // the octet of the descriptor behind the flags
     constexpr uint32_t ASSOCIATION_SIZE = 4;
     constexpr unsigned int OCTET_BITS = 8;
 
@@ -248,11 +249,12 @@ EtsApplication makeEtsApplication(const ParameterImage& image, const std::vector
     }
     application.associationTable = tableWithLength(static_cast<uint16_t>(objects.size()), associations);
 
-    // Descriptor of a group object: the flags, then the type, 0 is 1 bit
+    // Descriptor of a group object: the flags, then the type
     std::vector<uint8_t> descriptors(GROUP_OBJECT_COUNT * DESCRIPTOR_SIZE, 0);
     for (const GroupObjectSetup& object: objects)
     {
         descriptors.at(object.number * DESCRIPTOR_SIZE) = object.flags;
+        descriptors.at(object.number * DESCRIPTOR_SIZE + TYPE_INDEX) = object.type;
     }
     application.groupObjectTable = tableWithLength(GROUP_OBJECT_COUNT, descriptors);
     return application;

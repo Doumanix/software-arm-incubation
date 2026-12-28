@@ -31,6 +31,11 @@ constexpr uint16_t OBJECT_STATUS = 1;     //!< status for toggling
 constexpr uint16_t OBJECT_ADDITIONAL = 2; //!< additional object
 constexpr uint16_t OBJECT_LOCK = 5;       //!< lock object
 
+/// Objects of a channel that dims (numbers relative to its first object); the objects 0 and 5 are as above
+constexpr uint16_t OBJECT_DIM_COMMAND = 1; //!< relative dimming, 4 bit
+constexpr uint16_t OBJECT_DIM_STATUS = 2;  //!< status for toggling
+constexpr uint16_t OBJECT_DIM_VALUE = 3;   //!< status of the dim value, 1 byte (only with the threshold)
+
 /// Number of the object @p relativeObject of @p channel (from 0)
 constexpr uint16_t channelObject(const uint8_t channel, const uint16_t relativeObject)
 {
@@ -48,11 +53,17 @@ constexpr uint16_t objectAddress(const uint16_t objectNumber)
     return groupAddress(5, 0, objectNumber + 1);
 }
 
-/// The object @p number with its flags, linked to the group address objectAddress()
-constexpr GroupObjectSetup groupObject(const uint16_t number, const uint8_t flags)
+/// The object @p number with its flags and value type, linked to the group address objectAddress()
+constexpr GroupObjectSetup groupObject(const uint16_t number, const uint8_t flags, const uint8_t type = BIT_1)
 {
-    return {number, flags, objectAddress(number)};
+    return {number, flags, objectAddress(number), type};
 }
+
+/// The objects 0 to 3 and the lock object 5 of both channels, for inputs that dim on their own
+std::vector<GroupObjectSetup> singleDimmingObjects();
+
+/// The objects of two inputs that dim as a pair: the objects 0, 1 and 5 of the first channel
+std::vector<GroupObjectSetup> pairDimmingObjects();
 
 /**
  * @brief The device of the tests: the application on the global BCU, loaded like the ETS loads it.

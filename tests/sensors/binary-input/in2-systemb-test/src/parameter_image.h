@@ -17,6 +17,7 @@ namespace ParameterOffset
     constexpr uint32_t SEGMENT_SIZE = 2008;
     constexpr uint32_t STARTUP_DELAY = 0;    //!< 16 bit, seconds
     constexpr uint32_t DEBOUNCE_TIME = 2;    //!< 8 bit, milliseconds
+    constexpr uint32_t LONG_KEYPRESS_BASIC = 4; //!< 16 bit, time for the long keypress of all inputs
     constexpr uint32_t OPERATION_CYCLE = 8;  //!< 16 bit, minutes, 0: not cyclic
     constexpr uint32_t START_OPTIONS = 2004; //!< bit 6 (value 02h): request the status for toggling
     constexpr uint32_t DEVICE_TYPE = 2006;   //!< 1: two input device
@@ -40,12 +41,17 @@ namespace ChannelOffset
     constexpr uint32_t DELAY_TIME = 36;        //!< 16 bit, seconds
     constexpr uint32_t LOCK = 44;              //!< the action when the lock begins, 255: no lock object
     constexpr uint32_t OBJECT_TYPE = 33;       //!< the additional object of toggling on both edges
+    constexpr uint32_t DIM_THRESHOLD = 40;     //!< dimming: the status of the dim value below which brighter
     constexpr uint32_t TRIGGER = 38;           //!< the contact change that triggers
+    constexpr uint32_t DARKER_COMMAND = 4;     //!< dimming: the dim command "darker"
+    constexpr uint32_t BRIGHTER_COMMAND = 8;   //!< dimming: the dim command "brighter"
 } // namespace ChannelOffset
 
 /// Values of the product defaults
 constexpr uint16_t DEFAULT_STARTUP_DELAY_S = 2;
 constexpr uint8_t DEFAULT_DEBOUNCE_TIME_MS = 30;
+constexpr uint16_t DEFAULT_LONG_KEYPRESS_TIME = 33268; //!< 0.5 s: bit 15 is set, milliseconds in the other bits
+constexpr uint16_t MILLISECONDS_FLAG = 0x8000;         //!< bit 15 of a time for the long keypress
 constexpr uint8_t DEVICE_TYPE_TWO_INPUTS = 1;
 constexpr uint8_t DEVICE_TYPE_OTHER = 2; //!< another device of the product, not this one
 
@@ -92,6 +98,16 @@ enum class LockBehaviour : uint8_t
     NoActionCycleStops //!< nothing is sent, the cycle stops while the channel is locked
 };
 
+/// What an input of the function "Dimming" is set to
+enum class DimInput : uint8_t
+{
+    Single,          //!< one input, the direction follows the state
+    SingleThreshold, //!< one input, the direction follows the status of the dim value
+    PairBrighter,    //!< input of a pair: ON and brighter
+    PairDarker,      //!< input of a pair: OFF and darker
+    Steps            //!< "dimming with steps"
+};
+
 /// Settings of the function "send the contact state"
 struct SendStateSetup
 {
@@ -129,6 +145,9 @@ public:
 
     /// The channel sends the state of its contact
     void setSendState(uint8_t channel, const SendStateSetup& setup);
+
+    /// The channel dims as @p input, with the dim commands darker 1 and brighter 9 and the basic time
+    void setDimming(uint8_t channel, DimInput input);
 
     /// The lock object works on @p channel; switching and toggling ignore @p behaviour
     void setLock(uint8_t channel, LockBehaviour behaviour);

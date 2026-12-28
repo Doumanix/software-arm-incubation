@@ -53,6 +53,17 @@ The constants are in `src/config.h`.
   lock begins, or stop the cyclic sending while locked. While locked the cycle repeats the state the bus knew when the
   lock began (the state the lock sent, else the last one). Nothing is sent when the lock ends; from then on the state of
   the contact counts and the next cycle sends it.
+- Function "Dimming" of one input (main type 1, standard dimming function), evaluated from the loaded octets. A short
+  keypress, released before the time for the long keypress has passed, toggles when the key is released: it sends the
+  opposite of the state on object 1 of the channel. The state starts as OFF and follows the status object (object 3)
+  and what the input sent itself. A long keypress sends one dim command on object 2 when the time has passed (darker
+  or brighter, the values of the parameters, ETS 1 and 9) and the stop command (0) when the key is released; the
+  command is not repeated while the key is held. The time is the one of the input, 0 takes the basic setting; bit 15
+  set is milliseconds, otherwise seconds, and a time of 0 ms counts as 1 ms. The direction follows the state: OFF dims
+  brighter, ON dims opposite to the last time, darker the first time after the start. A key that is held at the start
+  does nothing; the parameter for the status at the start also requests the status object. The lock object (object 6
+  of the channel) of a channel whose lock octet is not 255 stops the input: a key that is held counts as released, a
+  dim command that runs is stopped, and a key that is held when the lock ends acts only after it is pressed again.
 
 ## Build
 
@@ -69,13 +80,15 @@ arm-none-eabi toolchain. The output is `cmake-build/rp2350-pico2/<config>/in2-sy
 ## Scope and known gaps
 
 Done: start-up, the object "In operation", the function "Switch" (switching, toggling, sending the contact state
-with delay, cycle and the action after bus power return) with additional object and lock object.
+with delay, cycle and the action after bus power return) with additional object and lock object, and the function
+"Dimming".
 
 Not supported, the channel stays silent or the setting has no effect:
 
 - the "innovative group control" (special function of switching and toggling, long and extra long keypress): with a
   group set only the main object works;
-- all other functions of the product (dimming, blinds, values, scenes, sequences, counters, switching with short and
+- dimming with steps: its behaviour is not known;
+- all other functions of the product (blinds, values, scenes, sequences, counters, switching with short and
   long keypress), the logic, the LEDs and the ECO mode;
 - the devices with 4 and 6 inputs, the device type of the parameters must be the two input device.
 

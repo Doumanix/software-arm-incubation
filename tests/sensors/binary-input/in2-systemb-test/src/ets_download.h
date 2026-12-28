@@ -21,6 +21,7 @@ struct GroupObjectSetup
     uint16_t number;       //!< number of the object, from 0 like the application interface of the sblib
     uint8_t flags;         //!< upper octet of the group object descriptor, COMCONF_* of the sblib
     uint16_t groupAddress; //!< the group address the object is linked to
+    uint8_t type = 0;      //!< the value type of the descriptor (BIT_* and BYTE_* of the sblib), 0 is 1 bit
 };
 
 /// The tables and segments the ETS loads into the interface objects 1 to 4

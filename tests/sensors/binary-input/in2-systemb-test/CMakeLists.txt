@@ -34,12 +34,15 @@ set(IN2_TEST_SRC
     src/test_toggle.cpp
     src/test_send_state.cpp
     src/test_lock.cpp
+    src/test_dimming.cpp
+    src/test_dimming_lock.cpp
 )
 
 # Application sources: all sources of the application folder
 set(IN2_APP_SRC
     ${IN2_APP_DIR}/src/app_main.cpp
     ${IN2_APP_DIR}/src/channel_lock.cpp
+    ${IN2_APP_DIR}/src/dim_function.cpp
     ${IN2_APP_DIR}/src/input_application.cpp
     ${IN2_APP_DIR}/src/input_channel.cpp
     ${IN2_APP_DIR}/src/parameters.cpp

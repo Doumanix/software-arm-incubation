@@ -31,6 +31,28 @@ namespace
     constexpr unsigned DEBOUNCE_MARGIN_MS = 4;
 } // namespace
 
+std::vector<GroupObjectSetup> singleDimmingObjects()
+{
+    std::vector<GroupObjectSetup> objects;
+    for (uint8_t channel = 0; channel < CHANNELS; channel++)
+    {
+        objects.push_back(groupObject(channelObject(channel, OBJECT_SWITCH), FLAGS_COMM_TRANS));
+        objects.push_back(groupObject(channelObject(channel, OBJECT_DIM_COMMAND), FLAGS_COMM_TRANS, BIT_4));
+        const uint16_t status = channelObject(channel, OBJECT_DIM_STATUS);
+        const uint16_t value = channelObject(channel, OBJECT_DIM_VALUE);
+        objects.push_back(groupObject(status, FLAGS_WRITE_COMM_TRANS_UPDATE));
+        objects.push_back(groupObject(value, FLAGS_WRITE_COMM_TRANS_UPDATE, BYTE_1));
+        objects.push_back(groupObject(channelObject(channel, OBJECT_LOCK), FLAGS_WRITE_COMM_TRANS_UPDATE));
+    }
+    return objects;
+}
+
+std::vector<GroupObjectSetup> pairDimmingObjects()
+{
+    return {groupObject(OBJECT_SWITCH, FLAGS_COMM_TRANS), groupObject(OBJECT_DIM_COMMAND, FLAGS_COMM_TRANS, BIT_4),
+            groupObject(OBJECT_LOCK, FLAGS_WRITE_COMM_TRANS_UPDATE)};
+}
+
 In2Device::In2Device() :
     ScenarioDevice(&bcu)
 {

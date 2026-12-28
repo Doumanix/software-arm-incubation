@@ -9,6 +9,7 @@
 #define IN2_SYSTEMB_INPUT_APPLICATION_H_
 
 #include "config.h"
+#include "dim_function.h"
 #include "input_channel.h"
 #include "parameters.h"
 #include "switch_function.h"
@@ -50,12 +51,13 @@ private:
     ApplicationParameters parameters;
     bool configured = false;       //!< the parameters are read
     bool started = false;          //!< the start-up delay is over
-    bool readToggleStatus = false; //!< request the status objects of toggling inputs after the start
+    bool readToggleStatus = false; //!< request the status objects of toggling and dimming inputs after the start
     Timeout startupDelay;
     Timeout operationCycle;
     uint32_t operationCycleMs = 0;
     InputChannel inputs[CHANNEL_COUNT];
     SwitchFunction switches[CHANNEL_COUNT];
+    DimFunction dimmers[CHANNEL_COUNT];
 };
 
 #endif /* IN2_SYSTEMB_INPUT_APPLICATION_H_ */
