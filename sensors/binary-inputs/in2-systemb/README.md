@@ -67,6 +67,12 @@ The constants are in `src/config.h`.
   With the setting "threshold value" the direction follows the status of the dim value (object 4 of the channel)
   instead: a value below the threshold parameter dims brighter, otherwise darker; until the bus sends the status it
   counts as 0, and the parameter for the status at the start requests it as well.
+  Two inputs dim as a pair when both channels are set to dimming, the first channel is an even one and the settings are
+  "brighter" and "darker" (either way round). The input set to brighter switches ON and dims brighter, the other one
+  switches OFF and dims darker. A pair uses the objects, the dim commands and the lock of the first channel; the time for
+  the long keypress is the one of each input. The values of the second channel at the offsets of the dim commands do
+  not belong to dimming and are not read. An incomplete pair (the other channel has another function or the same
+  direction) stays silent. While one key of a pair dims the other one does nothing, not even when it is released.
 
 ## Build
 

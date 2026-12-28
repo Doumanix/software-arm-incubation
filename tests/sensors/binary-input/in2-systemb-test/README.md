@@ -20,6 +20,7 @@ time pass and check the telegrams it sends.
 | src/test_lock.cpp | the lock object and its behaviours |
 | src/test_dimming.cpp | "Dimming" of one input: short and long keypress, time, direction, threshold |
 | src/test_dimming_lock.cpp | "Dimming": the lock object |
+| src/test_dimming_pair.cpp | "Dimming" of two inputs as a pair |
 
 ## Build
 

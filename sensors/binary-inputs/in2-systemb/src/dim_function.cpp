@@ -1,5 +1,5 @@
 /*
- *  dim_function.cpp - The function "Dimming" of an input.
+ *  dim_function.cpp - The function "Dimming" of an input: one input, or two inputs as a pair.
  *
  *  This program is free software; you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License version 3 as
@@ -22,6 +22,8 @@ namespace
     constexpr uint8_t MAIN_TYPE_DIMMING = 1;
     constexpr uint8_t SUB_TYPE_SINGLE = 0;
     constexpr uint8_t SUB_TYPE_THRESHOLD = 8;
+    constexpr uint8_t SUB_TYPE_PAIR_DARKER = 1;
+    constexpr uint8_t SUB_TYPE_PAIR_BRIGHTER = 2;
 
     /// The time for the long keypress: 0 takes the basic setting, bit 15 set is milliseconds, else seconds
     constexpr uint16_t BASIC_SETTING = 0;
@@ -63,7 +65,7 @@ namespace
 } // namespace
 
 void DimFunction::configure(ComObjects& comObjectsInstance, const ApplicationParameters& parameters,
-                            const uint8_t channel)
+                            const uint8_t channel, DimFunction& neighbourFunction)
 {
     comObjects = &comObjectsInstance;
     firstObject = channel * OBJECTS_PER_CHANNEL;
@@ -71,6 +73,9 @@ void DimFunction::configure(ComObjects& comObjectsInstance, const ApplicationPar
     lastBrighter = true;
     pressed = false;
     active = false;
+    dimValue = 0;
+    neighbour = nullptr;
+    lockHolder = this;
     longKeypress.stop();
     toggleState.configure(comObjectsInstance, firstObject + OBJECT_STATUS);
     lock.configure(LOCK_NONE);
@@ -79,7 +84,7 @@ void DimFunction::configure(ComObjects& comObjectsInstance, const ApplicationPar
     {
         return;
     }
-    dimValue = 0;
+
     const uint8_t subType = parameters.channelOctet(channel, CHANNEL_SUB_TYPE_OFFSET);
     if (subType == SUB_TYPE_SINGLE)
     {
@@ -92,18 +97,59 @@ void DimFunction::configure(ComObjects& comObjectsInstance, const ApplicationPar
     }
     else
     {
+        kind = pairKind(parameters, channel, subType);
+    }
+    if (kind == Kind::None)
+    {
         return;
     }
 
-    darkerCommand = parameters.channelOctet(channel, DARKER_COMMAND_OFFSET) & COMMAND_Msk;
-    brighterCommand = parameters.channelOctet(channel, BRIGHTER_COMMAND_OFFSET) & COMMAND_Msk;
+    // The inputs of a pair use the objects, the dim commands and the lock of the first channel
+    uint8_t commandChannel = channel;
+    if (isPair())
+    {
+        commandChannel = channel & static_cast<uint8_t>(~PAIR_PARTNER_Msk);
+        firstObject = commandChannel * OBJECTS_PER_CHANNEL;
+        neighbour = &neighbourFunction;
+        if (channel != commandChannel)
+        {
+            lockHolder = &neighbourFunction;
+        }
+    }
+    darkerCommand = parameters.channelOctet(commandChannel, DARKER_COMMAND_OFFSET) & COMMAND_Msk;
+    brighterCommand = parameters.channelOctet(commandChannel, BRIGHTER_COMMAND_OFFSET) & COMMAND_Msk;
     longKeypressMs = longKeypressTime(parameters, channel);
-    lock.configure(parameters.channelOctet(channel, CHANNEL_LOCK_OFFSET));
+    if (lockHolder == this)
+    {
+        lock.configure(parameters.channelOctet(channel, CHANNEL_LOCK_OFFSET));
+    }
+}
+
+DimFunction::Kind DimFunction::pairKind(const ApplicationParameters& parameters, const uint8_t channel,
+                                        const uint8_t subType)
+{
+    // A pair needs the opposite setting of dimming in the other channel, else the input stays silent
+    const uint8_t partner = channel ^ PAIR_PARTNER_Msk;
+    if (parameters.channelOctet(partner, CHANNEL_MAIN_TYPE_OFFSET) != MAIN_TYPE_DIMMING)
+    {
+        return Kind::None;
+    }
+
+    const uint8_t partnerSubType = parameters.channelOctet(partner, CHANNEL_SUB_TYPE_OFFSET);
+    if ((subType == SUB_TYPE_PAIR_BRIGHTER) && (partnerSubType == SUB_TYPE_PAIR_DARKER))
+    {
+        return Kind::PairBrighter;
+    }
+    if ((subType == SUB_TYPE_PAIR_DARKER) && (partnerSubType == SUB_TYPE_PAIR_BRIGHTER))
+    {
+        return Kind::PairDarker;
+    }
+    return Kind::None;
 }
 
 void DimFunction::start(const bool readStatus)
 {
-    if ((kind == Kind::None) || !readStatus)
+    if (!readStatus || isPair() || (kind == Kind::None))
     {
         return;
     }
@@ -133,9 +179,9 @@ void DimFunction::edge(const Edge input)
 void DimFunction::press()
 {
     pressed = false;
-    if (lock.locked())
+    if (lockHolder->lock.locked() || neighbourDimming())
     {
-        return; // the key acts after it is pressed again
+        return; // a locked key acts after it is pressed again, a key does nothing while the other one dims
     }
     pressed = true;
     longKeypress.start(longKeypressMs);
@@ -155,7 +201,20 @@ void DimFunction::release()
     {
         return; // poll() sends the stop command in the next pass: the dim command is not sent yet when it starts now
     }
-    send(OBJECT_SWITCH, toggleState.toggle());
+    send(OBJECT_SWITCH, switchValue());
+}
+
+bool DimFunction::switchValue()
+{
+    if (kind == Kind::PairBrighter)
+    {
+        return true;
+    }
+    if (kind == Kind::PairDarker)
+    {
+        return false;
+    }
+    return toggleState.toggle();
 }
 
 void DimFunction::poll()
@@ -178,6 +237,11 @@ void DimFunction::beginDimmingWhenLong()
     {
         return;
     }
+    if (neighbourDimming())
+    {
+        pressed = false; // the other key dimmed first: this key does nothing, not even when it is released
+        return;
+    }
 
     active = true;
     const bool dimBrighter = brighter();
@@ -192,8 +256,16 @@ void DimFunction::beginDimmingWhenLong()
     }
 }
 
-bool DimFunction::brighter()
+bool DimFunction::brighter() const
 {
+    if (kind == Kind::PairBrighter)
+    {
+        return true;
+    }
+    if (kind == Kind::PairDarker)
+    {
+        return false;
+    }
     if (kind == Kind::SingleThreshold)
     {
         return dimValue < threshold;
@@ -203,6 +275,16 @@ bool DimFunction::brighter()
         return true;
     }
     return !lastBrighter;
+}
+
+bool DimFunction::isPair() const
+{
+    return (kind == Kind::PairBrighter) || (kind == Kind::PairDarker);
+}
+
+bool DimFunction::neighbourDimming() const
+{
+    return (neighbour != nullptr) && neighbour->active;
 }
 
 void DimFunction::endDimming()
@@ -227,7 +309,7 @@ void DimFunction::objectUpdated(const uint8_t channelObject)
     {
         return;
     }
-    if (channelObject == OBJECT_STATUS)
+    if ((channelObject == OBJECT_STATUS) && !isPair())
     {
         toggleState.update();
     }
@@ -235,12 +317,23 @@ void DimFunction::objectUpdated(const uint8_t channelObject)
     {
         dimValue = static_cast<uint8_t>(comObjects->objectRead(firstObject + OBJECT_VALUE));
     }
-    else if (channelObject == OBJECT_LOCK)
+    else if ((channelObject == OBJECT_LOCK) && (lockHolder == this))
     {
-        if (lock.set(comObjects->objectRead(firstObject + OBJECT_LOCK) != 0) && lock.locked())
-        {
-            abortKey();
-        }
+        setLocked(comObjects->objectRead(firstObject + OBJECT_LOCK) != 0);
+    }
+}
+
+void DimFunction::setLocked(const bool newLocked)
+{
+    if (!lock.set(newLocked) || !lock.locked())
+    {
+        return;
+    }
+
+    abortKey();
+    if (neighbour != nullptr)
+    {
+        neighbour->abortKey();
     }
 }
 

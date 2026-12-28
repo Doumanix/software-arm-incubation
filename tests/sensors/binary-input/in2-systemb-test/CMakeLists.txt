@@ -36,6 +36,7 @@ set(IN2_TEST_SRC
     src/test_lock.cpp
     src/test_dimming.cpp
     src/test_dimming_lock.cpp
+    src/test_dimming_pair.cpp
 )
 
 # Application sources: all sources of the application folder
