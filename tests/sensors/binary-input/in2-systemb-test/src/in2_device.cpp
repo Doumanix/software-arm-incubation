@@ -53,6 +53,37 @@ std::vector<GroupObjectSetup> pairDimmingObjects()
             groupObject(OBJECT_LOCK, FLAGS_WRITE_COMM_TRANS_UPDATE)};
 }
 
+std::vector<GroupObjectSetup> singleBlindObjects(const bool withGroupControl)
+{
+    std::vector<GroupObjectSetup> objects;
+    for (uint8_t channel = 0; channel < CHANNELS; channel++)
+    {
+        objects.push_back(groupObject(channelObject(channel, OBJECT_BLIND_MOVE), FLAGS_COMM_TRANS));
+        objects.push_back(groupObject(channelObject(channel, OBJECT_BLIND_STEP), FLAGS_COMM_TRANS));
+        objects.push_back(groupObject(channelObject(channel, OBJECT_BLIND_STATUS), FLAGS_WRITE_COMM_TRANS_UPDATE));
+        if (withGroupControl)
+        {
+            objects.push_back(groupObject(channelObject(channel, OBJECT_BLIND_GROUP_MOVE), FLAGS_COMM_TRANS));
+            objects.push_back(groupObject(channelObject(channel, OBJECT_BLIND_GROUP_STEP), FLAGS_COMM_TRANS));
+        }
+        objects.push_back(groupObject(channelObject(channel, OBJECT_LOCK), FLAGS_WRITE_COMM_TRANS_UPDATE));
+    }
+    return objects;
+}
+
+std::vector<GroupObjectSetup> pairBlindObjects(const bool withGroupControl)
+{
+    std::vector<GroupObjectSetup> objects = {groupObject(OBJECT_BLIND_MOVE, FLAGS_COMM_TRANS),
+                                             groupObject(OBJECT_BLIND_STEP, FLAGS_COMM_TRANS)};
+    if (withGroupControl)
+    {
+        objects.push_back(groupObject(OBJECT_BLIND_GROUP_MOVE, FLAGS_COMM_TRANS));
+        objects.push_back(groupObject(OBJECT_BLIND_GROUP_STEP, FLAGS_COMM_TRANS));
+    }
+    objects.push_back(groupObject(OBJECT_LOCK, FLAGS_WRITE_COMM_TRANS_UPDATE));
+    return objects;
+}
+
 In2Device::In2Device() :
     ScenarioDevice(&bcu)
 {
@@ -99,6 +130,14 @@ void In2Device::powerUpKeepingSent()
 void In2Device::setContact(const uint8_t channel, const bool closed)
 {
     digitalWrite(INPUT_PINS[channel], !closed); // the contact connects the pin to GND
+}
+
+void In2Device::holdKey(const uint8_t channel, const unsigned heldMs)
+{
+    setContact(channel, true);
+    advance(heldMs);
+    setContact(channel, false);
+    advance(DEFAULT_DEBOUNCE_TIME_MS + DEBOUNCE_MARGIN_MS);
 }
 
 void In2Device::moveContact(const uint8_t channel, const bool closed)

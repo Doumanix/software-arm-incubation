@@ -50,6 +50,7 @@ endif()
 
 set(IN2_SYSTEMB_SRC
     ${CMAKE_CURRENT_LIST_DIR}/src/app_main.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/src/blind_function.cpp
     ${CMAKE_CURRENT_LIST_DIR}/src/channel_lock.cpp
     ${CMAKE_CURRENT_LIST_DIR}/src/dim_function.cpp
     ${CMAKE_CURRENT_LIST_DIR}/src/input_application.cpp

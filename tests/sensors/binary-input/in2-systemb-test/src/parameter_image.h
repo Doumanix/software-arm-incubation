@@ -108,6 +108,21 @@ enum class DimInput : uint8_t
     Steps            //!< "dimming with steps"
 };
 
+/// The settings of the function "Blinds/Shutter" (octet SUB_TYPE) the ETS product knows
+namespace BlindSubType
+{
+    constexpr uint8_t PAIR_SHORT_STEP_UP = 0;   //!< pair: short = step, long = move; this input moves up
+    constexpr uint8_t PAIR_SHORT_STEP_DOWN = 1; //!< pair: short = step, long = move; this input moves down
+    constexpr uint8_t PAIR_SHORT_MOVE_UP = 2;   //!< pair: short = move, long = step
+    constexpr uint8_t PAIR_SHORT_MOVE_DOWN = 3;
+    constexpr uint8_t ALTERNATING_SHORT_STEP = 4; //!< one input that alternates: short = step, long = move
+    constexpr uint8_t ALTERNATING_SHORT_MOVE = 6; //!< one input that alternates: short = move, long = step
+    constexpr uint8_t PAIR_PRESSED_UP = 8;        //!< pair: pressed = move, released = stop
+    constexpr uint8_t PAIR_PRESSED_DOWN = 9;
+    constexpr uint8_t PRESSED_UP = 10; //!< one input: pressed = move up, released = stop
+    constexpr uint8_t PRESSED_DOWN = 11;
+} // namespace BlindSubType
+
 /// Settings of the function "send the contact state"
 struct SendStateSetup
 {
@@ -148,6 +163,9 @@ public:
 
     /// The channel dims as @p input, with the dim commands darker 1 and brighter 9 and the basic time
     void setDimming(uint8_t channel, DimInput input);
+
+    /// The channel is set to the function "Blinds/Shutter" with the setting @p subType (BlindSubType)
+    void setBlinds(uint8_t channel, uint8_t subType);
 
     /// The lock object works on @p channel; switching and toggling ignore @p behaviour
     void setLock(uint8_t channel, LockBehaviour behaviour);

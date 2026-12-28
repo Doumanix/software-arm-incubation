@@ -36,6 +36,13 @@ constexpr uint16_t OBJECT_DIM_COMMAND = 1; //!< relative dimming, 4 bit
 constexpr uint16_t OBJECT_DIM_STATUS = 2;  //!< status for toggling
 constexpr uint16_t OBJECT_DIM_VALUE = 3;   //!< status of the dim value, 1 byte (only with the threshold)
 
+/// Objects of a channel that is set to blinds (numbers relative to its first object); the object 5 is as above
+constexpr uint16_t OBJECT_BLIND_MOVE = 0;       //!< move up (0) or down (1)
+constexpr uint16_t OBJECT_BLIND_STEP = 1;       //!< stop and step of the slats
+constexpr uint16_t OBJECT_BLIND_STATUS = 2;     //!< status for toggling
+constexpr uint16_t OBJECT_BLIND_GROUP_MOVE = 3; //!< group control "extra long": move
+constexpr uint16_t OBJECT_BLIND_GROUP_STEP = 4; //!< group control "extra long": step
+
 /// Number of the object @p relativeObject of @p channel (from 0)
 constexpr uint16_t channelObject(const uint8_t channel, const uint16_t relativeObject)
 {
@@ -61,6 +68,14 @@ constexpr GroupObjectSetup groupObject(const uint16_t number, const uint8_t flag
 
 /// The objects 0 to 3 and the lock object 5 of both channels, for inputs that dim on their own
 std::vector<GroupObjectSetup> singleDimmingObjects();
+
+/// The objects 0 to 2 and 5 of both channels, for inputs that move blinds on their own; with the objects 3 and 4
+/// of the group control "extra long" if @p withGroupControl
+std::vector<GroupObjectSetup> singleBlindObjects(bool withGroupControl = false);
+
+/// The objects of two inputs that move blinds as a pair: the objects 0, 1 and 5 of the first channel; with the
+/// objects 3 and 4 if @p withGroupControl
+std::vector<GroupObjectSetup> pairBlindObjects(bool withGroupControl = false);
 
 /// The objects of two inputs that dim as a pair: the objects 0, 1 and 5 of the first channel
 std::vector<GroupObjectSetup> pairDimmingObjects();
@@ -90,6 +105,9 @@ public:
 
     /// Sets the contact of @p channel: the level of its pin changes at once
     void setContact(uint8_t channel, bool closed);
+
+    /// Closes the contact of @p channel, keeps it closed for @p heldMs milliseconds and opens it again
+    void holdKey(uint8_t channel, unsigned heldMs);
 
     /// Sets the contact of @p channel and lets the debounce time of the default parameters pass
     void moveContact(uint8_t channel, bool closed);
