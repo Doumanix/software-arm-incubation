@@ -21,6 +21,10 @@ time pass and check the telegrams it sends.
 | src/test_dimming.cpp | "Dimming" of one input: short and long keypress, time, direction, threshold |
 | src/test_dimming_lock.cpp | "Dimming": the lock object |
 | src/test_dimming_pair.cpp | "Dimming" of two inputs as a pair |
+| src/test_blinds.cpp | "Blinds/Shutter" of one input that alternates its direction: short and long keypress, time, state |
+| src/test_blinds_lock.cpp | "Blinds/Shutter" of one input that alternates its direction: the lock object |
+| src/test_blinds_pair.cpp | "Blinds/Shutter" of two inputs as a pair, with "Single Object Control" and the central object |
+| src/test_blinds_pressed.cpp | "Blinds/Shutter" with pressed = move, released = stop, one input and a pair |
 
 ## Build
 

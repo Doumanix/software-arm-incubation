@@ -41,6 +41,18 @@ constexpr uint32_t CHANNEL_LOCK_OFFSET = 44;     //!< the action when the lock b
 /// The two channels of a pair are the channels 2n and 2n + 1: they differ in the lowest bit of the number
 constexpr uint8_t PAIR_PARTNER_Msk = 1;
 
+/// The other channel of the pair that @p channel could belong to
+constexpr uint8_t pairPartner(const uint8_t channel)
+{
+    return channel ^ PAIR_PARTNER_Msk;
+}
+
+/// The first (even) channel of the pair that @p channel could belong to
+constexpr uint8_t pairFirst(const uint8_t channel)
+{
+    return channel & static_cast<uint8_t>(~PAIR_PARTNER_Msk);
+}
+
 /// Communication objects (numbers from 0 like the application interface of the sblib, the ETS counts from 1)
 constexpr uint8_t OBJECTS_PER_CHANNEL = 6; //!< channel n starts at object n * OBJECTS_PER_CHANNEL
 constexpr int OBJECT_IN_OPERATION = 216;   //!< "In operation", behind the objects of the channels

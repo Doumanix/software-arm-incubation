@@ -19,6 +19,7 @@ namespace
     constexpr uint8_t MAIN_TYPE_SWITCH = 0;
     constexpr uint8_t MAIN_TYPE_DIMMING = 1;
     constexpr uint8_t MAIN_TYPE_DIM_STEPS = 5;
+    constexpr uint8_t MAIN_TYPE_BLINDS = 2;
     constexpr uint8_t SUB_TYPE_DIM_SINGLE = 0;
     constexpr uint8_t SUB_TYPE_DIM_THRESHOLD = 8;
     constexpr uint8_t SUB_TYPE_PAIR_DARKER = 1;
@@ -256,6 +257,12 @@ void ParameterImage::setChannelOctet(const uint8_t channel, const uint32_t offse
 void ParameterImage::setChannelWord(const uint8_t channel, const uint32_t offset, const uint16_t value)
 {
     setWord(ParameterOffset::CHANNELS + channel * ParameterOffset::CHANNEL_SIZE + offset, value);
+}
+
+void ParameterImage::setBlinds(const uint8_t channel, const uint8_t subType)
+{
+    setChannelOctet(channel, ChannelOffset::MAIN_TYPE, MAIN_TYPE_BLINDS);
+    setChannelOctet(channel, ChannelOffset::SUB_TYPE, subType);
 }
 
 void ParameterImage::setDimming(const uint8_t channel, const DimInput input)
