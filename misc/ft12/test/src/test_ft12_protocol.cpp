@@ -19,7 +19,7 @@ constexpr uint8_t LongUserData248 = 248;
 constexpr uint8_t LongUserData252 = 252;
 constexpr uint8_t LongUserData253 = 253;
 // System status 1Eh of the EMI module without the transport layer (04h), with the parity bit 80h (sblib
-// bcu_const.h:59, 64)
+// BCU_STATUS_TRANSPORT_LAYER, BCU_STATUS_PARITY)
 constexpr uint8_t CemiInitialSystemStatus = 0x9a;
 #endif
 // Longest FT1.2 user data length L: 255 in the cEMI mode, 24 in the EMI mode (ft12_protocol.h, 3/6/2 6.4.3.3.1 p.23)
@@ -30,11 +30,11 @@ constexpr uint8_t ReadUserData = 14;                 //!< L_Data.req/con of the 
 constexpr uint16_t LongestFrameLength = VARIABLE_FRAME_HEADER_LENGTH + LongestUserData;
 #if defined(FT12_CEMI)
 // Octet times loop() waits for the longest frame, FT1.2 L 255: 261 - 127 = 134 octets do not fit into the transmit
-// buffer (sblib serial.cpp:334)
+// buffer (sblib Serial::write(const uint8_t*, uint32_t))
 constexpr uint16_t LongestFrameWaitOctets = LongestFrameLength - FT12_TRANSMIT_BUFFER_CAPACITY;
 #else
 // Octet times loop() waits for the longest frame, EMI L 24: the frame and the ACK fit into the transmit buffer,
-// serial.flush() waits for both (sblib serial.cpp:371)
+// serial.flush() waits for both (sblib Serial::flush())
 constexpr uint16_t LongestFrameWaitOctets = LongestFrameLength + 1;
 #endif
 #if defined(FT12_CEMI)
@@ -78,7 +78,8 @@ constexpr uint8_t NormalMode[PEI_SWITCH_PAYLOAD_LENGTH] = { 0x00, 0x12, 0x34, 0x
 constexpr uint8_t BusmonitorMode[PEI_SWITCH_PAYLOAD_LENGTH] = { 0x90, 0x18, 0x34, 0x56, 0x78, 0x0a };
 // System status of KnxdNormalMode, also of BcuFt12::begin() (bcu_ft12.cpp:45)
 constexpr uint8_t KnxdSystemStatus = 0x1e;
-// KnxdSystemStatus without the transport layer (04h), with the parity bit 80h (sblib bcu_const.h:59, 64)
+// KnxdSystemStatus without the transport layer (04h), with the parity bit 80h (sblib
+// BCU_STATUS_TRANSPORT_LAYER, BCU_STATUS_PARITY)
 constexpr uint8_t LinkLayerSystemStatus = 0x9a;
 constexpr uint8_t BusmonitorSystemStatus = 0x90;     //!< 3/6/3 3.1.4 p.15f
 #endif
@@ -277,8 +278,9 @@ TEST_CASE("A long frame is written to the serial port in parts that fit into the
                                                FtFrameLength(FT12_TRANSMIT_BUFFER_CAPACITY + 1),
                                                FtFrameLength(VARIABLE_FRAME_HEADER_LENGTH + LongestUserData));
 
-    // A part that does not fit into the empty transmit buffer never starts the idle transmitter (sblib
-    // serial.cpp:348); in the HIL 719 the L_Data.con waited for the next received byte
+    // Each part fits into the empty transmit buffer. Serial::write() of the sblib also starts the idle transmitter
+    // when the transmit buffer is full; with an older sblib the L_Data.con of the HIL 719 waited for the next received
+    // byte
     FtFrameLength writtenLength = 0;
     while (writtenLength < frameLength)
     {
@@ -293,9 +295,9 @@ TEST_CASE("A long frame is written to the serial port in parts that fit into the
 TEST_CASE("The octets received while the transmit buffer waits count the part of the frame that does not fit",
           "[ft12_protocol]")
 {
-    // writeFrame() waits for the part beyond the transmit buffer (sblib serial.cpp:334), serial.flush() for the frame
-    // and the ACK in the transmit buffer (sblib serial.cpp:371); 127 and 128 octets are the limits of the transmit
-    // buffer
+    // writeFrame() waits for the part beyond the transmit buffer (sblib Serial::write(const uint8_t*, uint32_t)),
+    // serial.flush() for the frame and the ACK in the transmit buffer (sblib Serial::flush()); 127 and 128 octets are
+    // the limits of the transmit buffer
     constexpr uint16_t readFrameLength = VARIABLE_FRAME_HEADER_LENGTH + ReadUserData;
     constexpr uint16_t octetsBeforeTheWait = 2;
     const auto [frameLength, waitOctets] = GENERATE_COPY(
@@ -308,7 +310,7 @@ TEST_CASE("The octets received while the transmit buffer waits count the part of
 
 TEST_CASE("The receive buffer takes the octets up to its capacity", "[ft12_protocol]")
 {
-    // A RingBuffer holds one octet less than its size (sblib ring_buffer.h:161)
+    // A RingBuffer holds one octet less than its size (sblib RingBuffer::full())
     REQUIRE(FT12_RECEIVE_BUFFER_CAPACITY == FT12_RECEIVE_BUFFER_SIZE - 1);
     REQUIRE(receiveBufferTakes(FT12_RECEIVE_BUFFER_CAPACITY));
     REQUIRE_FALSE(receiveBufferTakes(FT12_RECEIVE_BUFFER_CAPACITY + 1));
@@ -330,10 +332,11 @@ TEST_CASE("The PEI_Switch.req sequence of knxd switches the transport layer off"
     REQUIRE(systemStatus == KnxdSystemStatus);
 
     // System status 00h keeps the system status, the Network Layer redirected to the PEI is the Data Link Layer mode.
-    // Without the transport layer the bus passes every telegram to the PC (sblib bus.cpp:534).
+    // Without the transport layer the bus passes every correct telegram to the PC (sblib Bus::handleTelegram()).
     REQUIRE(peiSwitchSystemStatus(KnxdLinkLayerMode, PEI_SWITCH_PAYLOAD_LENGTH, systemStatus));
     REQUIRE((systemStatus & BCU_STATUS_TRANSPORT_LAYER) == 0);
-    // The link layer stays in the normal mode and acknowledges telegrams to the own address (sblib bus.cpp:589)
+    // The link layer stays in the normal mode and acknowledges telegrams to the own address (sblib
+    // Bus::handleTelegram())
     REQUIRE((systemStatus & BCU_STATUS_LINK_LAYER) != 0);
     REQUIRE(systemStatus == LinkLayerSystemStatus);
 }
@@ -351,7 +354,8 @@ TEST_CASE("A PEI_Switch.req to the normal mode switches the transport layer on a
 TEST_CASE("A PEI_Switch.req to the busmonitor mode switches the transport layer off", "[ft12_protocol]")
 {
     // Busmonitor mode is the Data Link Layer mode with system status 90h (3/6/3 3.1.4 p.16). Without the link layer
-    // bit the bus sends no acknowledge (sblib bus.cpp:589); the telegrams come as L_Data.ind, not as L_Busmon.ind.
+    // bit the bus sends no acknowledge (sblib Bus::handleTelegram()); the telegrams come as L_Data.ind, not as
+    // L_Busmon.ind.
     uint8_t systemStatus = KnxdSystemStatus;
     REQUIRE(peiSwitchSystemStatus(BusmonitorMode, PEI_SWITCH_PAYLOAD_LENGTH, systemStatus));
     REQUIRE(systemStatus == BusmonitorSystemStatus);
@@ -369,8 +373,8 @@ TEST_CASE("A too short PEI_Switch.req does not change the system status", "[ft12
 #if defined(FT12_CEMI)
 TEST_CASE("The cEMI module starts without transport layer", "[ft12_protocol]")
 {
-    // Without the transport layer the bus passes every correct telegram to the PC (sblib bus.cpp:534). The link
-    // layer stays in the normal mode and acknowledges telegrams to the own address (sblib bus.cpp:589).
+    // Without the transport layer the bus passes every correct telegram to the PC (sblib Bus::handleTelegram()). The
+    // link layer stays in the normal mode and acknowledges telegrams to the own address (sblib Bus::handleTelegram()).
     REQUIRE((INITIAL_SYSTEM_STATUS & BCU_STATUS_TRANSPORT_LAYER) == 0);
     REQUIRE((INITIAL_SYSTEM_STATUS & BCU_STATUS_LINK_LAYER) != 0);
     REQUIRE(INITIAL_SYSTEM_STATUS == CemiInitialSystemStatus);

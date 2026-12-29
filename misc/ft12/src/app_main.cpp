@@ -82,9 +82,9 @@ static_assert(receiveBufferTakes(octetsReceivedWhileTransmitWaits(FT_FRAME_SIZE)
 
 /**
  * \brief Write a frame to the serial port in parts that fit into the transmit buffer.
- * \details A long frame in one serial.write() would not start an idle transmitter (@ref transmitChunkLength); it
- *          waited until the next received byte, so the L_Data.con of a long L_Data.req and the repetitions after the
- *          ACK time-out did not go out (HIL 719).
+ * \details With an older sblib a long frame in one serial.write() did not start an idle transmitter; it waited
+ *          until the next received byte, so the L_Data.con of a long L_Data.req and the repetitions after the ACK
+ *          time-out did not go out (HIL 719). Today Serial::write() starts it itself (@ref transmitChunkLength).
  * @param frame       The frame to send
  * @param frameLength Length of the frame in octets
  */
@@ -142,7 +142,8 @@ void reset()
  *          loop and pass it to bus->sendTelegram() at once (TLayer4::sendPreparedTelegram(), the L_Data.req here); the
  *          bus frees it in TLayer4::finishedSendingTelegram() when it ends sending the telegram. So while the bus
  *          sends no frame (Bus::sendingFrame()), the buffer is free. Bus::sendingFrame() also counts a bus
- *          acknowledge, which the receive interrupt starts at the end of a received telegram (sblib bus.cpp:564, :577);
+ *          acknowledge, which the receive interrupt starts at the end of a received telegram (sblib
+ *          Bus::handleTelegram());
  *          so the answer may turn from true to false while the buffer stays free. A decision on a received frame
  *          reads it once and keeps that answer (PendingDataRequest::received()); a false answer delays the request.
  * \return true if acquireSendBuffer() returns at once

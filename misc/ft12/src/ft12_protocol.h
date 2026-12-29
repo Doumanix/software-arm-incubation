@@ -189,7 +189,8 @@ bool peiSwitchSystemStatus(const uint8_t* payload, uint8_t length, uint8_t& syst
  * \details EMI: link layer, transport layer, application layer and serial PEI on (1Eh); knxd switches the transport
  *          layer off with its PEI_Switch.req (@ref peiSwitchSystemStatus).
  *          cEMI: the same without the transport layer, with the parity bit (9Ah), so that the bus passes every correct
- *          telegram to the PC (sblib bus.cpp:534). Nothing switches it on again, PID_COMM_MODE keeps the status.
+ *          telegram to the PC (sblib Bus::handleTelegram()). Nothing switches it on again, PID_COMM_MODE keeps
+ *          the status.
  *          Like most USB and IP interfaces. Deviation from 3/6/3 4.1.5.2.4 p.75 Note 1: without Data Link Layer
  *          filtering (PID_FILTERING_MODE_SUPPORT/SELECT, not implemented) only group telegrams with a GA in the group
  *          address table and individual telegrams to the own address would be accepted; the module also accepts group
@@ -516,15 +517,17 @@ constexpr uint16_t FT12_TRANSMIT_BUFFER_SIZE = 128;
 
 /**
  * \brief Octets a RingBuffer of @ref FT12_TRANSMIT_BUFFER_SIZE holds: one less than its size, because a full buffer
- *        would look empty (sblib ring_buffer.cpp:37 RingBuffer::available()).
+ *        would look empty (sblib RingBuffer::available()).
  */
 constexpr uint16_t FT12_TRANSMIT_BUFFER_CAPACITY = FT12_TRANSMIT_BUFFER_SIZE - 1;
 
 /**
  * \brief Length of the next part of a frame that is written to the serial port with one serial.write().
- * \details serial.write(data, count) starts the transmitter of an idle serial port only after all count octets are
- *          in the transmit buffer (sblib serial.cpp:348). If they do not fit, it waits for space that only the
- *          transmit interrupt makes, and no byte goes out until another UART interrupt (a received byte) comes.
+ * \details serial.write(data, count) of the sblib starts the transmitter of an idle serial port when the transmit
+ *          buffer is full and it waits for space, and again after the last octet (sblib
+ *          Serial::write(const uint8_t*, uint32_t)). A frame would therefore also go out in one call; an older sblib
+ *          waited instead until another UART interrupt (a received byte) came (HIL 719). The parts keep each call
+ *          within the capacity of the empty transmit buffer, so the frame does not depend on that.
  * \param remainingLength Octets of the frame that are not yet written
  * \return Octets to write now, 1 to remainingLength and at most @ref FT12_TRANSMIT_BUFFER_CAPACITY, so that each part
  *         fits into the empty transmit buffer and the first part starts the transmitter
@@ -546,19 +549,19 @@ constexpr uint16_t FT12_RECEIVE_BUFFER_SIZE = 128;
 #endif
 
 /**
- * \brief Octets a RingBuffer of @ref FT12_RECEIVE_BUFFER_SIZE holds, one less than its size (sblib ring_buffer.h:161
- *        RingBuffer::full()). The receive interrupt drops each further octet (sblib serial.cpp:487).
+ * \brief Octets a RingBuffer of @ref FT12_RECEIVE_BUFFER_SIZE holds, one less than its size (sblib
+ *        RingBuffer::full()). The receive interrupt drops each further octet (sblib Serial::receiveByte()).
  */
 constexpr uint16_t FT12_RECEIVE_BUFFER_CAPACITY = FT12_RECEIVE_BUFFER_SIZE - 1;
 
 /**
  * \brief Octets that may arrive at the serial port while loop() waits for the transmit buffer and reads nothing.
  * \details loop() waits in two places:
- *          - writeFrame() waits for room in the transmit buffer (sblib serial.cpp:334) until the part of the frame
- *            that does not fit into it has been sent, one octet time per octet;
- *          - sendFt12Ack() waits in serial.flush() until the transmit buffer is empty (sblib serial.cpp:371), it
+ *          - writeFrame() waits for room in the transmit buffer (sblib Serial::write(const uint8_t*, uint32_t))
+ *            until the part of the frame that does not fit into it has been sent, one octet time per octet;
+ *          - sendFt12Ack() waits in serial.flush() until the transmit buffer is empty (sblib Serial::flush()), it
  *            holds at most the rest of a frame and the ACK; if the rest fills the transmit buffer, serial.write()
- *            waits one octet time for room for the ACK first (sblib serial.cpp:298).
+ *            waits one octet time for room for the ACK first (sblib Serial::write(uint8_t)).
  *          The two waits never follow each other without a read: a frame is written only after the ACK of the
  *          previous one, so the transmit buffer then holds no frame. The other side sends at most one octet per octet
  *          time. Two octets are added: one that was already being received when the wait began and one that waited
