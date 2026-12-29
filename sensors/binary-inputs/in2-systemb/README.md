@@ -100,6 +100,50 @@ The constants are in `src/config.h`.
   two telegrams. With a pair, the other key does nothing while one key moves, not even when it is released. A lock
   that begins while such a key moves stops the move once and a key that is held then counts as released; for the other
   settings the move goes on.
+- Function "Scene" of one input (main type 3), evaluated from the loaded octets. The scene number is object 3 of the
+  channel (DPT 17.001, or 18.001 with the save bit); the octet of the parameters is the number as it goes on the bus,
+  0 is scene 1, 63 is scene 64. Without "save scene" (settings 0 and 3) the input recalls the scene as soon as the
+  contact closes, opens or changes. With "save scene" (setting 1) the key is the contact after the closing (or opening)
+  the parameters name: a short keypress, released before the time for the long keypress has passed, recalls the scene
+  when the key is released, a long keypress sends the scene number with the bit 80h when the time has passed, once, and
+  the release afterwards sends nothing. The time is read as for dimming. "Save scene" with both contact changes
+  (setting 4) is not known, the channel stays silent. A key that is held at the start does nothing. The lock object
+  (object 6 of the channel, value 1 locks) always works: nothing is sent while the channel is locked, a key that is
+  held counts as released, and acts after it is pressed again. That a short keypress recalls the scene when it is
+  released is an assumption, the product database does not say it.
+- Function "Values", subfunction "Send values", of one input (main type 0, settings 29 and 4), evaluated from the
+  loaded octets. The value of the input (the field at offset 4) goes on object 1 of the channel when the contact closes
+  (setting 29, trigger 1), opens (setting 29, trigger 0) or changes (setting 4). The octet at offset 20 names the type:
+  14 is 1 bit, 15 is 2 bit, 16 is 1 octet, 18 and 19 are 2 octets, 20 is 3 octets. The field holds the octets as
+  they go on the bus; the firmware converts nothing. At most the octets of the type are read from the field, bits above
+  those of a 1 bit and 2 bit type are cleared. The value is written only to a group object of the matching object
+  type (1 bit, 2 bit, 1 octet, 2 octets or 3 octets; the size alone does not tell the first three apart),
+  any other object is left alone and nothing is sent. The additional object (object 3) sends a second value on the same
+  contact change, with a type (offset 23) and value (offset 16) of its own; it needs the time octets 8000h and a type of
+  a value. Any other time and the types 4 and 255 belong to the group control and to the function "Push button short
+  and long", which use the same octets and are not supported: then only object 1 sends. The lock object (object 6)
+  always works: nothing is sent while the channel is locked. A contact that is closed at the start sends nothing.
+  Two inputs send values as a pair when the first channel is an even one with the setting 25 and the next channel has
+  the setting 26 (the other way round, or any other setting, is no pair). The pair uses all parameters and objects of
+  the first channel: the contact change at offset 38 (closing or opening; "closing and opening" is not known for a pair
+  and stays silent) counts for both inputs, the first input sends the value at offset 4 with the type at offset 20, the
+  second input the value at offset 8 with the type at offset 21, both on object 1. The additional object (object 3)
+  sends the value at offset 16 with the type at offset 23 for the first input and the value at offset 12 with the type
+  at offset 22 for the second input, with the time octets 8001h or 8000h; the lock object of the first channel stops
+  both inputs. An input whose type is no type of a value sends nothing and does not stop the other one. An incomplete
+  pair stays silent in both channels. The settings 25 and 26 are also the pair of the function "Switch" with the types
+  0 and 1; "Switch" as a pair is not known, it stays silent. If both inputs of a pair close in the same pass of the
+  main loop, only the last value goes on the bus.
+- Function "Values", subfunction "Send values by state", of one input (main type 0, settings 5, 8, 9 and 10 with the
+  types of a value at the offsets 20 and 21), evaluated from the loaded octets. The closed contact sends the value at
+  offset 8 with the type at offset 21, the open contact the value at offset 4 with the type at offset 20, both on object
+  1. Both types must be types of a value, else the input stays silent. The send delay (offset 36, seconds), the cycle
+  (offset 30 with the bit for cyclic sending) and the action after bus power return (offset 32) are the same as for
+  sending the contact state of the function "Switch" and use the same code; there is no additional object. The lock
+  object (object 6) always works; the octet at offset 44 is not read, the ETS does not offer it here, and the input
+  behaves as "Switch" with the octet 255: nothing is sent when the lock begins, contact changes are not sent while
+  locked, the cycle goes on and repeats the state the bus knew when the lock began, and nothing is sent when the lock
+  ends.
 
 ## Build
 
@@ -117,7 +161,8 @@ arm-none-eabi toolchain. The output is `cmake-build/rp2350-pico2/<config>/in2-sy
 
 Done: start-up, the object "In operation", the function "Switch" (switching, toggling, sending the contact state
 with delay, cycle and the action after bus power return) with additional object and lock object, and the functions
-"Dimming" and "Blinds/Shutter" (one input and two inputs as a pair).
+"Dimming" and "Blinds/Shutter" (one input and two inputs as a pair), the function "Scene" of one input, and the
+function "Values" with "Send values" (one input and two inputs as a pair) and "Send values by state" (one input).
 
 Not supported, the channel stays silent or the setting has no effect:
 
@@ -129,8 +174,13 @@ Not supported, the channel stays silent or the setting has no effect:
 - if two keys of a blinds pair send a telegram on the same object in the same pass of the main loop, only the last
   value goes on the bus;
 - a dim command that runs is not stopped when a download ends the application;
-- all other functions of the product (values, scenes, sequences, counters, switching with short and
-  long keypress), the logic, the LEDs and the ECO mode;
+- "Scene" with the setting "save scene" for both contact changes: its behaviour is not known;
+- the group control of "Send values" and the function "Push button short and long": both use the octets of the
+  additional object (offsets 23 and 30) with other settings, only object 1 sends;
+- "Switch" as a pair (settings 25 and 26): it is not known and stays silent;
+- if two keys of a pair of values close in the same pass of the main loop, only the last value goes on the bus;
+- all other functions of the product (toggling values and scenes, shifting values, tapping several times, sequences,
+  counters), the logic, the LEDs and the ECO mode;
 - the devices with 4 and 6 inputs, the device type of the parameters must be the two input device.
 
 The firmware evaluates the loaded octets. Where the product database only names codes, the behaviour is a reading of

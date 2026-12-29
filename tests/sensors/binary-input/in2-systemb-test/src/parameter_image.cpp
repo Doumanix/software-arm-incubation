@@ -58,6 +58,19 @@ namespace
     constexpr uint8_t CHANNELS_IN_IMAGE = 2; //!< the channels of the two input device
     constexpr uint8_t OBJECT_TYPE_SAME = 11;
     constexpr uint8_t OBJECT_TYPE_INVERTED = 12;
+    constexpr uint8_t MAIN_TYPE_SCENE = 3;
+    constexpr uint8_t SUB_TYPE_SCENE_RECALL = 0;
+    constexpr uint8_t SUB_TYPE_SCENE_RECALL_OR_SAVE = 1;
+    constexpr uint8_t SUB_TYPE_SCENE_RECALL_BOTH_EDGES = 3;
+    constexpr uint8_t SUB_TYPE_SCENE_SAVE_BOTH_EDGES = 4;
+    constexpr uint8_t TRIGGER_BOTH_EDGES = 2;
+    constexpr uint8_t SUB_TYPE_VALUES_SINGLE_EDGE = 29;
+    constexpr uint8_t SUB_TYPE_VALUES_BOTH_EDGES = 4;
+    constexpr uint8_t SUB_TYPE_VALUES_PAIR_FIRST = 25;
+    constexpr uint8_t SUB_TYPE_VALUES_PAIR_SECOND = 26;
+    constexpr uint8_t MAIN_TYPE_VALUES = 0;
+    constexpr uint32_t VALUE_FIELD_SIZE = 4;     //!< the octets of the field of a value
+    constexpr uint8_t VALUE_FIELD_UNUSED = 0xEE; //!< fills what the value does not use: it must not be read
 
     /// The value type of a contact state: @p sends, or "nothing" if the state sends nothing
     uint8_t valueTypeOf(const StateValue value, const uint8_t sends)
@@ -292,4 +305,95 @@ void ParameterImage::setDimming(const uint8_t channel, const DimInput input)
     setChannelOctet(channel, ChannelOffset::SUB_TYPE, subType);
     setChannelOctet(channel, ChannelOffset::DARKER_COMMAND, DEFAULT_DARKER_COMMAND);
     setChannelOctet(channel, ChannelOffset::BRIGHTER_COMMAND, DEFAULT_BRIGHTER_COMMAND);
+}
+
+void ParameterImage::setScene(const uint8_t channel, const SceneMode mode, const Trigger when, const uint8_t scene,
+                              const uint16_t time)
+{
+    uint8_t subType = SUB_TYPE_SCENE_RECALL;
+    uint8_t trigger = triggerValue(when);
+    if (mode == SceneMode::RecallBothEdges)
+    {
+        subType = SUB_TYPE_SCENE_RECALL_BOTH_EDGES;
+        trigger = TRIGGER_BOTH_EDGES;
+    }
+    else if (mode == SceneMode::RecallOrSave)
+    {
+        subType = SUB_TYPE_SCENE_RECALL_OR_SAVE;
+    }
+    else if (mode == SceneMode::SaveBothEdges)
+    {
+        subType = SUB_TYPE_SCENE_SAVE_BOTH_EDGES;
+        trigger = TRIGGER_BOTH_EDGES;
+    }
+
+    setChannelOctet(channel, ChannelOffset::MAIN_TYPE, MAIN_TYPE_SCENE);
+    setChannelOctet(channel, ChannelOffset::SUB_TYPE, subType);
+    setChannelOctet(channel, ChannelOffset::TRIGGER, trigger);
+    setChannelOctet(channel, ChannelOffset::SCENE_NUMBER, scene);
+    setChannelWord(channel, ChannelOffset::TIME, time);
+}
+
+static void setValueField(ParameterImage& image, const uint8_t channel, const uint32_t typeOffset,
+                          const uint32_t valueOffset, const ValueSetup& value)
+{
+    image.setChannelOctet(channel, typeOffset, value.type);
+    for (uint32_t index = 0; index < VALUE_FIELD_SIZE; index++)
+    {
+        uint8_t octet = VALUE_FIELD_UNUSED;
+        if (index < value.octets.size())
+        {
+            octet = value.octets[index];
+        }
+        image.setChannelOctet(channel, valueOffset + index, octet);
+    }
+}
+
+void ParameterImage::setValues(const uint8_t channel, const ValueEdges when, const ValueSetup& value)
+{
+    uint8_t subType = SUB_TYPE_VALUES_SINGLE_EDGE;
+    if (when == ValueEdges::Both)
+    {
+        subType = SUB_TYPE_VALUES_BOTH_EDGES;
+    }
+    setChannelOctet(channel, ChannelOffset::MAIN_TYPE, MAIN_TYPE_VALUES);
+    setChannelOctet(channel, ChannelOffset::SUB_TYPE, subType);
+    setChannelOctet(channel, ChannelOffset::TRIGGER, TRIGGER_CLOSING);
+    if (when == ValueEdges::Opening)
+    {
+        setChannelOctet(channel, ChannelOffset::TRIGGER, TRIGGER_OPENING);
+    }
+    setValueField(*this, channel, ChannelOffset::VALUE_TYPE, ChannelOffset::VALUE, value);
+}
+
+void ParameterImage::setAdditionalValue(const uint8_t channel, const ValueSetup& value, const uint16_t time)
+{
+    setChannelWord(channel, ChannelOffset::TIME, time);
+    setValueField(*this, channel, ChannelOffset::ADDITIONAL_TYPE, ChannelOffset::ADDITIONAL_VALUE, value);
+}
+
+void ParameterImage::setValuePair(const Trigger when, const ValueSetup& first, const ValueSetup& second)
+{
+    setChannelOctet(0, ChannelOffset::MAIN_TYPE, MAIN_TYPE_VALUES);
+    setChannelOctet(1, ChannelOffset::MAIN_TYPE, MAIN_TYPE_VALUES);
+    setChannelOctet(0, ChannelOffset::SUB_TYPE, SUB_TYPE_VALUES_PAIR_FIRST);
+    setChannelOctet(1, ChannelOffset::SUB_TYPE, SUB_TYPE_VALUES_PAIR_SECOND);
+    setChannelOctet(0, ChannelOffset::TRIGGER, triggerValue(when));
+    setValueField(*this, 0, ChannelOffset::VALUE_TYPE, ChannelOffset::VALUE, first);
+    setValueField(*this, 0, ChannelOffset::SECOND_VALUE_TYPE, ChannelOffset::SECOND_VALUE, second);
+}
+
+void ParameterImage::setValuePairAdditional(const uint16_t time, const ValueSetup& first, const ValueSetup& second)
+{
+    setChannelWord(0, ChannelOffset::TIME, time);
+    setValueField(*this, 0, ChannelOffset::ADDITIONAL_TYPE, ChannelOffset::ADDITIONAL_VALUE, first);
+    setValueField(*this, 0, ChannelOffset::SECOND_ADDITIONAL_TYPE, ChannelOffset::SECOND_ADDITIONAL_VALUE, second);
+}
+
+void ParameterImage::setValuesByState(const uint8_t channel, const ValueSetup& closed, const ValueSetup& open,
+                                      const SendStateSetup& timing)
+{
+    setSendState(channel, timing); // the settings of sending the contact state are those of the values as well
+    setValueField(*this, channel, ChannelOffset::CLOSED_VALUE_TYPE, ChannelOffset::CLOSED_VALUE, closed);
+    setValueField(*this, channel, ChannelOffset::VALUE_TYPE, ChannelOffset::VALUE, open);
 }
