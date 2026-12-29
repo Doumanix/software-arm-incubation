@@ -42,6 +42,9 @@ set(IN2_TEST_SRC
     src/test_blinds_pair.cpp
     src/test_blinds_pressed.cpp
     src/test_scene.cpp
+    src/value_cases.h
+    src/value_cases.cpp
+    src/test_values.cpp
 )
 
 # Application sources: all sources of the application folder
@@ -58,6 +61,8 @@ set(IN2_APP_SRC
     ${IN2_APP_DIR}/src/scene_function.cpp
     ${IN2_APP_DIR}/src/switch_function.cpp
     ${IN2_APP_DIR}/src/toggle_state.cpp
+    ${IN2_APP_DIR}/src/value_field.cpp
+    ${IN2_APP_DIR}/src/value_function.cpp
 )
 
 host_test_add_executable(${TARGET}

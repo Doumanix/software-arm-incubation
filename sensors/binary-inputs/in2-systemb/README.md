@@ -100,7 +100,7 @@ The constants are in `src/config.h`.
   two telegrams. With a pair, the other key does nothing while one key moves, not even when it is released. A lock
   that begins while such a key moves stops the move once and a key that is held then counts as released; for the other
   settings the move goes on.
-- Function "Scene" of one input (main type 3), evaluated from the loaded octets. The scene number is object 2 of the
+- Function "Scene" of one input (main type 3), evaluated from the loaded octets. The scene number is object 3 of the
   channel (DPT 17.001, or 18.001 with the save bit); the octet of the parameters is the number as it goes on the bus,
   0 is scene 1, 63 is scene 64. Without "save scene" (settings 0 and 3) the input recalls the scene as soon as the
   contact closes, opens or changes. With "save scene" (setting 1) the key is the contact after the closing (or opening)
@@ -111,6 +111,18 @@ The constants are in `src/config.h`.
   (object 6 of the channel, value 1 locks) always works: nothing is sent while the channel is locked, a key that is
   held counts as released, and acts after it is pressed again. That a short keypress recalls the scene when it is
   released is an assumption, the product database does not say it.
+- Function "Values", subfunction "Send values", of one input (main type 0, settings 29 and 4), evaluated from the
+  loaded octets. The value of the input (the field at offset 4) goes on object 1 of the channel when the contact closes
+  (setting 29, trigger 1), opens (setting 29, trigger 0) or changes (setting 4). The octet at offset 20 names the type:
+  14 is 1 bit, 15 is 2 bit, 16 is 1 octet, 18 and 19 are 2 octets, 20 is 3 octets. The field holds the octets as
+  they go on the bus; the firmware converts nothing. At most the octets of the type are read from the field, bits above
+  those of a 1 bit and 2 bit type are cleared. The value is written only to a group object of the matching object
+  type (1 bit, 2 bit, 1 octet, 2 octets or 3 octets; the size alone does not tell the first three apart),
+  any other object is left alone and nothing is sent. The additional object (object 3) sends a second value on the same
+  contact change, with a type (offset 23) and value (offset 16) of its own; it needs the time octets 8000h and a type of
+  a value. Any other time and the types 4 and 255 belong to the group control and to the function "Push button short
+  and long", which use the same octets and are not supported: then only object 1 sends. The lock object (object 6)
+  always works: nothing is sent while the channel is locked. A contact that is closed at the start sends nothing.
 
 ## Build
 
@@ -128,7 +140,8 @@ arm-none-eabi toolchain. The output is `cmake-build/rp2350-pico2/<config>/in2-sy
 
 Done: start-up, the object "In operation", the function "Switch" (switching, toggling, sending the contact state
 with delay, cycle and the action after bus power return) with additional object and lock object, and the functions
-"Dimming" and "Blinds/Shutter" (one input and two inputs as a pair), and the function "Scene" of one input.
+"Dimming" and "Blinds/Shutter" (one input and two inputs as a pair), the function "Scene" of one input, and the
+function "Values" with "Send values" of one input.
 
 Not supported, the channel stays silent or the setting has no effect:
 
@@ -141,8 +154,10 @@ Not supported, the channel stays silent or the setting has no effect:
   value goes on the bus;
 - a dim command that runs is not stopped when a download ends the application;
 - "Scene" with the setting "save scene" for both contact changes: its behaviour is not known;
-- all other functions of the product (values, sequences, counters, switching with short and long keypress), the
-  logic, the LEDs and the ECO mode;
+- the group control of "Send values" and the function "Push button short and long": both use the octets of the
+  additional object (offsets 23 and 30) with other settings, only object 1 sends;
+- all other functions of the product (toggling values and scenes, shifting values, tapping several times, sequences,
+  counters), the logic, the LEDs and the ECO mode;
 - the devices with 4 and 6 inputs, the device type of the parameters must be the two input device.
 
 The firmware evaluates the loaded octets. Where the product database only names codes, the behaviour is a reading of

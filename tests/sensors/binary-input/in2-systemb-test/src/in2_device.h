@@ -46,6 +46,9 @@ constexpr uint16_t OBJECT_BLIND_GROUP_STEP = 4; //!< group control "extra long":
 /// Objects of a channel that is set to a scene (numbers relative to its first object); the object 5 is as above
 constexpr uint16_t OBJECT_SCENE = 2; //!< the scene number, with the bit 80h: save the scene
 
+/// Objects of a channel that sends values (numbers relative to its first object); the object 5 is as above
+constexpr uint16_t OBJECT_VALUE = 0; //!< the value, of both inputs of a pair; OBJECT_ADDITIONAL (2) is the second value
+
 /// Number of the object @p relativeObject of @p channel (from 0)
 constexpr uint16_t channelObject(const uint8_t channel, const uint16_t relativeObject)
 {
@@ -117,6 +120,10 @@ public:
 
     /// The values of the group write telegrams the device has sent on the group address of an object
     [[nodiscard]] std::vector<unsigned> written(uint16_t objectNumber) const;
+
+    /// The data octets of the group write telegrams the device has sent on the group address of an object, in the order
+    /// they go on the bus (the value of a telegram of up to 6 bit is its only octet)
+    [[nodiscard]] std::vector<std::vector<uint8_t>> writtenData(uint16_t objectNumber) const;
 
     /// Changes a parameter of the loaded application in the user EEPROM (a partial download)
     void changeParameter(uint32_t offset, uint8_t value);

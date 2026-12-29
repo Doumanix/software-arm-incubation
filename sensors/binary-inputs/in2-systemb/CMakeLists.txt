@@ -61,6 +61,8 @@ set(IN2_SYSTEMB_SRC
     ${CMAKE_CURRENT_LIST_DIR}/src/scene_function.cpp
     ${CMAKE_CURRENT_LIST_DIR}/src/switch_function.cpp
     ${CMAKE_CURRENT_LIST_DIR}/src/toggle_state.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/src/value_field.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/src/value_function.cpp
 )
 
 add_executable(${target} ${IN2_SYSTEMB_SRC})

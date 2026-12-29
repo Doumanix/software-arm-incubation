@@ -151,6 +151,19 @@ std::vector<unsigned> In2Device::written(const uint16_t objectNumber) const
     return sentValues(objectAddress(objectNumber), APCI_GROUP_VALUE_WRITE_PDU);
 }
 
+std::vector<std::vector<uint8_t>> In2Device::writtenData(const uint16_t objectNumber) const
+{
+    std::vector<std::vector<uint8_t>> telegrams;
+    for (const SentTelegram& telegram: sentTelegrams())
+    {
+        if ((telegram.destination == objectAddress(objectNumber)) && (telegram.apci == APCI_GROUP_VALUE_WRITE_PDU))
+        {
+            telegrams.push_back(telegram.data);
+        }
+    }
+    return telegrams;
+}
+
 void In2Device::changeParameter(const uint32_t offset, const uint8_t value)
 {
     const auto& store = static_cast<UserEepromSYSTEMB*>(bcu.userEeprom)->store();

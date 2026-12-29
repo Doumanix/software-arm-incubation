@@ -46,7 +46,34 @@ namespace ChannelOffset
     constexpr uint32_t DARKER_COMMAND = 4;     //!< dimming: the dim command "darker"
     constexpr uint32_t BRIGHTER_COMMAND = 8;   //!< dimming: the dim command "brighter"
     constexpr uint32_t SCENE_NUMBER = 4;       //!< scene: the number on the bus, 0 is scene 1
+    constexpr uint32_t VALUE = 4;              //!< values: the field of the value, VALUE_TYPE is its type
 } // namespace ChannelOffset
+
+/// The octet that names the type of a value of the function "Values" (offset VALUE_TYPE and the like)
+namespace ValueType
+{
+    constexpr uint8_t ONE_BIT = 14;
+    constexpr uint8_t TWO_BITS = 15;
+    constexpr uint8_t ONE_OCTET = 16;
+    constexpr uint8_t TWO_OCTETS_FLOAT = 18;    //!< DPT 9
+    constexpr uint8_t TWO_OCTETS_UNSIGNED = 19; //!< DPT 7
+    constexpr uint8_t THREE_OCTETS = 20;        //!< RGB or HSV
+} // namespace ValueType
+
+/// A value of the function "Values": the octet with its type and the octets of its field, as the ETS writes them
+struct ValueSetup
+{
+    uint8_t type;
+    std::vector<uint8_t> octets; //!< from the first octet of the field; the other octets of the field are not used
+};
+
+/// The contact changes that send a value of one input
+enum class ValueEdges : uint8_t
+{
+    Closing,
+    Opening,
+    Both
+};
 
 /// Values of the product defaults
 constexpr uint16_t DEFAULT_STARTUP_DELAY_S = 2;
@@ -180,6 +207,13 @@ public:
     /// The channel is set to the function "Scene": scene number @p scene on the bus (0 is scene 1), the contact change
     /// @p when, the time for the long keypress @p time (0: basic setting)
     void setScene(uint8_t channel, SceneMode mode, Trigger when, uint8_t scene, uint16_t time = 0);
+
+    /// The channel sends @p value when @p when happens (the function "Values", "send values" of one input)
+    void setValues(uint8_t channel, ValueEdges when, const ValueSetup& value);
+
+    /// The channel with the function "Values" has an additional object that sends @p value; @p time is the octet
+    /// pair of the time for the long keypress, 8000h for the additional object
+    void setAdditionalValue(uint8_t channel, const ValueSetup& value, uint16_t time);
 
     /// The lock object works on @p channel; switching and toggling ignore @p behaviour
     void setLock(uint8_t channel, LockBehaviour behaviour);

@@ -64,6 +64,11 @@ namespace
     constexpr uint8_t SUB_TYPE_SCENE_RECALL_BOTH_EDGES = 3;
     constexpr uint8_t SUB_TYPE_SCENE_SAVE_BOTH_EDGES = 4;
     constexpr uint8_t TRIGGER_BOTH_EDGES = 2;
+    constexpr uint8_t SUB_TYPE_VALUES_SINGLE_EDGE = 29;
+    constexpr uint8_t SUB_TYPE_VALUES_BOTH_EDGES = 4;
+    constexpr uint8_t MAIN_TYPE_VALUES = 0;
+    constexpr uint32_t VALUE_FIELD_SIZE = 4;     //!< the octets of the field of a value
+    constexpr uint8_t VALUE_FIELD_UNUSED = 0xEE; //!< fills what the value does not use: it must not be read
 
     /// The value type of a contact state: @p sends, or "nothing" if the state sends nothing
     uint8_t valueTypeOf(const StateValue value, const uint8_t sends)
@@ -325,4 +330,42 @@ void ParameterImage::setScene(const uint8_t channel, const SceneMode mode, const
     setChannelOctet(channel, ChannelOffset::TRIGGER, trigger);
     setChannelOctet(channel, ChannelOffset::SCENE_NUMBER, scene);
     setChannelWord(channel, ChannelOffset::TIME, time);
+}
+
+static void setValueField(ParameterImage& image, const uint8_t channel, const uint32_t typeOffset,
+                          const uint32_t valueOffset, const ValueSetup& value)
+{
+    image.setChannelOctet(channel, typeOffset, value.type);
+    for (uint32_t index = 0; index < VALUE_FIELD_SIZE; index++)
+    {
+        uint8_t octet = VALUE_FIELD_UNUSED;
+        if (index < value.octets.size())
+        {
+            octet = value.octets[index];
+        }
+        image.setChannelOctet(channel, valueOffset + index, octet);
+    }
+}
+
+void ParameterImage::setValues(const uint8_t channel, const ValueEdges when, const ValueSetup& value)
+{
+    uint8_t subType = SUB_TYPE_VALUES_SINGLE_EDGE;
+    if (when == ValueEdges::Both)
+    {
+        subType = SUB_TYPE_VALUES_BOTH_EDGES;
+    }
+    setChannelOctet(channel, ChannelOffset::MAIN_TYPE, MAIN_TYPE_VALUES);
+    setChannelOctet(channel, ChannelOffset::SUB_TYPE, subType);
+    setChannelOctet(channel, ChannelOffset::TRIGGER, TRIGGER_CLOSING);
+    if (when == ValueEdges::Opening)
+    {
+        setChannelOctet(channel, ChannelOffset::TRIGGER, TRIGGER_OPENING);
+    }
+    setValueField(*this, channel, ChannelOffset::VALUE_TYPE, ChannelOffset::VALUE, value);
+}
+
+void ParameterImage::setAdditionalValue(const uint8_t channel, const ValueSetup& value, const uint16_t time)
+{
+    setChannelWord(channel, ChannelOffset::TIME, time);
+    setValueField(*this, channel, ChannelOffset::ADDITIONAL_TYPE, ChannelOffset::ADDITIONAL_VALUE, value);
 }
