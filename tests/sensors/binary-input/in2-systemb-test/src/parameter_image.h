@@ -45,6 +45,7 @@ namespace ChannelOffset
     constexpr uint32_t TRIGGER = 38;           //!< the contact change that triggers
     constexpr uint32_t DARKER_COMMAND = 4;     //!< dimming: the dim command "darker"
     constexpr uint32_t BRIGHTER_COMMAND = 8;   //!< dimming: the dim command "brighter"
+    constexpr uint32_t SCENE_NUMBER = 4;       //!< scene: the number on the bus, 0 is scene 1
 } // namespace ChannelOffset
 
 /// Values of the product defaults
@@ -96,6 +97,15 @@ enum class LockBehaviour : uint8_t
     SendClosed,        //!< the closed state is sent, a cycle goes on
     SendOpen,          //!< the open state is sent, a cycle goes on
     NoActionCycleStops //!< nothing is sent, the cycle stops while the channel is locked
+};
+
+/// What an input of the function "Scene" is set to
+enum class SceneMode : uint8_t
+{
+    Recall,          //!< recalls the scene when the contact closes or opens
+    RecallBothEdges, //!< recalls the scene with every contact change
+    RecallOrSave,    //!< short keypress recalls the scene, long keypress saves it
+    SaveBothEdges    //!< "save scene" with both contact changes: not known
 };
 
 /// What an input of the function "Dimming" is set to
@@ -166,6 +176,10 @@ public:
 
     /// The channel is set to the function "Blinds/Shutter" with the setting @p subType (BlindSubType)
     void setBlinds(uint8_t channel, uint8_t subType);
+
+    /// The channel is set to the function "Scene": scene number @p scene on the bus (0 is scene 1), the contact change
+    /// @p when, the time for the long keypress @p time (0: basic setting)
+    void setScene(uint8_t channel, SceneMode mode, Trigger when, uint8_t scene, uint16_t time = 0);
 
     /// The lock object works on @p channel; switching and toggling ignore @p behaviour
     void setLock(uint8_t channel, LockBehaviour behaviour);

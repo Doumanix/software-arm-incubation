@@ -100,6 +100,17 @@ The constants are in `src/config.h`.
   two telegrams. With a pair, the other key does nothing while one key moves, not even when it is released. A lock
   that begins while such a key moves stops the move once and a key that is held then counts as released; for the other
   settings the move goes on.
+- Function "Scene" of one input (main type 3), evaluated from the loaded octets. The scene number is object 2 of the
+  channel (DPT 17.001, or 18.001 with the save bit); the octet of the parameters is the number as it goes on the bus,
+  0 is scene 1, 63 is scene 64. Without "save scene" (settings 0 and 3) the input recalls the scene as soon as the
+  contact closes, opens or changes. With "save scene" (setting 1) the key is the contact after the closing (or opening)
+  the parameters name: a short keypress, released before the time for the long keypress has passed, recalls the scene
+  when the key is released, a long keypress sends the scene number with the bit 80h when the time has passed, once, and
+  the release afterwards sends nothing. The time is read as for dimming. "Save scene" with both contact changes
+  (setting 4) is not known, the channel stays silent. A key that is held at the start does nothing. The lock object
+  (object 6 of the channel, value 1 locks) always works: nothing is sent while the channel is locked, a key that is
+  held counts as released, and acts after it is pressed again. That a short keypress recalls the scene when it is
+  released is an assumption, the product database does not say it.
 
 ## Build
 
@@ -117,7 +128,7 @@ arm-none-eabi toolchain. The output is `cmake-build/rp2350-pico2/<config>/in2-sy
 
 Done: start-up, the object "In operation", the function "Switch" (switching, toggling, sending the contact state
 with delay, cycle and the action after bus power return) with additional object and lock object, and the functions
-"Dimming" and "Blinds/Shutter" (one input and two inputs as a pair).
+"Dimming" and "Blinds/Shutter" (one input and two inputs as a pair), and the function "Scene" of one input.
 
 Not supported, the channel stays silent or the setting has no effect:
 
@@ -129,8 +140,9 @@ Not supported, the channel stays silent or the setting has no effect:
 - if two keys of a blinds pair send a telegram on the same object in the same pass of the main loop, only the last
   value goes on the bus;
 - a dim command that runs is not stopped when a download ends the application;
-- all other functions of the product (values, scenes, sequences, counters, switching with short and
-  long keypress), the logic, the LEDs and the ECO mode;
+- "Scene" with the setting "save scene" for both contact changes: its behaviour is not known;
+- all other functions of the product (values, sequences, counters, switching with short and long keypress), the
+  logic, the LEDs and the ECO mode;
 - the devices with 4 and 6 inputs, the device type of the parameters must be the two input device.
 
 The firmware evaluates the loaded octets. Where the product database only names codes, the behaviour is a reading of

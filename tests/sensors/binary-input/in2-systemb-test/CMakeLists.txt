@@ -41,6 +41,7 @@ set(IN2_TEST_SRC
     src/test_blinds_lock.cpp
     src/test_blinds_pair.cpp
     src/test_blinds_pressed.cpp
+    src/test_scene.cpp
 )
 
 # Application sources: all sources of the application folder
@@ -54,6 +55,7 @@ set(IN2_APP_SRC
     ${IN2_APP_DIR}/src/input_channel.cpp
     ${IN2_APP_DIR}/src/long_keypress.cpp
     ${IN2_APP_DIR}/src/parameters.cpp
+    ${IN2_APP_DIR}/src/scene_function.cpp
     ${IN2_APP_DIR}/src/switch_function.cpp
     ${IN2_APP_DIR}/src/toggle_state.cpp
 )

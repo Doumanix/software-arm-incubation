@@ -25,6 +25,7 @@ time pass and check the telegrams it sends.
 | src/test_blinds_lock.cpp | "Blinds/Shutter" of one input that alternates its direction: the lock object |
 | src/test_blinds_pair.cpp | "Blinds/Shutter" of two inputs as a pair, with "Single Object Control" and the central object |
 | src/test_blinds_pressed.cpp | "Blinds/Shutter" with pressed = move, released = stop, one input and a pair |
+| src/test_scene.cpp | "Scene" of one input: recall, save with a long keypress, time, lock |
 
 ## Build
 

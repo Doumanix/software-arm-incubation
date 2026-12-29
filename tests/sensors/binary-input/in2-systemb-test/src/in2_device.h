@@ -43,6 +43,9 @@ constexpr uint16_t OBJECT_BLIND_STATUS = 2;     //!< status for toggling
 constexpr uint16_t OBJECT_BLIND_GROUP_MOVE = 3; //!< group control "extra long": move
 constexpr uint16_t OBJECT_BLIND_GROUP_STEP = 4; //!< group control "extra long": step
 
+/// Objects of a channel that is set to a scene (numbers relative to its first object); the object 5 is as above
+constexpr uint16_t OBJECT_SCENE = 2; //!< the scene number, with the bit 80h: save the scene
+
 /// Number of the object @p relativeObject of @p channel (from 0)
 constexpr uint16_t channelObject(const uint8_t channel, const uint16_t relativeObject)
 {

@@ -58,6 +58,12 @@ namespace
     constexpr uint8_t CHANNELS_IN_IMAGE = 2; //!< the channels of the two input device
     constexpr uint8_t OBJECT_TYPE_SAME = 11;
     constexpr uint8_t OBJECT_TYPE_INVERTED = 12;
+    constexpr uint8_t MAIN_TYPE_SCENE = 3;
+    constexpr uint8_t SUB_TYPE_SCENE_RECALL = 0;
+    constexpr uint8_t SUB_TYPE_SCENE_RECALL_OR_SAVE = 1;
+    constexpr uint8_t SUB_TYPE_SCENE_RECALL_BOTH_EDGES = 3;
+    constexpr uint8_t SUB_TYPE_SCENE_SAVE_BOTH_EDGES = 4;
+    constexpr uint8_t TRIGGER_BOTH_EDGES = 2;
 
     /// The value type of a contact state: @p sends, or "nothing" if the state sends nothing
     uint8_t valueTypeOf(const StateValue value, const uint8_t sends)
@@ -292,4 +298,31 @@ void ParameterImage::setDimming(const uint8_t channel, const DimInput input)
     setChannelOctet(channel, ChannelOffset::SUB_TYPE, subType);
     setChannelOctet(channel, ChannelOffset::DARKER_COMMAND, DEFAULT_DARKER_COMMAND);
     setChannelOctet(channel, ChannelOffset::BRIGHTER_COMMAND, DEFAULT_BRIGHTER_COMMAND);
+}
+
+void ParameterImage::setScene(const uint8_t channel, const SceneMode mode, const Trigger when, const uint8_t scene,
+                              const uint16_t time)
+{
+    uint8_t subType = SUB_TYPE_SCENE_RECALL;
+    uint8_t trigger = triggerValue(when);
+    if (mode == SceneMode::RecallBothEdges)
+    {
+        subType = SUB_TYPE_SCENE_RECALL_BOTH_EDGES;
+        trigger = TRIGGER_BOTH_EDGES;
+    }
+    else if (mode == SceneMode::RecallOrSave)
+    {
+        subType = SUB_TYPE_SCENE_RECALL_OR_SAVE;
+    }
+    else if (mode == SceneMode::SaveBothEdges)
+    {
+        subType = SUB_TYPE_SCENE_SAVE_BOTH_EDGES;
+        trigger = TRIGGER_BOTH_EDGES;
+    }
+
+    setChannelOctet(channel, ChannelOffset::MAIN_TYPE, MAIN_TYPE_SCENE);
+    setChannelOctet(channel, ChannelOffset::SUB_TYPE, subType);
+    setChannelOctet(channel, ChannelOffset::TRIGGER, trigger);
+    setChannelOctet(channel, ChannelOffset::SCENE_NUMBER, scene);
+    setChannelWord(channel, ChannelOffset::TIME, time);
 }

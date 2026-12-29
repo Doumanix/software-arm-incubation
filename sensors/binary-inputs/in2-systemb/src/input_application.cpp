@@ -91,6 +91,7 @@ void InputApplication::configure()
         const uint8_t partner = pairPartner(channel);
         dimmers[channel].configure(*bcu.comObjects, parameters, channel, dimmers[partner]);
         blinds[channel].configure(*bcu.comObjects, parameters, channel, blinds[partner]);
+        scenes[channel].configure(*bcu.comObjects, parameters, channel);
     }
     operationCycleMs = parameters.word(OPERATION_CYCLE_OFFSET) * MILLISECONDS_PER_MINUTE;
     startupDelay.start(parameters.word(STARTUP_DELAY_OFFSET) * MILLISECONDS_PER_SECOND);
@@ -126,6 +127,8 @@ void InputApplication::pollInputs()
             dimmers[channel].edge(edge);
             blinds[channel].poll();
             blinds[channel].edge(edge);
+            scenes[channel].poll(); // before edge(), like the dimming
+            scenes[channel].edge(edge);
         }
     }
 }
@@ -142,6 +145,7 @@ void InputApplication::routeUpdatedObjects()
             switches[channel].objectUpdated(channelObject);
             dimmers[channel].objectUpdated(channelObject);
             blinds[channel].objectUpdated(channelObject);
+            scenes[channel].objectUpdated(channelObject);
         }
         object = bcu.comObjects->nextUpdatedObject();
     }

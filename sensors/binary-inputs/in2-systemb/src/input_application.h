@@ -13,6 +13,7 @@
 #include "dim_function.h"
 #include "input_channel.h"
 #include "parameters.h"
+#include "scene_function.h"
 #include "switch_function.h"
 
 #include <sblib/timeout.h>
@@ -60,6 +61,7 @@ private:
     SwitchFunction switches[CHANNEL_COUNT];
     DimFunction dimmers[CHANNEL_COUNT];
     BlindFunction blinds[CHANNEL_COUNT];
+    SceneFunction scenes[CHANNEL_COUNT];
 };
 
 #endif /* IN2_SYSTEMB_INPUT_APPLICATION_H_ */
