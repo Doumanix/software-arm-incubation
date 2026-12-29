@@ -59,14 +59,15 @@ void ValueToggleFunction::configure(ComObjects& comObjectsInstance, const Applic
 
     // The inputs of a pair use the parameters, the objects, the lock and the list of the first channel
     uint8_t parameterChannel = channel;
-    if (isPair())
+    const bool pair = isPair();
+    if (pair)
     {
         parameterChannel = pairFirst(channel);
         firstObject = parameterChannel * OBJECTS_PER_CHANNEL;
-        if (!ChannelPair::isFirst(channel))
-        {
-            holder = &neighbour;
-        }
+    }
+    if (pair && !ChannelPair::isFirst(channel))
+    {
+        holder = &neighbour;
     }
     const bool triggerKnown = trigger.configure(parameters, parameterChannel);
     if (!triggerKnown || ((holder == this) && !values.configure(parameters, channel)))
@@ -77,15 +78,12 @@ void ValueToggleFunction::configure(ComObjects& comObjectsInstance, const Applic
     }
 
     key.configure(parameters, parameterChannel, LONG_TIME_OFFSET);
-    if (withLong)
+    uint32_t actionOffset = LONG_ACTION_OFFSET;
+    if (kind == Kind::PairPrevious)
     {
-        uint32_t actionOffset = LONG_ACTION_OFFSET;
-        if (kind == Kind::PairPrevious)
-        {
-            actionOffset = PREVIOUS_LONG_ACTION_OFFSET;
-        }
-        longAction = parameters.channelOctet(parameterChannel, actionOffset);
+        actionOffset = PREVIOUS_LONG_ACTION_OFFSET;
     }
+    longAction = parameters.channelOctet(parameterChannel, actionOffset);
 }
 
 ValueToggleFunction::Kind ValueToggleFunction::kindOf(const ApplicationParameters& parameters, const uint8_t channel)
@@ -206,22 +204,15 @@ void ValueToggleFunction::poll()
 void ValueToggleFunction::sendLongAction()
 {
     ToggleValueList& list = holder->values;
-    if ((longAction >= ACTION_FIRST_VALUE) && (longAction <= ACTION_LAST_VALUE))
+    const bool namesValue = (longAction >= ACTION_FIRST_VALUE) && (longAction <= ACTION_LAST_VALUE);
+    const uint8_t namedIndex = static_cast<uint8_t>(longAction - ACTION_FIRST_VALUE);
+    if (namesValue && list.hasValue(namedIndex))
     {
-        const uint8_t index = static_cast<uint8_t>(longAction - ACTION_FIRST_VALUE);
-        if (list.hasValue(index))
-        {
-            send(list.select(index));
-        }
+        send(list.select(namedIndex));
     }
     else if (longAction == ACTION_FIRST_OR_LAST)
     {
-        uint8_t index = 0;
-        if (list.onFirst())
-        {
-            index = list.lastIndex();
-        }
-        send(list.select(index));
+        sendFirstOrLast();
     }
     else if (longAction == ACTION_SEND_ZERO)
     {
@@ -237,9 +228,28 @@ void ValueToggleFunction::sendLongAction()
     }
 }
 
+void ValueToggleFunction::sendFirstOrLast()
+{
+    ToggleValueList& list = holder->values;
+    uint8_t index = 0;
+    if (list.onFirst())
+    {
+        index = list.lastIndex();
+    }
+    send(list.select(index));
+}
+
 void ValueToggleFunction::send(const ValueField& value)
 {
     value.send(*comObjects, firstObject + OBJECT_VALUE);
+}
+
+void ValueToggleFunction::setLocked(const bool newLocked)
+{
+    if (lock.set(newLocked) && lock.locked())
+    {
+        key.release();
+    }
 }
 
 void ValueToggleFunction::objectUpdated(const uint8_t channelObject)
@@ -250,10 +260,7 @@ void ValueToggleFunction::objectUpdated(const uint8_t channelObject)
     }
     if (channelObject == OBJECT_LOCK)
     {
-        if (lock.set(comObjects->objectRead(firstObject + OBJECT_LOCK) != 0) && lock.locked())
-        {
-            key.release();
-        }
+        setLocked(comObjects->objectRead(firstObject + OBJECT_LOCK) != 0);
         return;
     }
     if ((channelObject == OBJECT_STATUS) && values.hasStatus())

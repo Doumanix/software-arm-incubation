@@ -80,6 +80,12 @@ public:
 private:
     static constexpr uint8_t UNKNOWN_PLACE = 0xFF;
 
+    /// The place after the one of the last value that was sent: the first value of the list for an unknown place
+    [[nodiscard]] uint8_t nextPlace() const;
+
+    /// The place before it: the last value of the list for an unknown place
+    [[nodiscard]] uint8_t previousPlace() const;
+
     ValueField values[MAX_VALUES];
     ValueField zeroValue;
     uint8_t count = 0;

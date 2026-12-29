@@ -83,6 +83,8 @@ private:
     void press();
     void release();
     void sendLongAction();
+    void sendFirstOrLast();
+    void setLocked(bool newLocked);
     void send(const ValueField& value);
 
     ComObjects* comObjects = nullptr;

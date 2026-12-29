@@ -178,13 +178,14 @@ void TapFunction::poll()
         longValue.send(*comObjects, firstObject + OBJECT_LONG_VALUE);
         return;
     }
-    if ((counted > 0) && maxTime.expired())
+    const bool maxTimePassed = (counted > 0) && maxTime.expired();
+    if (maxTimePassed && key.held())
     {
-        if (key.held())
-        {
-            decide = true;
-            return;
-        }
+        decide = true; // the result is decided when the key is released or by the long keypress
+        return;
+    }
+    if (maxTimePassed)
+    {
         sendCounted();
     }
 }

@@ -74,6 +74,7 @@ private:
     [[nodiscard]] bool configureLimits(const ApplicationParameters& parameters, uint8_t channel);
     void press();
     void shift();
+    void setLocked(bool newLocked);
 
     ComObjects* comObjects = nullptr;
     int firstObject = 0;

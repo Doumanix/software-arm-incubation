@@ -100,41 +100,45 @@ void ToggleValueList::forgetPlace()
 
 const ValueField& ToggleValueList::step(const bool forward)
 {
-    const uint8_t last = lastIndex();
-    uint8_t target = 0;
+    if (forward)
+    {
+        return select(nextPlace());
+    }
+    return select(previousPlace());
+}
+
+uint8_t ToggleValueList::nextPlace() const
+{
     if (place == UNKNOWN_PLACE)
     {
-        target = 0;
-        if (!forward)
-        {
-            target = last;
-        }
+        return 0;
     }
-    else if (forward)
+    if (place < lastIndex())
     {
-        target = place;
-        if (place < last)
-        {
-            target = static_cast<uint8_t>(place + 1);
-        }
-        else if (overrun)
-        {
-            target = 0;
-        }
+        return static_cast<uint8_t>(place + 1);
     }
-    else
+    if (overrun)
     {
-        target = place;
-        if (place > 0)
-        {
-            target = static_cast<uint8_t>(place - 1);
-        }
-        else if (overrun)
-        {
-            target = last;
-        }
+        return 0;
     }
-    return select(target);
+    return place;
+}
+
+uint8_t ToggleValueList::previousPlace() const
+{
+    if (place == UNKNOWN_PLACE)
+    {
+        return lastIndex();
+    }
+    if (place > 0)
+    {
+        return static_cast<uint8_t>(place - 1);
+    }
+    if (overrun)
+    {
+        return lastIndex();
+    }
+    return place;
 }
 
 const ValueField& ToggleValueList::select(const uint8_t index)

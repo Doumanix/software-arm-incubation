@@ -191,6 +191,14 @@ void ValueShiftFunction::shift()
     }
 }
 
+void ValueShiftFunction::setLocked(const bool newLocked)
+{
+    if (lock.set(newLocked) && lock.locked())
+    {
+        key.release();
+    }
+}
+
 void ValueShiftFunction::objectUpdated(const uint8_t channelObject)
 {
     if ((kind == Kind::None) || (holder != this))
@@ -199,10 +207,7 @@ void ValueShiftFunction::objectUpdated(const uint8_t channelObject)
     }
     if (channelObject == OBJECT_LOCK)
     {
-        if (lock.set(comObjects->objectRead(firstObject + OBJECT_LOCK) != 0) && lock.locked())
-        {
-            key.release();
-        }
+        setLocked(comObjects->objectRead(firstObject + OBJECT_LOCK) != 0);
         return;
     }
     if ((channelObject == OBJECT_STATUS) && (comObjects->objectType(firstObject + OBJECT_STATUS) == BYTE_1))
