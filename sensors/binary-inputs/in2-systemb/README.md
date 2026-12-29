@@ -145,6 +145,27 @@ The constants are in `src/config.h`.
   second input the octet at offset 22 (0 is OFF, 1 is ON, 255 sends nothing). Any other time belongs to the group
   control, which is not supported: then only object 1 sends. An incomplete pair stays silent in both channels. A
   contact that is closed at the start sends nothing.
+- Function "Values", subfunction "Toggle values" and scenes, of one input (main type 0, setting 1 without and 3 with the
+  long keypress), evaluated from the loaded octets. The octet at offset 2 is the number of values minus 1 (2 to 4
+  values), the octet at offset 33 the type of all values: 1 is 2 bit, 2 is 1 octet, 10 is a scene (1 octet), 4 is DPT 9,
+  5 is DPT 7 and 6 is 3 octets (RGB or HSV); any other number or type stays silent. The values are the fields at the
+  offsets 4, 8, 12 and 16, as they go on the bus. Every keypress sends the next value on object 1; after the last value
+  the first one follows (the bit 0 of the octet at offset 45 is 1, overrun) or the last one is sent again (0, limit
+  stop). The first keypress after the start sends the first value (assumption). The contact change at offset 38 is the
+  contact that presses the key, 1 closing and 0 opening; any other value stays silent. Without the long keypress the
+  key acts when it is pressed. With it, a short keypress acts when the key is released (assumption) and a long keypress
+  when the time at offset 36 has passed, once; the release afterwards sends nothing. The action of the long keypress is
+  the octet at offset 23: 4 to 7 send the value 1 to 4 (only as far as the list has it), 13 sends the last value if the
+  first one was sent last and else the first one, 0 sends the value 0 of the type, 24 and 25 send OFF or ON on object 3
+  (1 bit), and 26 saves the scene: it sends the scene that was sent last with the bit 80h (nothing before the first
+  keypress, assumption). The actions 4 to 7 and 13 move the place in the list, the actions 0, 24, 25 and 26 leave it
+  (assumption); any other action sends nothing. The types 1 octet, DPT 9 and DPT 7 have a status object (object 2):
+  an object value that equals one of the values sets the place to the first such value, any other value makes the
+  place unknown like after the start (assumption); the parameter for the status at the start requests it, as for
+  toggling. The values go only on an object of the matching object type, as for "Send values". The lock object
+  (object 6) always works: nothing is sent while the channel is locked, a key that is held counts as released and acts
+  after it is pressed again, the status object is followed while locked. A key that is held at the start does nothing.
+  The "delay between switch-overs" of the scenes (offset 30) is not evaluated, its meaning is not known.
 - Function "Values", subfunction "Send values by state", of one input (main type 0, settings 5, 8, 9 and 10 with the
   types of a value at the offsets 20 and 21), evaluated from the loaded octets. The closed contact sends the value at
   offset 8 with the type at offset 21, the open contact the value at offset 4 with the type at offset 20, both on object
@@ -173,8 +194,8 @@ arm-none-eabi toolchain. The output is `cmake-build/rp2350-pico2/<config>/in2-sy
 Done: start-up, the object "In operation", the function "Switch" (switching, toggling, sending the contact state
 with delay, cycle and the action after bus power return, and switching as a pair) with additional object and lock
 object, and the functions "Dimming" and "Blinds/Shutter" (one input and two inputs as a pair), the function "Scene" of
-one input, and the function "Values" with "Send values" (one input and two inputs as a pair) and "Send values by
-state" (one input).
+one input, and the function "Values" with "Send values" (one input and two inputs as a pair), "Send values by
+state" and "Toggle values" (one input).
 
 Not supported, the channel stays silent or the setting has no effect:
 
@@ -190,8 +211,8 @@ Not supported, the channel stays silent or the setting has no effect:
 - the group control of "Send values" and the function "Push button short and long": both use the octets of the
   additional object (offsets 23 and 30) with other settings, only object 1 sends;
 - if two keys of a pair of values close in the same pass of the main loop, only the last value goes on the bus;
-- all other functions of the product (toggling values and scenes, shifting values, tapping several times, sequences,
-  counters), the logic, the LEDs and the ECO mode;
+- all other functions of the product (toggling values and scenes of two inputs as a pair, shifting values, tapping
+  several times, sequences, counters), the logic, the LEDs and the ECO mode;
 - the devices with 4 and 6 inputs, the device type of the parameters must be the two input device.
 
 The firmware evaluates the loaded octets. Where the product database only names codes, the behaviour is a reading of

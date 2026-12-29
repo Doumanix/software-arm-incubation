@@ -74,7 +74,8 @@ void ValueField::configureType(const uint8_t type, const ApplicationParameters& 
     {
         value = (value << OCTET_BITS) | parameters.channelOctet(channel, valueOffset + index);
     }
-    value &= valueType->valueMsk;
+    valueMsk = valueType->valueMsk;
+    value &= valueMsk;
     octets = valueType->octets;
     objectType = valueType->objectType;
 }
@@ -84,6 +85,38 @@ void ValueField::clear()
     octets = 0;
     objectType = BIT_1;
     value = 0;
+    valueMsk = 0;
+}
+
+void ValueField::configureConstant(const uint8_t type, const uint32_t newValue)
+{
+    clear();
+    const ValueType* valueType = findType(type);
+    if (valueType == nullptr)
+    {
+        return;
+    }
+
+    valueMsk = valueType->valueMsk;
+    value = newValue & valueMsk;
+    octets = valueType->octets;
+    objectType = valueType->objectType;
+}
+
+ValueField ValueField::withBits(const uint32_t bits) const
+{
+    ValueField copy = *this;
+    copy.value |= bits & valueMsk;
+    return copy;
+}
+
+bool ValueField::matches(ComObjects& comObjects, const int object) const
+{
+    if (!valid() || (comObjects.objectType(object) != objectType))
+    {
+        return false;
+    }
+    return (comObjects.objectRead(object) & valueMsk) == value;
 }
 
 bool ValueField::isValueType(const uint8_t type)

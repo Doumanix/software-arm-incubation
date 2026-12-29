@@ -18,6 +18,7 @@
 #include "switch_pair_function.h"
 #include "value_function.h"
 #include "value_state_function.h"
+#include "value_toggle_function.h"
 
 #include <sblib/timeout.h>
 
@@ -68,6 +69,7 @@ private:
     SwitchPairFunction switchPairs[CHANNEL_COUNT];
     ValueFunction values[CHANNEL_COUNT];
     ValueStateFunction valueStates[CHANNEL_COUNT];
+    ValueToggleFunction valueToggles[CHANNEL_COUNT];
 };
 
 #endif /* IN2_SYSTEMB_INPUT_APPLICATION_H_ */
