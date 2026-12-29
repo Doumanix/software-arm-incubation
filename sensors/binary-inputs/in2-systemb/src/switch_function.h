@@ -9,12 +9,12 @@
 #define IN2_SYSTEMB_SWITCH_FUNCTION_H_
 
 #include "channel_lock.h"
+#include "contact_state_sequence.h"
 #include "input_channel.h"
 #include "parameters.h"
 #include "toggle_state.h"
 
 #include <sblib/eib/com_objects.h>
-#include <sblib/timeout.h>
 
 #include <cstdint>
 
@@ -36,7 +36,7 @@
  *          bus knew when the lock began, or it stops. A running send delay ends with the lock. When the lock ends
  *          nothing is sent, the state of the contact counts from then on and the next cycle sends it.
  */
-class SwitchFunction
+class SwitchFunction : private ContactStateSender
 {
 public:
     /**
@@ -84,11 +84,8 @@ private:
     void configureSingleEdge(const ApplicationParameters& parameters, uint8_t channel);
     void configureBothEdges(const ApplicationParameters& parameters, uint8_t channel);
     void configureSendState(const ApplicationParameters& parameters, uint8_t channel, uint8_t subType);
-    void configureLock(const ApplicationParameters& parameters, uint8_t channel);
     void setLocked(bool newLocked);
-    void edgeState(bool closing);
-    void commitState(bool closed);
-    void sendState(bool closed);
+    void sendContactState(bool closed) override;
     void send(bool value);
 
     ComObjects* comObjects = nullptr;
@@ -106,22 +103,10 @@ private:
     bool closedValue = false;
     bool openSends = false; //!< an open contact sends openValue
     bool openValue = false;
-    bool delayClosed = false; //!< sending the closed state is delayed
-    bool delayOpen = false;   //!< sending the open state is delayed
-    uint32_t delayMs = 0;
-    bool sendClosedAtStart = false; //!< the closed state is sent after the start
-    bool sendOpenAtStart = false;   //!< the open state is sent after the start
-    uint32_t cycleMs = 0;           //!< 0: not cyclic
-    bool busClosed = false;         //!< the state the bus knows
-    bool pendingClosed = false;     //!< the state that waits for the send delay
-    Timeout delay;
-    Timeout cycle;
+    ContactStateSequence sequence;
 
     // Lock
     ChannelLock lock;
-    bool lockSendsClosed = false; //!< the state "closed" is sent when the lock begins
-    bool lockSendsOpen = false;   //!< the state "open" is sent when the lock begins
-    bool lockStopsCycle = false;  //!< no cyclic sending while locked
     bool inputClosed = false;     //!< the state of the contact
 };
 
