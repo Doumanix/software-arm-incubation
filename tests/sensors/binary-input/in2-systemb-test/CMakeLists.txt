@@ -50,6 +50,7 @@ set(IN2_TEST_SRC
     src/test_values_state.cpp
     src/test_value_toggle.cpp
     src/test_value_toggle_pair.cpp
+    src/test_value_shift.cpp
 )
 
 # Application sources: all sources of the application folder
@@ -72,6 +73,7 @@ set(IN2_APP_SRC
     ${IN2_APP_DIR}/src/toggle_state.cpp
     ${IN2_APP_DIR}/src/value_field.cpp
     ${IN2_APP_DIR}/src/value_function.cpp
+    ${IN2_APP_DIR}/src/value_shift_function.cpp
     ${IN2_APP_DIR}/src/value_state_function.cpp
     ${IN2_APP_DIR}/src/value_toggle_function.cpp
 )

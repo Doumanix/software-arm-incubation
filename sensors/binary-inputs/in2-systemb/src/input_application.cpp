@@ -96,6 +96,7 @@ void InputApplication::configure()
         values[channel].configure(*bcu.comObjects, parameters, channel, values[partner]);
         valueStates[channel].configure(*bcu.comObjects, parameters, channel);
         valueToggles[channel].configure(*bcu.comObjects, parameters, channel, valueToggles[partner]);
+        valueShifts[channel].configure(*bcu.comObjects, parameters, channel, valueShifts[partner]);
     }
     operationCycleMs = parameters.word(OPERATION_CYCLE_OFFSET) * MILLISECONDS_PER_MINUTE;
     startupDelay.start(parameters.word(STARTUP_DELAY_OFFSET) * MILLISECONDS_PER_SECOND);
@@ -115,6 +116,7 @@ void InputApplication::start()
         blinds[channel].start(readToggleStatus);
         valueStates[channel].start(inputs[channel].closed());
         valueToggles[channel].start(readToggleStatus);
+        valueShifts[channel].start(readToggleStatus);
     }
     sendInOperation();
 }
@@ -139,6 +141,8 @@ void InputApplication::pollInputs()
             values[channel].edge(edge);
             valueToggles[channel].poll(); // before edge(), like the scenes
             valueToggles[channel].edge(edge);
+            valueShifts[channel].poll(); // before edge(), like the toggling of values
+            valueShifts[channel].edge(edge);
             valueStates[channel].edge(edge);
             valueStates[channel].poll();
         }
@@ -162,6 +166,7 @@ void InputApplication::routeUpdatedObjects()
             values[channel].objectUpdated(channelObject);
             valueStates[channel].objectUpdated(channelObject);
             valueToggles[channel].objectUpdated(channelObject);
+            valueShifts[channel].objectUpdated(channelObject);
         }
         object = bcu.comObjects->nextUpdatedObject();
     }

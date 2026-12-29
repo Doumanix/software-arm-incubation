@@ -175,6 +175,23 @@ The constants are in `src/config.h`.
   octet at offset 22 and the input with the setting 20 from the octet at offset 23 (the texts "1. input" and "2. input"
   in the product database say so). The other settings, the status object and the lock are as for one input. An
   incomplete pair, and a pair of 22 with 19 or 20 with 21, stays silent in both channels.
+- Function "Values", subfunction "Shift value", of two inputs as a pair (main type 5, evaluated from the loaded
+  octets). The first channel is an even one with the setting 1 and the next channel has the setting 0 (the other way
+  round is no pair); the object type at offset 33 is 2 (1 octet; assumption: the product database fixes it). The pair
+  uses the parameters, the objects and the lock object of the first channel: the step (offset 4), the lower limit
+  (offset 12), the upper limit (offset 16) and the contact change at offset 38 (1 closing, 0 opening, any other value
+  stays silent). The first input moves one value of 1 octet up, the second one down. Every keypress moves the value by
+  a step at once, limits it to the lower and the upper limit and sends it on object 1; the value never leaves the
+  octet. At a limit the limit is sent again (assumption). The value starts as the lower limit (assumption); the status
+  object (object 4) sets it, also to a value outside of the limits, and the next step brings it back between them.
+  The parameter for the status at the start requests the status object, once. If the bits for the timers (octet at
+  offset 32, bits 6 and 7) are both set, a key that is held sends the next step every time of the octets at offset 30
+  (coded as the time for the long keypress), until the limit is sent or the key is released; if they are not both set,
+  there is no repetition. A step of 0 and a lower limit above the upper one stay silent, as does one input alone with
+  this function ("dimming in steps": its behaviour is not known). The value goes only on an object of 1 octet. The
+  lock object (object 6) always works: nothing is sent while the channel is locked, a repetition ends, the status
+  object is followed while locked. A key that is held at the start does nothing. If both keys close in the same pass
+  of the main loop, only the last value goes on the bus.
 - Function "Values", subfunction "Send values by state", of one input (main type 0, settings 5, 8, 9 and 10 with the
   types of a value at the offsets 20 and 21), evaluated from the loaded octets. The closed contact sends the value at
   offset 8 with the type at offset 21, the open contact the value at offset 4 with the type at offset 20, both on object
@@ -204,7 +221,7 @@ Done: start-up, the object "In operation", the function "Switch" (switching, tog
 with delay, cycle and the action after bus power return, and switching as a pair) with additional object and lock
 object, and the functions "Dimming" and "Blinds/Shutter" (one input and two inputs as a pair), the function "Scene" of
 one input, and the function "Values" with "Send values" (one input and two inputs as a pair), "Send values by
-state" (one input) and "Toggle values" (one input and two inputs as a pair).
+state" (one input), "Toggle values" (one input and two inputs as a pair) and "Shift value" (two inputs as a pair).
 
 Not supported, the channel stays silent or the setting has no effect:
 
@@ -220,8 +237,8 @@ Not supported, the channel stays silent or the setting has no effect:
 - the group control of "Send values" and the function "Push button short and long": both use the octets of the
   additional object (offsets 23 and 30) with other settings, only object 1 sends;
 - if two keys of a pair of values close in the same pass of the main loop, only the last value goes on the bus;
-- all other functions of the product (shifting values, tapping
-  several times, sequences, counters), the logic, the LEDs and the ECO mode;
+- all other functions of the product (tapping several times, sequences, counters), the logic, the LEDs and the ECO
+  mode;
 - the devices with 4 and 6 inputs, the device type of the parameters must be the two input device.
 
 The firmware evaluates the loaded octets. Where the product database only names codes, the behaviour is a reading of

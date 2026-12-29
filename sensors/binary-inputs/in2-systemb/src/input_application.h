@@ -17,6 +17,7 @@
 #include "switch_function.h"
 #include "switch_pair_function.h"
 #include "value_function.h"
+#include "value_shift_function.h"
 #include "value_state_function.h"
 #include "value_toggle_function.h"
 
@@ -68,6 +69,7 @@ private:
     SceneFunction scenes[CHANNEL_COUNT];
     SwitchPairFunction switchPairs[CHANNEL_COUNT];
     ValueFunction values[CHANNEL_COUNT];
+    ValueShiftFunction valueShifts[CHANNEL_COUNT];
     ValueStateFunction valueStates[CHANNEL_COUNT];
     ValueToggleFunction valueToggles[CHANNEL_COUNT];
 };
