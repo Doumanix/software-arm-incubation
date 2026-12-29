@@ -84,6 +84,15 @@ bool ToggleValueList::configure(const ApplicationParameters& parameters, const u
     return true;
 }
 
+void ToggleValueList::clear()
+{
+    count = 0;
+    scene = false;
+    statusObject = false;
+    zeroValue.clear();
+    forgetPlace();
+}
+
 void ToggleValueList::forgetPlace()
 {
     place = UNKNOWN_PLACE;

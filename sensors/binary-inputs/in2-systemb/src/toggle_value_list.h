@@ -40,6 +40,12 @@ public:
     /// The place of the last value is not known
     void forgetPlace();
 
+    /// Forgets all values: the list is not valid
+    void clear();
+
+    /// true if the list has values
+    [[nodiscard]] bool valid() const { return count != 0; }
+
     /**
      * @brief Takes the next or the previous value, the place moves to it.
      * @param forward  true for the next value, false for the previous one

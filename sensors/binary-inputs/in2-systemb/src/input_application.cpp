@@ -95,7 +95,7 @@ void InputApplication::configure()
         switchPairs[channel].configure(*bcu.comObjects, parameters, channel, switchPairs[partner]);
         values[channel].configure(*bcu.comObjects, parameters, channel, values[partner]);
         valueStates[channel].configure(*bcu.comObjects, parameters, channel);
-        valueToggles[channel].configure(*bcu.comObjects, parameters, channel);
+        valueToggles[channel].configure(*bcu.comObjects, parameters, channel, valueToggles[partner]);
     }
     operationCycleMs = parameters.word(OPERATION_CYCLE_OFFSET) * MILLISECONDS_PER_MINUTE;
     startupDelay.start(parameters.word(STARTUP_DELAY_OFFSET) * MILLISECONDS_PER_SECOND);

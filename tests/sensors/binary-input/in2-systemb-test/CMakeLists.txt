@@ -49,6 +49,7 @@ set(IN2_TEST_SRC
     src/test_values_pair.cpp
     src/test_values_state.cpp
     src/test_value_toggle.cpp
+    src/test_value_toggle_pair.cpp
 )
 
 # Application sources: all sources of the application folder

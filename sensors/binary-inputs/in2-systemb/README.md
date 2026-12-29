@@ -166,6 +166,15 @@ The constants are in `src/config.h`.
   (object 6) always works: nothing is sent while the channel is locked, a key that is held counts as released and acts
   after it is pressed again, the status object is followed while locked. A key that is held at the start does nothing.
   The "delay between switch-overs" of the scenes (offset 30) is not evaluated, its meaning is not known.
+  Two inputs toggle as a pair when they have the settings 22 and 21 (without the long keypress) or 20 and 19 (with
+  it), either way round; 22 and 20 send the next value, 21 and 19 the previous one. A pair uses the parameters, the
+  objects, the lock and one place in the list of the first channel, also the contact change and the time for the long
+  keypress. "Next" goes up and "previous" down; at both ends the overrun or the limit stop of the octet at offset 45
+  counts. With an unknown place "next" sends the first value and "previous" the last one, with the limit stop at the
+  ends as with the overrun (assumption). The input with the setting 19 takes the action of the long keypress from the
+  octet at offset 22 and the input with the setting 20 from the octet at offset 23 (the texts "1. input" and "2. input"
+  in the product database say so). The other settings, the status object and the lock are as for one input. An
+  incomplete pair, and a pair of 22 with 19 or 20 with 21, stays silent in both channels.
 - Function "Values", subfunction "Send values by state", of one input (main type 0, settings 5, 8, 9 and 10 with the
   types of a value at the offsets 20 and 21), evaluated from the loaded octets. The closed contact sends the value at
   offset 8 with the type at offset 21, the open contact the value at offset 4 with the type at offset 20, both on object
@@ -195,7 +204,7 @@ Done: start-up, the object "In operation", the function "Switch" (switching, tog
 with delay, cycle and the action after bus power return, and switching as a pair) with additional object and lock
 object, and the functions "Dimming" and "Blinds/Shutter" (one input and two inputs as a pair), the function "Scene" of
 one input, and the function "Values" with "Send values" (one input and two inputs as a pair), "Send values by
-state" and "Toggle values" (one input).
+state" (one input) and "Toggle values" (one input and two inputs as a pair).
 
 Not supported, the channel stays silent or the setting has no effect:
 
@@ -211,7 +220,7 @@ Not supported, the channel stays silent or the setting has no effect:
 - the group control of "Send values" and the function "Push button short and long": both use the octets of the
   additional object (offsets 23 and 30) with other settings, only object 1 sends;
 - if two keys of a pair of values close in the same pass of the main loop, only the last value goes on the bus;
-- all other functions of the product (toggling values and scenes of two inputs as a pair, shifting values, tapping
+- all other functions of the product (shifting values, tapping
   several times, sequences, counters), the logic, the LEDs and the ECO mode;
 - the devices with 4 and 6 inputs, the device type of the parameters must be the two input device.
 
