@@ -25,6 +25,14 @@
 class ValueField
 {
 public:
+    // The octets that name the type of a value
+    static constexpr uint8_t TYPE_BIT_1 = 14;
+    static constexpr uint8_t TYPE_BIT_2 = 15;
+    static constexpr uint8_t TYPE_OCTET_1 = 16;
+    static constexpr uint8_t TYPE_OCTETS_2_FLOAT = 18;    //!< DPT 9
+    static constexpr uint8_t TYPE_OCTETS_2_UNSIGNED = 19; //!< DPT 7
+    static constexpr uint8_t TYPE_OCTETS_3 = 20;          //!< RGB or HSV
+
     /**
      * @brief Reads the type and the value; a type this class does not know makes the field empty.
      * @param parameters   the loaded parameters
@@ -33,6 +41,15 @@ public:
      * @param valueOffset  the first octet of the field of the value
      */
     void configure(const ApplicationParameters& parameters, uint8_t channel, uint32_t typeOffset, uint32_t valueOffset);
+
+    /**
+     * @brief As configure(), with the type given as the octet that names it.
+     * @param type         the type of the value (14 to 20)
+     * @param parameters   the loaded parameters
+     * @param channel      the channel, from 0
+     * @param valueOffset  the first octet of the field of the value
+     */
+    void configureType(uint8_t type, const ApplicationParameters& parameters, uint8_t channel, uint32_t valueOffset);
 
     /// Forgets the value: the field is empty
     void clear();

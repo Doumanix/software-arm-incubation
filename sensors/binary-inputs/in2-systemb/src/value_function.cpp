@@ -8,6 +8,8 @@
 
 #include "value_function.h"
 
+#include "channel_pair.h"
+
 namespace
 {
     // Octets of the parameters of a channel; a pair keeps the values of both inputs in the first channel
@@ -91,15 +93,13 @@ ValueFunction::Kind ValueFunction::kindOf(const ApplicationParameters& parameter
     }
 
     // A pair needs the first input in an even channel and the second input in the next one
-    const uint8_t partner = pairPartner(channel);
-    const uint8_t partnerSubType = parameters.channelOctet(partner, CHANNEL_SUB_TYPE_OFFSET);
-    const bool partnerValues = parameters.channelOctet(partner, CHANNEL_MAIN_TYPE_OFFSET) == MAIN_TYPE_VALUES;
-    const bool firstChannel = (channel == pairFirst(channel));
-    if ((subType == SUB_TYPE_PAIR_FIRST) && firstChannel && partnerValues && (partnerSubType == SUB_TYPE_PAIR_SECOND))
+    const uint16_t partnerSubType = ChannelPair::partnerSetting(parameters, channel, MAIN_TYPE_VALUES);
+    const bool firstChannel = ChannelPair::isFirst(channel);
+    if ((subType == SUB_TYPE_PAIR_FIRST) && firstChannel && (partnerSubType == SUB_TYPE_PAIR_SECOND))
     {
         return Kind::PairFirst;
     }
-    if ((subType == SUB_TYPE_PAIR_SECOND) && !firstChannel && partnerValues && (partnerSubType == SUB_TYPE_PAIR_FIRST))
+    if ((subType == SUB_TYPE_PAIR_SECOND) && !firstChannel && (partnerSubType == SUB_TYPE_PAIR_FIRST))
     {
         return Kind::PairSecond;
     }

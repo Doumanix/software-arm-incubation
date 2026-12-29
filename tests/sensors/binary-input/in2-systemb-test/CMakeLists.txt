@@ -54,6 +54,7 @@ set(IN2_APP_SRC
     ${IN2_APP_DIR}/src/app_main.cpp
     ${IN2_APP_DIR}/src/blind_function.cpp
     ${IN2_APP_DIR}/src/channel_lock.cpp
+    ${IN2_APP_DIR}/src/channel_pair.cpp
     ${IN2_APP_DIR}/src/contact_state_sequence.cpp
     ${IN2_APP_DIR}/src/dim_function.cpp
     ${IN2_APP_DIR}/src/input_application.cpp

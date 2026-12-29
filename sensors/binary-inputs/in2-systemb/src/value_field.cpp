@@ -21,13 +21,6 @@ namespace
         uint32_t valueMsk;  //!< the bits of the field that belong to the type
     };
 
-    constexpr uint8_t TYPE_BIT_1 = 14;
-    constexpr uint8_t TYPE_BIT_2 = 15;
-    constexpr uint8_t TYPE_OCTET_1 = 16;
-    constexpr uint8_t TYPE_OCTETS_2_FLOAT = 18;
-    constexpr uint8_t TYPE_OCTETS_2_UNSIGNED = 19;
-    constexpr uint8_t TYPE_OCTETS_3 = 20;
-
     constexpr uint8_t ONE_OCTET = 1; //!< the number of octets of the types
     constexpr uint8_t TWO_OCTETS = 2;
     constexpr uint8_t THREE_OCTETS = 3;
@@ -39,12 +32,12 @@ namespace
     constexpr uint32_t THREE_OCTETS_Msk = 0xFFFFFF;
 
     constexpr ValueType VALUE_TYPES[] = {
-            {TYPE_BIT_1, ONE_OCTET, BIT_1, ONE_BIT_Msk},
-            {TYPE_BIT_2, ONE_OCTET, BIT_2, TWO_BITS_Msk},
-            {TYPE_OCTET_1, ONE_OCTET, BYTE_1, ONE_OCTET_Msk},
-            {TYPE_OCTETS_2_FLOAT, TWO_OCTETS, BYTE_2, TWO_OCTETS_Msk},
-            {TYPE_OCTETS_2_UNSIGNED, TWO_OCTETS, BYTE_2, TWO_OCTETS_Msk},
-            {TYPE_OCTETS_3, THREE_OCTETS, BYTE_3, THREE_OCTETS_Msk},
+            {ValueField::TYPE_BIT_1, ONE_OCTET, BIT_1, ONE_BIT_Msk},
+            {ValueField::TYPE_BIT_2, ONE_OCTET, BIT_2, TWO_BITS_Msk},
+            {ValueField::TYPE_OCTET_1, ONE_OCTET, BYTE_1, ONE_OCTET_Msk},
+            {ValueField::TYPE_OCTETS_2_FLOAT, TWO_OCTETS, BYTE_2, TWO_OCTETS_Msk},
+            {ValueField::TYPE_OCTETS_2_UNSIGNED, TWO_OCTETS, BYTE_2, TWO_OCTETS_Msk},
+            {ValueField::TYPE_OCTETS_3, THREE_OCTETS, BYTE_3, THREE_OCTETS_Msk},
     };
 
     /// The entry of @p type, nullptr if there is none
@@ -64,8 +57,14 @@ namespace
 void ValueField::configure(const ApplicationParameters& parameters, const uint8_t channel, const uint32_t typeOffset,
                            const uint32_t valueOffset)
 {
+    configureType(parameters.channelOctet(channel, typeOffset), parameters, channel, valueOffset);
+}
+
+void ValueField::configureType(const uint8_t type, const ApplicationParameters& parameters, const uint8_t channel,
+                               const uint32_t valueOffset)
+{
     clear();
-    const ValueType* valueType = findType(parameters.channelOctet(channel, typeOffset));
+    const ValueType* valueType = findType(type);
     if (valueType == nullptr)
     {
         return;

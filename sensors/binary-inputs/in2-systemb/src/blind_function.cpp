@@ -8,6 +8,8 @@
 
 #include "blind_function.h"
 
+#include "channel_pair.h"
+
 namespace
 {
     constexpr uint8_t MAIN_TYPE_BLINDS = 2;
@@ -121,12 +123,11 @@ bool BlindFunction::pairComplete(const ApplicationParameters& parameters, const 
                                  const uint8_t subType)
 {
     // A pair needs the other direction of the same setting in the other channel, else the input stays silent
-    const uint8_t partner = pairPartner(channel);
-    if (parameters.channelOctet(partner, CHANNEL_MAIN_TYPE_OFFSET) != MAIN_TYPE_BLINDS)
+    const uint16_t partnerSubType = ChannelPair::partnerSetting(parameters, channel, MAIN_TYPE_BLINDS);
+    if (partnerSubType == ChannelPair::NO_SETTING)
     {
         return false;
     }
-    const uint8_t partnerSubType = parameters.channelOctet(partner, CHANNEL_SUB_TYPE_OFFSET);
     return (subType ^ partnerSubType) == DIRECTION_Msk;
 }
 

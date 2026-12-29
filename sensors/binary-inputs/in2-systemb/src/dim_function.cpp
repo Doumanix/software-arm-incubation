@@ -8,6 +8,8 @@
 
 #include "dim_function.h"
 
+#include "channel_pair.h"
+
 namespace
 {
     // Octets of the parameters of a channel
@@ -92,13 +94,7 @@ DimFunction::Kind DimFunction::pairKind(const ApplicationParameters& parameters,
                                         const uint8_t subType)
 {
     // A pair needs the opposite setting of dimming in the other channel, else the input stays silent
-    const uint8_t partner = pairPartner(channel);
-    if (parameters.channelOctet(partner, CHANNEL_MAIN_TYPE_OFFSET) != MAIN_TYPE_DIMMING)
-    {
-        return Kind::None;
-    }
-
-    const uint8_t partnerSubType = parameters.channelOctet(partner, CHANNEL_SUB_TYPE_OFFSET);
+    const uint16_t partnerSubType = ChannelPair::partnerSetting(parameters, channel, MAIN_TYPE_DIMMING);
     if ((subType == SUB_TYPE_PAIR_BRIGHTER) && (partnerSubType == SUB_TYPE_PAIR_DARKER))
     {
         return Kind::PairBrighter;
