@@ -92,7 +92,7 @@ void InputApplication::configure()
         dimmers[channel].configure(*bcu.comObjects, parameters, channel, dimmers[partner]);
         blinds[channel].configure(*bcu.comObjects, parameters, channel, blinds[partner]);
         scenes[channel].configure(*bcu.comObjects, parameters, channel);
-        values[channel].configure(*bcu.comObjects, parameters, channel);
+        values[channel].configure(*bcu.comObjects, parameters, channel, values[partner]);
     }
     operationCycleMs = parameters.word(OPERATION_CYCLE_OFFSET) * MILLISECONDS_PER_MINUTE;
     startupDelay.start(parameters.word(STARTUP_DELAY_OFFSET) * MILLISECONDS_PER_SECOND);

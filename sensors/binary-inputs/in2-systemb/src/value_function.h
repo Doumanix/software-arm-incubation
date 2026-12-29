@@ -22,11 +22,18 @@
  * @details The function evaluates the octets of the parameter segment, not the selection of the ETS. A channel that is
  *          set to another function, or to a setting this class does not know, stays silent.
  *
- *          A contact change that the parameters name (closing, opening or both) sends the value of the input on
- *          object 0. The value goes on the bus as it is stored (ValueField). With the additional object (object 2) the
- *          same contact change sends a second value, with a type of its own. The additional object needs the time
- *          octets 8000h; any other time belongs to the group control and to the function "Push button short and
- *          long", which this class does not know: then only object 0 sends.
+ *          A contact change that the parameters name (closing, opening or, for one input, both) sends the value of the
+ *          input on object 0. The value goes on the bus as it is stored (ValueField). With the additional object
+ *          (object 2) the same contact change sends a second value, with a type of its own. The additional object
+ *          needs the time octets 8000h (8001h or 8000h for a pair); any other time belongs to the group control and to
+ *          the function "Push button short and long", which this class does not know: then only object 0 sends.
+ *
+ *          Two inputs form a pair when the first of them is an even channel with the setting "first input" and the
+ *          next channel has the setting "second input". Both inputs use the parameters of the first channel: the
+ *          contact change, the time and the values, the first input its own value and the second input the value that
+ *          the first channel keeps for it. They use the objects and the lock of the first channel, each input sends
+ *          its own value on them. An incomplete pair stays silent. An input whose value has no type of a value sends
+ *          nothing, the other input of the pair is not affected.
  *
  *          The lock object (+5, value 1: locked) stops the function: nothing is sent while the channel is locked.
  */
@@ -38,8 +45,10 @@ public:
      * @param comObjects  the group objects of the device
      * @param parameters  the loaded parameters
      * @param channel     the channel, from 0
+     * @param neighbour   the function of the other channel of the pair @p channel could belong to
      */
-    void configure(ComObjects& comObjects, const ApplicationParameters& parameters, uint8_t channel);
+    void configure(ComObjects& comObjects, const ApplicationParameters& parameters, uint8_t channel,
+                   ValueFunction& neighbour);
 
     /// The debounced input changed
     void edge(Edge input);
@@ -48,16 +57,28 @@ public:
     void objectUpdated(uint8_t channelObject);
 
 private:
+    enum class Kind : uint8_t
+    {
+        None,      //!< not this function or a setting that is not known: the channel stays silent
+        Single,    //!< one input
+        PairFirst, //!< the first input of a pair
+        PairSecond //!< the second input of a pair
+    };
+
+    [[nodiscard]] static Kind kindOf(const ApplicationParameters& parameters, uint8_t channel);
     [[nodiscard]] bool configureTrigger(const ApplicationParameters& parameters, uint8_t channel);
+    void configureValues(const ApplicationParameters& parameters, uint8_t channel);
+    [[nodiscard]] bool isPair() const;
 
     ComObjects* comObjects = nullptr;
     int firstObject = 0;
-    bool active = false;    //!< the channel has this function and a setting this class knows
+    Kind kind = Kind::None;
     bool onClosing = false; //!< the closing contact sends
     bool onOpening = false; //!< the opening contact sends
     ValueField value;       //!< sent on object 0
     ValueField additional;  //!< sent on object 2
     ChannelLock lock;
+    ValueFunction* lockHolder = nullptr; //!< the function whose lock object counts: this, or the first of a pair
 };
 
 #endif /* IN2_SYSTEMB_VALUE_FUNCTION_H_ */

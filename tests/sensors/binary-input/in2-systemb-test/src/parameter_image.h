@@ -47,6 +47,10 @@ namespace ChannelOffset
     constexpr uint32_t BRIGHTER_COMMAND = 8;   //!< dimming: the dim command "brighter"
     constexpr uint32_t SCENE_NUMBER = 4;       //!< scene: the number on the bus, 0 is scene 1
     constexpr uint32_t VALUE = 4;              //!< values: the field of the value, VALUE_TYPE is its type
+    constexpr uint32_t SECOND_VALUE = 8;       //!< values of a pair: the value of the second input
+    constexpr uint32_t SECOND_VALUE_TYPE = 21; //!< values of a pair: its type
+    constexpr uint32_t SECOND_ADDITIONAL_VALUE = 12; //!< values of a pair: the additional value of the second input
+    constexpr uint32_t SECOND_ADDITIONAL_TYPE = 22;  //!< values of a pair: its type
 } // namespace ChannelOffset
 
 /// The octet that names the type of a value of the function "Values" (offset VALUE_TYPE and the like)
@@ -214,6 +218,13 @@ public:
     /// The channel with the function "Values" has an additional object that sends @p value; @p time is the octet
     /// pair of the time for the long keypress, 8000h for the additional object
     void setAdditionalValue(uint8_t channel, const ValueSetup& value, uint16_t time);
+
+    /// The two channels are the inputs of a pair that sends @p first and @p second when @p when happens
+    void setValuePair(Trigger when, const ValueSetup& first, const ValueSetup& second);
+
+    /// The pair has an additional object that sends @p first for the first and @p second for the second input; @p time
+    /// is the octet pair of the time for the long keypress, 8001h or 8000h for the additional object
+    void setValuePairAdditional(uint16_t time, const ValueSetup& first, const ValueSetup& second);
 
     /// The lock object works on @p channel; switching and toggling ignore @p behaviour
     void setLock(uint8_t channel, LockBehaviour behaviour);

@@ -66,6 +66,8 @@ namespace
     constexpr uint8_t TRIGGER_BOTH_EDGES = 2;
     constexpr uint8_t SUB_TYPE_VALUES_SINGLE_EDGE = 29;
     constexpr uint8_t SUB_TYPE_VALUES_BOTH_EDGES = 4;
+    constexpr uint8_t SUB_TYPE_VALUES_PAIR_FIRST = 25;
+    constexpr uint8_t SUB_TYPE_VALUES_PAIR_SECOND = 26;
     constexpr uint8_t MAIN_TYPE_VALUES = 0;
     constexpr uint32_t VALUE_FIELD_SIZE = 4;     //!< the octets of the field of a value
     constexpr uint8_t VALUE_FIELD_UNUSED = 0xEE; //!< fills what the value does not use: it must not be read
@@ -368,4 +370,22 @@ void ParameterImage::setAdditionalValue(const uint8_t channel, const ValueSetup&
 {
     setChannelWord(channel, ChannelOffset::TIME, time);
     setValueField(*this, channel, ChannelOffset::ADDITIONAL_TYPE, ChannelOffset::ADDITIONAL_VALUE, value);
+}
+
+void ParameterImage::setValuePair(const Trigger when, const ValueSetup& first, const ValueSetup& second)
+{
+    setChannelOctet(0, ChannelOffset::MAIN_TYPE, MAIN_TYPE_VALUES);
+    setChannelOctet(1, ChannelOffset::MAIN_TYPE, MAIN_TYPE_VALUES);
+    setChannelOctet(0, ChannelOffset::SUB_TYPE, SUB_TYPE_VALUES_PAIR_FIRST);
+    setChannelOctet(1, ChannelOffset::SUB_TYPE, SUB_TYPE_VALUES_PAIR_SECOND);
+    setChannelOctet(0, ChannelOffset::TRIGGER, triggerValue(when));
+    setValueField(*this, 0, ChannelOffset::VALUE_TYPE, ChannelOffset::VALUE, first);
+    setValueField(*this, 0, ChannelOffset::SECOND_VALUE_TYPE, ChannelOffset::SECOND_VALUE, second);
+}
+
+void ParameterImage::setValuePairAdditional(const uint16_t time, const ValueSetup& first, const ValueSetup& second)
+{
+    setChannelWord(0, ChannelOffset::TIME, time);
+    setValueField(*this, 0, ChannelOffset::ADDITIONAL_TYPE, ChannelOffset::ADDITIONAL_VALUE, first);
+    setValueField(*this, 0, ChannelOffset::SECOND_ADDITIONAL_TYPE, ChannelOffset::SECOND_ADDITIONAL_VALUE, second);
 }

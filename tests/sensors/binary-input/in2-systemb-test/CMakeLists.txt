@@ -45,6 +45,7 @@ set(IN2_TEST_SRC
     src/value_cases.h
     src/value_cases.cpp
     src/test_values.cpp
+    src/test_values_pair.cpp
 )
 
 # Application sources: all sources of the application folder
