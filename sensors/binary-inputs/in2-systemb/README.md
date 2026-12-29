@@ -134,6 +134,16 @@ The constants are in `src/config.h`.
   pair stays silent in both channels. The settings 25 and 26 are also the pair of the function "Switch" with the types
   0 and 1; "Switch" as a pair is not known, it stays silent. If both inputs of a pair close in the same pass of the
   main loop, only the last value goes on the bus.
+- Function "Values", subfunction "Send values by state", of one input (main type 0, settings 5, 8, 9 and 10 with the
+  types of a value at the offsets 20 and 21), evaluated from the loaded octets. The closed contact sends the value at
+  offset 8 with the type at offset 21, the open contact the value at offset 4 with the type at offset 20, both on object
+  1. Both types must be types of a value, else the input stays silent. The send delay (offset 36, seconds), the cycle
+  (offset 30 with the bit for cyclic sending) and the action after bus power return (offset 32) are the same as for
+  sending the contact state of the function "Switch" and use the same code; there is no additional object. The lock
+  object (object 6) always works; the octet at offset 44 is not read, the ETS does not offer it here, and the input
+  behaves as "Switch" with the octet 255: nothing is sent when the lock begins, contact changes are not sent while
+  locked, the cycle goes on and repeats the state the bus knew when the lock began, and nothing is sent when the lock
+  ends.
 
 ## Build
 
@@ -152,7 +162,7 @@ arm-none-eabi toolchain. The output is `cmake-build/rp2350-pico2/<config>/in2-sy
 Done: start-up, the object "In operation", the function "Switch" (switching, toggling, sending the contact state
 with delay, cycle and the action after bus power return) with additional object and lock object, and the functions
 "Dimming" and "Blinds/Shutter" (one input and two inputs as a pair), the function "Scene" of one input, and the
-function "Values" with "Send values" (one input and two inputs as a pair).
+function "Values" with "Send values" (one input and two inputs as a pair) and "Send values by state" (one input).
 
 Not supported, the channel stays silent or the setting has no effect:
 

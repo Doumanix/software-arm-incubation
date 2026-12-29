@@ -28,6 +28,7 @@ time pass and check the telegrams it sends.
 | src/test_scene.cpp | "Scene" of one input: recall, save with a long keypress, time, lock |
 | src/test_values.cpp | "Values", "send values" of one input: types, edges, additional object, object size, lock |
 | src/test_values_pair.cpp | "Send values" of two inputs as a pair: values, additional object, incomplete pairs, lock |
+| src/test_values_state.cpp | "Send values by state" of one input: types, delay, cycle, start, lock |
 | src/value_cases.h/.cpp | the values of every type and the settings that mute "Values", for its tests |
 
 ## Build

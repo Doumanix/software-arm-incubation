@@ -226,6 +226,11 @@ public:
     /// is the octet pair of the time for the long keypress, 8001h or 8000h for the additional object
     void setValuePairAdditional(uint16_t time, const ValueSetup& first, const ValueSetup& second);
 
+    /// The channel sends @p closed when its contact is closed and @p open when it is open (the function "Values", "send
+    /// values by state"); the delay, the cycle and the action after bus power return are those of @p timing
+    void setValuesByState(uint8_t channel, const ValueSetup& closed, const ValueSetup& open,
+                          const SendStateSetup& timing);
+
     /// The lock object works on @p channel; switching and toggling ignore @p behaviour
     void setLock(uint8_t channel, LockBehaviour behaviour);
 

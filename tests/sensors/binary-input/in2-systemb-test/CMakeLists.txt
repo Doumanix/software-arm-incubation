@@ -46,6 +46,7 @@ set(IN2_TEST_SRC
     src/value_cases.cpp
     src/test_values.cpp
     src/test_values_pair.cpp
+    src/test_values_state.cpp
 )
 
 # Application sources: all sources of the application folder
@@ -64,6 +65,7 @@ set(IN2_APP_SRC
     ${IN2_APP_DIR}/src/toggle_state.cpp
     ${IN2_APP_DIR}/src/value_field.cpp
     ${IN2_APP_DIR}/src/value_function.cpp
+    ${IN2_APP_DIR}/src/value_state_function.cpp
 )
 
 host_test_add_executable(${TARGET}

@@ -389,3 +389,11 @@ void ParameterImage::setValuePairAdditional(const uint16_t time, const ValueSetu
     setValueField(*this, 0, ChannelOffset::ADDITIONAL_TYPE, ChannelOffset::ADDITIONAL_VALUE, first);
     setValueField(*this, 0, ChannelOffset::SECOND_ADDITIONAL_TYPE, ChannelOffset::SECOND_ADDITIONAL_VALUE, second);
 }
+
+void ParameterImage::setValuesByState(const uint8_t channel, const ValueSetup& closed, const ValueSetup& open,
+                                      const SendStateSetup& timing)
+{
+    setSendState(channel, timing); // the settings of sending the contact state are those of the values as well
+    setValueField(*this, channel, ChannelOffset::CLOSED_VALUE_TYPE, ChannelOffset::CLOSED_VALUE, closed);
+    setValueField(*this, channel, ChannelOffset::VALUE_TYPE, ChannelOffset::VALUE, open);
+}
