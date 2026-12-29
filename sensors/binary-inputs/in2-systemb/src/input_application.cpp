@@ -93,6 +93,7 @@ void InputApplication::configure()
         blinds[channel].configure(*bcu.comObjects, parameters, channel, blinds[partner]);
         scenes[channel].configure(*bcu.comObjects, parameters, channel);
         switchPairs[channel].configure(*bcu.comObjects, parameters, channel, switchPairs[partner]);
+        taps[channel].configure(*bcu.comObjects, parameters, channel);
         values[channel].configure(*bcu.comObjects, parameters, channel, values[partner]);
         valueStates[channel].configure(*bcu.comObjects, parameters, channel);
         valueToggles[channel].configure(*bcu.comObjects, parameters, channel, valueToggles[partner]);
@@ -138,6 +139,8 @@ void InputApplication::pollInputs()
             scenes[channel].poll(); // before edge(), like the dimming
             scenes[channel].edge(edge);
             switchPairs[channel].edge(edge);
+            taps[channel].poll(); // before edge(), like the scenes
+            taps[channel].edge(edge);
             values[channel].edge(edge);
             valueToggles[channel].poll(); // before edge(), like the scenes
             valueToggles[channel].edge(edge);
@@ -163,6 +166,7 @@ void InputApplication::routeUpdatedObjects()
             blinds[channel].objectUpdated(channelObject);
             scenes[channel].objectUpdated(channelObject);
             switchPairs[channel].objectUpdated(channelObject);
+            taps[channel].objectUpdated(channelObject);
             values[channel].objectUpdated(channelObject);
             valueStates[channel].objectUpdated(channelObject);
             valueToggles[channel].objectUpdated(channelObject);

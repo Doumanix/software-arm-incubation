@@ -51,6 +51,7 @@ set(IN2_TEST_SRC
     src/test_value_toggle.cpp
     src/test_value_toggle_pair.cpp
     src/test_value_shift.cpp
+    src/test_tap.cpp
 )
 
 # Application sources: all sources of the application folder
@@ -69,6 +70,7 @@ set(IN2_APP_SRC
     ${IN2_APP_DIR}/src/scene_function.cpp
     ${IN2_APP_DIR}/src/switch_function.cpp
     ${IN2_APP_DIR}/src/switch_pair_function.cpp
+    ${IN2_APP_DIR}/src/tap_function.cpp
     ${IN2_APP_DIR}/src/toggle_value_list.cpp
     ${IN2_APP_DIR}/src/toggle_state.cpp
     ${IN2_APP_DIR}/src/value_field.cpp

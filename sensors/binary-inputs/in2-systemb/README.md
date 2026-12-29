@@ -192,6 +192,23 @@ The constants are in `src/config.h`.
   lock object (object 6) always works: nothing is sent while the channel is locked, a repetition ends, the status
   object is followed while locked. A key that is held at the start does nothing. If both keys close in the same pass
   of the main loop, only the last value goes on the bus.
+- Function "Values", subfunction "Tap several times", of one input (main type 0, setting 27 for one object and 28 for
+  an object each), evaluated from the loaded octets. The octet at offset 2 is the most keypresses minus 1 (2 or 3
+  keypresses; any other number stays silent). The contact change at offset 38 is the contact that presses the key, 1
+  closing and 0 opening; any other value stays silent. The keypresses are counted as long as the next one follows
+  within the maximum time between two keypresses (offset 36, coded as the time for the long keypress); the time begins
+  again with every keypress that is counted, and a keypress exactly when the time ends is the first of a new count. The
+  number is sent once, when the time has passed or, with the most keypresses, at once (assumption). The value for 1, 2
+  and 3 keypresses is the field at the offset 4, 8 and 12 (as it goes on the bus); with setting 27 all of them go on
+  object 1 with the type at offset 20, with setting 28 on the objects 1, 2 and 3 with the types at the offsets 20, 21
+  and 22. A number of keypresses without a type of a value sends nothing. If the octet at offset 23 is a type of a value
+  (14 to 20), a long keypress sends the value of the field at offset 16 with this type on object 4 when the time at
+  offset 30 has passed; the keypresses counted before are dropped (assumption) and the release afterwards sends
+  nothing. A keypress then counts when the key is released, else when the contact makes it pressed. If the maximum time
+  ends while the key is held, the result is decided when the key is released (that keypress counts as well) or by the
+  long keypress (assumption). The lock object (object 6) always works: nothing is sent while the channel is locked,
+  the counted keypresses are dropped and a key that is held counts as released. A key that is held at the start does
+  nothing.
 - Function "Values", subfunction "Send values by state", of one input (main type 0, settings 5, 8, 9 and 10 with the
   types of a value at the offsets 20 and 21), evaluated from the loaded octets. The closed contact sends the value at
   offset 8 with the type at offset 21, the open contact the value at offset 4 with the type at offset 20, both on object
@@ -221,7 +238,8 @@ Done: start-up, the object "In operation", the function "Switch" (switching, tog
 with delay, cycle and the action after bus power return, and switching as a pair) with additional object and lock
 object, and the functions "Dimming" and "Blinds/Shutter" (one input and two inputs as a pair), the function "Scene" of
 one input, and the function "Values" with "Send values" (one input and two inputs as a pair), "Send values by
-state" (one input), "Toggle values" (one input and two inputs as a pair) and "Shift value" (two inputs as a pair).
+state" (one input), "Toggle values" (one input and two inputs as a pair), "Shift value" (two inputs as a pair) and
+"Tap several times" (one input).
 
 Not supported, the channel stays silent or the setting has no effect:
 
@@ -237,8 +255,7 @@ Not supported, the channel stays silent or the setting has no effect:
 - the group control of "Send values" and the function "Push button short and long": both use the octets of the
   additional object (offsets 23 and 30) with other settings, only object 1 sends;
 - if two keys of a pair of values close in the same pass of the main loop, only the last value goes on the bus;
-- all other functions of the product (tapping several times, sequences, counters), the logic, the LEDs and the ECO
-  mode;
+- all other functions of the product (sequences, counters), the logic, the LEDs and the ECO mode;
 - the devices with 4 and 6 inputs, the device type of the parameters must be the two input device.
 
 The firmware evaluates the loaded octets. Where the product database only names codes, the behaviour is a reading of

@@ -33,6 +33,7 @@ time pass and check the telegrams it sends.
 | src/test_value_toggle.cpp | "Toggle values" and scenes of one input: types, overrun and limit stop, long keypress and its actions, status |
 | src/test_value_toggle_pair.cpp | "Toggle values" and scenes of two inputs as a pair: both orders, ends, long actions, shared place |
 | src/test_value_shift.cpp | "Shift value" of two inputs as a pair: steps, limits, octet, repetition, status, lock |
+| src/test_tap.cpp | "Tap several times" of one input: one object and an object each, time, long keypress, lock |
 | src/value_cases.h/.cpp | the values of every type and the settings that mute "Values", for its tests |
 
 ## Build

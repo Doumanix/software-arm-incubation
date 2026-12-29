@@ -16,6 +16,7 @@
 #include "scene_function.h"
 #include "switch_function.h"
 #include "switch_pair_function.h"
+#include "tap_function.h"
 #include "value_function.h"
 #include "value_shift_function.h"
 #include "value_state_function.h"
@@ -68,6 +69,7 @@ private:
     BlindFunction blinds[CHANNEL_COUNT];
     SceneFunction scenes[CHANNEL_COUNT];
     SwitchPairFunction switchPairs[CHANNEL_COUNT];
+    TapFunction taps[CHANNEL_COUNT];
     ValueFunction values[CHANNEL_COUNT];
     ValueShiftFunction valueShifts[CHANNEL_COUNT];
     ValueStateFunction valueStates[CHANNEL_COUNT];
