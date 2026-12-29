@@ -15,6 +15,7 @@ time pass and check the telegrams it sends.
 | src/in2_fixture.h/.cpp | builds the global BCU again for each case |
 | src/test_start.cpp | no valid application, start-up delay, "In operation" |
 | src/test_switch.cpp | switching, debounce time, additional object, unsupported settings |
+| src/test_switch_pair.cpp | "Switch" of two inputs as a pair: codes, additional object, incomplete pairs, lock, start |
 | src/test_toggle.cpp | toggling, status object, additional object |
 | src/test_send_state.cpp | sending the contact state: values, delay, cycle, bus power return |
 | src/test_lock.cpp | the lock object and its behaviours |

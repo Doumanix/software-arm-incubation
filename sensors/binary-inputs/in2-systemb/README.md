@@ -132,8 +132,19 @@ The constants are in `src/config.h`.
   at offset 22 for the second input, with the time octets 8001h or 8000h; the lock object of the first channel stops
   both inputs. An input whose type is no type of a value sends nothing and does not stop the other one. An incomplete
   pair stays silent in both channels. The settings 25 and 26 are also the pair of the function "Switch" with the types
-  0 and 1; "Switch" as a pair is not known, it stays silent. If both inputs of a pair close in the same pass of the
-  main loop, only the last value goes on the bus.
+  0 and 1, see below. If both inputs of a pair close in the same pass of the main loop, only the last value goes on
+  the bus.
+- Function "Switch" of two inputs as a pair (main type 0, settings 25 and 26, evaluated from the loaded octets). The
+  first channel is an even one with the setting 25 and the next channel has the setting 26 (the other way round, or any
+  other setting, is no pair). The pair uses all parameters, objects and the lock object of the first channel; the
+  contact change at offset 38 (closing or opening, "closing and opening" is not known) counts for both inputs. The
+  octet at offset 20 is what the first input sends and the octet at offset 21 what the second input sends, both on object
+  1 as a bit: the code is the value, 0 is OFF and 1 is ON. If one of the two holds another value, the pair stays
+  silent (the types 14 to 20 are those of "Send values"). The additional object (object 3) sends a second value on
+  the same contact change, only with the time octets 8001h or 8000h: the first input sends the octet at offset 23, the
+  second input the octet at offset 22 (0 is OFF, 1 is ON, 255 sends nothing). Any other time belongs to the group
+  control, which is not supported: then only object 1 sends. An incomplete pair stays silent in both channels. A
+  contact that is closed at the start sends nothing.
 - Function "Values", subfunction "Send values by state", of one input (main type 0, settings 5, 8, 9 and 10 with the
   types of a value at the offsets 20 and 21), evaluated from the loaded octets. The closed contact sends the value at
   offset 8 with the type at offset 21, the open contact the value at offset 4 with the type at offset 20, both on object
@@ -160,9 +171,10 @@ arm-none-eabi toolchain. The output is `cmake-build/rp2350-pico2/<config>/in2-sy
 ## Scope and known gaps
 
 Done: start-up, the object "In operation", the function "Switch" (switching, toggling, sending the contact state
-with delay, cycle and the action after bus power return) with additional object and lock object, and the functions
-"Dimming" and "Blinds/Shutter" (one input and two inputs as a pair), the function "Scene" of one input, and the
-function "Values" with "Send values" (one input and two inputs as a pair) and "Send values by state" (one input).
+with delay, cycle and the action after bus power return, and switching as a pair) with additional object and lock
+object, and the functions "Dimming" and "Blinds/Shutter" (one input and two inputs as a pair), the function "Scene" of
+one input, and the function "Values" with "Send values" (one input and two inputs as a pair) and "Send values by
+state" (one input).
 
 Not supported, the channel stays silent or the setting has no effect:
 
@@ -177,7 +189,6 @@ Not supported, the channel stays silent or the setting has no effect:
 - "Scene" with the setting "save scene" for both contact changes: its behaviour is not known;
 - the group control of "Send values" and the function "Push button short and long": both use the octets of the
   additional object (offsets 23 and 30) with other settings, only object 1 sends;
-- "Switch" as a pair (settings 25 and 26): it is not known and stays silent;
 - if two keys of a pair of values close in the same pass of the main loop, only the last value goes on the bus;
 - all other functions of the product (toggling values and scenes, shifting values, tapping several times, sequences,
   counters), the logic, the LEDs and the ECO mode;

@@ -59,8 +59,10 @@ set(IN2_SYSTEMB_SRC
     ${CMAKE_CURRENT_LIST_DIR}/src/input_channel.cpp
     ${CMAKE_CURRENT_LIST_DIR}/src/long_keypress.cpp
     ${CMAKE_CURRENT_LIST_DIR}/src/parameters.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/src/press_trigger.cpp
     ${CMAKE_CURRENT_LIST_DIR}/src/scene_function.cpp
     ${CMAKE_CURRENT_LIST_DIR}/src/switch_function.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/src/switch_pair_function.cpp
     ${CMAKE_CURRENT_LIST_DIR}/src/toggle_state.cpp
     ${CMAKE_CURRENT_LIST_DIR}/src/value_field.cpp
     ${CMAKE_CURRENT_LIST_DIR}/src/value_function.cpp

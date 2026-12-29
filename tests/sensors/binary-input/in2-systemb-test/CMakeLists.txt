@@ -31,6 +31,7 @@ set(IN2_TEST_SRC
     src/in2_device.cpp
     src/test_start.cpp
     src/test_switch.cpp
+    src/test_switch_pair.cpp
     src/test_toggle.cpp
     src/test_send_state.cpp
     src/test_lock.cpp
@@ -61,8 +62,10 @@ set(IN2_APP_SRC
     ${IN2_APP_DIR}/src/input_channel.cpp
     ${IN2_APP_DIR}/src/long_keypress.cpp
     ${IN2_APP_DIR}/src/parameters.cpp
+    ${IN2_APP_DIR}/src/press_trigger.cpp
     ${IN2_APP_DIR}/src/scene_function.cpp
     ${IN2_APP_DIR}/src/switch_function.cpp
+    ${IN2_APP_DIR}/src/switch_pair_function.cpp
     ${IN2_APP_DIR}/src/toggle_state.cpp
     ${IN2_APP_DIR}/src/value_field.cpp
     ${IN2_APP_DIR}/src/value_function.cpp
