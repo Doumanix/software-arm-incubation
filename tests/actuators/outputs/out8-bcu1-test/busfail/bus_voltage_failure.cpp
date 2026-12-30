@@ -291,6 +291,60 @@ TEST_CASE_METHOD(Out8TestFixture, "OUT8 BUSFAIL - Failure and return during the 
     CHECK(device.probes().relayReleases == 0);
 }
 
+TEST_CASE_METHOD(Out8TestFixture, "OUT8 BUSFAIL - Cold start without bus voltage", "[BUSFAIL]")
+{
+    // The bus voltage is missing when setup() starts the monitor and comes after the failure time: the monitor reports
+    // a failure and a return while setup() waits for the bus voltage. The stored relay state (output 1 on) stays,
+    // the main loop starts the application once with it and reports every output once.
+    constexpr unsigned LOW_SAMPLES = 200; //!< more than the first 100 samples of the monitor and its failure time
+    BusFailDevice device;
+    unsigned lowSamples = 0;
+    unsigned preparedStores = 0;
+    WaitHook busVoltage(
+            [&device, &lowSamples, &preparedStores](bool)
+            {
+                if ((device.probes().monitorStarts == 0) || (lowSamples == LOW_SAMPLES))
+                {
+                    return false;
+                }
+                if (lowSamples == 0)
+                {
+                    // The cold start has erased the flash: construct the bus fail storage now, as the device does
+                    // before setup() reads it (StartPoint::BeforeRecall), and store output 1 on
+                    busFailReach(StartPoint::BeforeRecall);
+                    ApplicationData stored = {};
+                    stored.relaysstate = Output1;
+                    REQUIRE(AppNovSetting.StoreApplData(reinterpret_cast<unsigned char*>(&stored), sizeof(stored)));
+                    preparedStores = device.probes().stores;
+                    device.setBusVoltage(false);
+                }
+                lowSamples++;
+                if (lowSamples == LOW_SAMPLES)
+                {
+                    device.setBusVoltage(true);
+                }
+                return false;
+            });
+
+    device.powerUpKeepingSent(Out8Parameters());
+    REQUIRE(lowSamples == LOW_SAMPLES);
+    CHECK(device.probes().monitorStarts == 1);
+    CHECK(device.probes().stores == preparedStores);
+    CHECK(device.probes().recalls == 2);
+    CHECK(device.probes().begins == 2);
+    CHECK(device.probes().relayReleases == 1);
+    CHECK(device.probes().stops == 1);
+    CHECK(device.contacts() == Output1);
+    device.checkFeedbackSentOnce(Output1);
+
+    device.runFor(ReturnMs + StartMs);
+    device.settle();
+    CHECK(device.probes().stores == preparedStores);
+    CHECK(device.probes().relayReleases == 1);
+    CHECK(device.contacts() == Output1);
+    device.checkFeedbackSentOnce(Output1);
+}
+
 TEST_CASE_METHOD(Out8TestFixture, "OUT8 BUSFAIL - Short dips", "[BUSFAIL]")
 {
     // Dips shorter than the failure time (20 ms) are no failure; a dip during the return time (1500 ms) starts the

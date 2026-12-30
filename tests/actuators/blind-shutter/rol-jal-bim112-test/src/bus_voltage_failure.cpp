@@ -398,6 +398,61 @@ TEST_CASE_METHOD(RolJalTestFixture, "ROL-JAL BUSFAIL - Failure and return during
     CHECK(device.probes().inits == 0);
 }
 
+TEST_CASE_METHOD(RolJalTestFixture, "ROL-JAL BUSFAIL - Cold start without bus voltage", "[BUSFAIL]")
+{
+    // The bus voltage is missing when setup() starts the monitor and comes after the failure time: the monitor reports
+    // a failure and a return while setup() waits for the bus voltage. The stored position (channel 1 at the bottom)
+    // stays, the main loop starts the application once with it.
+    constexpr unsigned LOW_SAMPLES = 200; //!< more than the first 100 samples of the monitor and its failure time
+    RolJalDevice device;
+    unsigned lowSamples = 0;
+    unsigned preparedStores = 0;
+    WaitHook busVoltage(
+            [&device, &lowSamples, &preparedStores](bool)
+            {
+                if ((device.probes().monitorStarts == 0) || (lowSamples == LOW_SAMPLES))
+                {
+                    return false;
+                }
+                if (lowSamples == 0)
+                {
+                    // The cold start has erased the flash: construct the bus fail storage now, as the device does
+                    // before setup() reads it (StartPoint::BeforeRecall), and store channel 1 at the bottom
+                    busFailReach(StartPoint::BeforeRecall);
+                    ApplicationData stored = {};
+                    stored.channelPositions[0] = Bottom;
+                    REQUIRE(AppNovSetting.StoreApplData(reinterpret_cast<unsigned char*>(&stored), sizeof(stored)));
+                    preparedStores = device.probes().stores;
+                    device.setBusVoltage(false);
+                }
+                lowSamples++;
+                if (lowSamples == LOW_SAMPLES)
+                {
+                    device.setBusVoltage(true);
+                }
+                return false;
+            });
+
+    device.powerUp(RolJalParameters());
+    REQUIRE(lowSamples == LOW_SAMPLES);
+    CHECK(device.probes().monitorStarts == 1);
+    CHECK(device.probes().stores == preparedStores);
+    CHECK(device.probes().recalls == 2);
+    CHECK(device.probes().begins == 2);
+    CHECK(device.probes().inits == 2);
+    CHECK(device.probes().stops == 1);
+    CHECK(device.probes().stopsInsideBegin == 0);
+    CHECK(device.position(1) == Bottom);
+    CHECK(bcu.applicationRunning());
+
+    device.clearProbes();
+    device.runFor(ReturnMs + StartMs);
+    CHECK(device.probes().stores == 0);
+    CHECK(device.probes().inits == 0);
+    CHECK(device.relays() == 0);
+    CHECK(device.position(1) == Bottom);
+}
+
 TEST_CASE_METHOD(RolJalTestFixture, "ROL-JAL BUSFAIL - Late main loop", "[BUSFAIL]")
 {
     // The main loop comes long after the reported return (a long pass of it): it starts the application once
