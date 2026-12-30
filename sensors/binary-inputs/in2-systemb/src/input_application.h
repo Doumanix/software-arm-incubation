@@ -15,8 +15,12 @@
 #include "parameters.h"
 #include "scene_function.h"
 #include "switch_function.h"
+#include "switch_pair_function.h"
+#include "tap_function.h"
 #include "value_function.h"
+#include "value_shift_function.h"
 #include "value_state_function.h"
+#include "value_toggle_function.h"
 
 #include <sblib/timeout.h>
 
@@ -64,8 +68,12 @@ private:
     DimFunction dimmers[CHANNEL_COUNT];
     BlindFunction blinds[CHANNEL_COUNT];
     SceneFunction scenes[CHANNEL_COUNT];
+    SwitchPairFunction switchPairs[CHANNEL_COUNT];
+    TapFunction taps[CHANNEL_COUNT];
     ValueFunction values[CHANNEL_COUNT];
+    ValueShiftFunction valueShifts[CHANNEL_COUNT];
     ValueStateFunction valueStates[CHANNEL_COUNT];
+    ValueToggleFunction valueToggles[CHANNEL_COUNT];
 };
 
 #endif /* IN2_SYSTEMB_INPUT_APPLICATION_H_ */

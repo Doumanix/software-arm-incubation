@@ -10,8 +10,6 @@
 
 namespace
 {
-    constexpr uint32_t LONG_KEYPRESS_OFFSET = 30; //!< 16 bit, time for the long keypress of a channel
-
     // Octet of the general parameters
     constexpr uint32_t BASIC_LONG_KEYPRESS_OFFSET = 4; //!< 16 bit, time for the long keypress of all inputs
 
@@ -24,22 +22,34 @@ namespace
 
 void LongKeypress::configure(const ApplicationParameters& parameters, const uint8_t channel)
 {
+    configure(parameters, channel, LONG_KEYPRESS_OFFSET);
+}
+
+void LongKeypress::configure(const ApplicationParameters& parameters, const uint8_t channel, const uint32_t timeOffset)
+{
     release();
-    uint16_t time = parameters.channelWord(channel, LONG_KEYPRESS_OFFSET);
+    timeMs = decodeTimeMs(parameters, channel, timeOffset);
+}
+
+uint32_t LongKeypress::decodeTimeMs(const ApplicationParameters& parameters, const uint8_t channel,
+                                    const uint32_t timeOffset)
+{
+    uint16_t time = parameters.channelWord(channel, timeOffset);
     if (time == BASIC_SETTING)
     {
         time = parameters.word(BASIC_LONG_KEYPRESS_OFFSET);
     }
 
-    timeMs = (time & TIME_Msk) * MILLISECONDS_PER_SECOND;
+    uint32_t milliseconds = (time & TIME_Msk) * MILLISECONDS_PER_SECOND;
     if ((time & MILLISECONDS_Msk) != 0)
     {
-        timeMs = time & TIME_Msk;
+        milliseconds = time & TIME_Msk;
     }
-    if (timeMs < MIN_LONG_KEYPRESS_MS)
+    if (milliseconds < MIN_LONG_KEYPRESS_MS)
     {
-        timeMs = MIN_LONG_KEYPRESS_MS;
+        milliseconds = MIN_LONG_KEYPRESS_MS;
     }
+    return milliseconds;
 }
 
 void LongKeypress::press()

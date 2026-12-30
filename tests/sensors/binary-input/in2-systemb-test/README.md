@@ -15,6 +15,7 @@ time pass and check the telegrams it sends.
 | src/in2_fixture.h/.cpp | builds the global BCU again for each case |
 | src/test_start.cpp | no valid application, start-up delay, "In operation" |
 | src/test_switch.cpp | switching, debounce time, additional object, unsupported settings |
+| src/test_switch_pair.cpp | "Switch" of two inputs as a pair: codes, additional object, incomplete pairs, lock, start |
 | src/test_toggle.cpp | toggling, status object, additional object |
 | src/test_send_state.cpp | sending the contact state: values, delay, cycle, bus power return |
 | src/test_lock.cpp | the lock object and its behaviours |
@@ -29,6 +30,10 @@ time pass and check the telegrams it sends.
 | src/test_values.cpp | "Values", "send values" of one input: types, edges, additional object, object size, lock |
 | src/test_values_pair.cpp | "Send values" of two inputs as a pair: values, additional object, incomplete pairs, lock |
 | src/test_values_state.cpp | "Send values by state" of one input: types, delay, cycle, start, lock |
+| src/test_value_toggle.cpp | "Toggle values" and scenes of one input: types, overrun and limit stop, long keypress and its actions, status |
+| src/test_value_toggle_pair.cpp | "Toggle values" and scenes of two inputs as a pair: both orders, ends, long actions, shared place |
+| src/test_value_shift.cpp | "Shift value" of two inputs as a pair: steps, limits, octet, repetition, status, lock |
+| src/test_tap.cpp | "Tap several times" of one input: one object and an object each, time, long keypress, lock |
 | src/value_cases.h/.cpp | the values of every type and the settings that mute "Values", for its tests |
 
 ## Build

@@ -23,8 +23,18 @@
 class LongKeypress
 {
 public:
+    /// Octet of the channels with the time for the long keypress of most functions
+    static constexpr uint32_t LONG_KEYPRESS_OFFSET = 30;
+
     /// Reads the time for the long keypress of @p channel from the parameters and forgets a key that is held
     void configure(const ApplicationParameters& parameters, uint8_t channel);
+
+    /// As above, with the time at the octet @p timeOffset of the channel
+    void configure(const ApplicationParameters& parameters, uint8_t channel, uint32_t timeOffset);
+
+    /// The time at the octet @p timeOffset of @p channel in milliseconds, at least 1; 0 takes the basic setting
+    [[nodiscard]] static uint32_t decodeTimeMs(const ApplicationParameters& parameters, uint8_t channel,
+                                               uint32_t timeOffset);
 
     /// The key counts from now on and the time begins
     void press();

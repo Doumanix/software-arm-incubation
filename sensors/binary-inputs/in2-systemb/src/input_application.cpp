@@ -92,8 +92,12 @@ void InputApplication::configure()
         dimmers[channel].configure(*bcu.comObjects, parameters, channel, dimmers[partner]);
         blinds[channel].configure(*bcu.comObjects, parameters, channel, blinds[partner]);
         scenes[channel].configure(*bcu.comObjects, parameters, channel);
+        switchPairs[channel].configure(*bcu.comObjects, parameters, channel, switchPairs[partner]);
+        taps[channel].configure(*bcu.comObjects, parameters, channel);
         values[channel].configure(*bcu.comObjects, parameters, channel, values[partner]);
         valueStates[channel].configure(*bcu.comObjects, parameters, channel);
+        valueToggles[channel].configure(*bcu.comObjects, parameters, channel, valueToggles[partner]);
+        valueShifts[channel].configure(*bcu.comObjects, parameters, channel, valueShifts[partner]);
     }
     operationCycleMs = parameters.word(OPERATION_CYCLE_OFFSET) * MILLISECONDS_PER_MINUTE;
     startupDelay.start(parameters.word(STARTUP_DELAY_OFFSET) * MILLISECONDS_PER_SECOND);
@@ -112,6 +116,8 @@ void InputApplication::start()
         dimmers[channel].start(readToggleStatus);
         blinds[channel].start(readToggleStatus);
         valueStates[channel].start(inputs[channel].closed());
+        valueToggles[channel].start(readToggleStatus);
+        valueShifts[channel].start(readToggleStatus);
     }
     sendInOperation();
 }
@@ -132,7 +138,14 @@ void InputApplication::pollInputs()
             blinds[channel].edge(edge);
             scenes[channel].poll(); // before edge(), like the dimming
             scenes[channel].edge(edge);
+            switchPairs[channel].edge(edge);
+            taps[channel].poll(); // before edge(), like the scenes
+            taps[channel].edge(edge);
             values[channel].edge(edge);
+            valueToggles[channel].poll(); // before edge(), like the scenes
+            valueToggles[channel].edge(edge);
+            valueShifts[channel].poll(); // before edge(), like the toggling of values
+            valueShifts[channel].edge(edge);
             valueStates[channel].edge(edge);
             valueStates[channel].poll();
         }
@@ -152,8 +165,12 @@ void InputApplication::routeUpdatedObjects()
             dimmers[channel].objectUpdated(channelObject);
             blinds[channel].objectUpdated(channelObject);
             scenes[channel].objectUpdated(channelObject);
+            switchPairs[channel].objectUpdated(channelObject);
+            taps[channel].objectUpdated(channelObject);
             values[channel].objectUpdated(channelObject);
             valueStates[channel].objectUpdated(channelObject);
+            valueToggles[channel].objectUpdated(channelObject);
+            valueShifts[channel].objectUpdated(channelObject);
         }
         object = bcu.comObjects->nextUpdatedObject();
     }

@@ -229,21 +229,6 @@ TEST_CASE_METHOD(In2TestFixture, "The second input in the first channel and the 
     CHECK(device.sentCount() == 0);
 }
 
-TEST_CASE_METHOD(In2TestFixture, "Switching as a pair is not known and stays silent", "[values-pair]")
-{
-    // The types 0 and 1 of the settings 25 and 26 are the pair of the function "Switch"
-    constexpr uint8_t TYPE_SWITCH_OFF = 0;
-    constexpr uint8_t TYPE_SWITCH_ON = 1;
-    ParameterImage image;
-    image.setValuePair(Trigger::Closing, {TYPE_SWITCH_OFF, {0}}, {TYPE_SWITCH_ON, {1}});
-    In2Device device;
-    startPair(device, image, pairObjects(BIT_1, BIT_1));
-
-    device.moveContact(0, true);
-    device.moveContact(1, true);
-    CHECK(device.sentCount() == 0);
-}
-
 TEST_CASE_METHOD(In2TestFixture, "A pair with the contact change closing and opening stays silent", "[values-pair]")
 {
     ParameterImage image;
