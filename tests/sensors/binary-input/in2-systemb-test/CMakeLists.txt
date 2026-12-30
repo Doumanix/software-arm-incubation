@@ -106,3 +106,40 @@ target_compile_definitions(${TARGET} PRIVATE
 )
 
 host_test_add_cases(${TARGET} in2)
+
+# The devices with more inputs: the same application sources and test scaffold with the number of inputs set, and the
+# cases of test_variant.cpp, which are not in the program above. One small program each, registered as
+# in<n>_complete_suite. The CI builds the target of this project only, so it depends on them.
+set(IN2_VARIANT_TEST_SRC
+    src/main.cpp
+    src/in2_fixture.h
+    src/in2_fixture.cpp
+    src/parameter_image.h
+    src/parameter_image.cpp
+    src/variant_table.h
+    src/ets_download.h
+    src/ets_download.cpp
+    src/in2_device.h
+    src/in2_device.cpp
+    src/test_variant.cpp
+)
+
+function(in2_add_variant_test inputs)
+    set(variant_target in${inputs}-systemb-test_${SBLIB_ARCHITECTURE})
+    host_test_add_executable(${variant_target}
+        ${HOST_TEST_SCENARIO_SOURCES}
+        ${IN2_VARIANT_TEST_SRC}
+        ${IN2_APP_SRC}
+    )
+    target_include_directories(${variant_target} PRIVATE ${IN2_APP_DIR}/src)
+    target_compile_definitions(${variant_target} PRIVATE __LPC11XX__ IN2_SYSTEMB_INPUTS=${inputs})
+    # an own output directory: the cases write their JUnit report next to the program, ctest -j must not mix them up
+    set_target_properties(${variant_target} PROPERTIES
+        RUNTIME_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/in${inputs}/$<CONFIG>")
+    host_test_add_cases(${variant_target} in${inputs})
+    add_dependencies(${TARGET} ${variant_target})
+endfunction()
+
+foreach(inputs 4)
+    in2_add_variant_test(${inputs})
+endforeach()

@@ -39,6 +39,7 @@ time pass and check the telegrams it sends.
 | src/test_short_long_pair.cpp | "Switch/Send values short/long" of two inputs as a pair: values, toggling, incomplete pairs, lock, download |
 | src/test_group_control.cpp | The group control "long" and "extra long" of "Switch" and "Send values", one input and a pair |
 | src/value_cases.h/.cpp | the values of every type and the settings that mute "Values", for its tests |
+| src/test_variant.cpp | only in the programs for four and six inputs: number and position of the channels, hardware type, device types, last pair, memory |
 
 ## Build
 
@@ -49,3 +50,11 @@ cmake --build --preset debug-x64
 
 The application is compiled from `sensors/binary-inputs/in2-systemb` without change. The project sets the size of the
 System B user EEPROM to 4096 octets like the application.
+
+The program `in2-systemb-test_x64` is built for two inputs. The program `in4-systemb-test_x64` (CTest
+`in4_complete_suite`) is built from the same sources for four inputs with `IN2_SYSTEMB_INPUTS`; it runs only the cases
+of `src/test_variant.cpp` and is built together with the first program. The host emulation connects the contacts of the
+channels to PIO2_3, PIO2_2, PIO2_4, PIO2_5, PIO2_7 and PIO2_8 (`In2Device::setContact`).
+Each variant program has its own output directory (`in4/Release`, next to it the JUnit report), so `ctest -j` does not
+mix up the results. The device type, the last octet of the hardware type and the number of channels the tests expect are
+in `src/variant_table.h`, not taken from the application.

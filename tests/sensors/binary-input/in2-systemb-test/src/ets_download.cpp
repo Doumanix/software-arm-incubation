@@ -18,12 +18,7 @@
 
 namespace
 {
-    // Group object table: number of descriptors of the ETS product (KNX 03_05_01 4.18.6.2.4.1.1 Table 86 and 87)
-    constexpr uint16_t GROUP_OBJECT_COUNT = 277;
-    constexpr uint32_t LENGTH_FIELD_SIZE = 2;
-    constexpr uint32_t DESCRIPTOR_SIZE = 2;
     constexpr uint32_t TYPE_INDEX = 1; // the octet of the descriptor behind the flags
-    constexpr uint32_t ASSOCIATION_SIZE = 4;
     constexpr unsigned int OCTET_BITS = 8;
 
     // The tables of the interface objects (KNX 03_05_03 3.9.3.3)
@@ -53,6 +48,7 @@ namespace
     constexpr uint8_t MEMORY_WRITE = 0x80;
     constexpr uint8_t MEMORY_RESPONSE = 0x40;
     constexpr uint8_t PROPERTY_APCI_HIGH = 0x03;
+    constexpr uint8_t PROPERTY_VALUE_READ = 0xD5;
     constexpr uint8_t PROPERTY_VALUE_WRITE = 0xD7;
     constexpr uint8_t PROPERTY_VALUE_RESPONSE = 0xD6;
     constexpr uint8_t PROPERTY_COUNT_ONE = 0x10; // one element in the upper nibble, the start index 1 follows
@@ -119,6 +115,15 @@ namespace
             request.insert(request.end(), data.begin(), data.end());
             Apdu response = {PROPERTY_VALUE_RESPONSE, object, property, PROPERTY_COUNT_ONE, PROPERTY_START_ONE};
             response.insert(response.end(), readBack.begin(), readBack.end());
+            exchange(PROPERTY_APCI_HIGH, request, response);
+        }
+
+        /// A_PropertyValue_Read of one element, the device answers with @p value
+        void propertyRead(const uint8_t object, const uint8_t property, const Apdu& value)
+        {
+            const Apdu request = {PROPERTY_VALUE_READ, object, property, PROPERTY_COUNT_ONE, PROPERTY_START_ONE};
+            Apdu response = {PROPERTY_VALUE_RESPONSE, object, property, PROPERTY_COUNT_ONE, PROPERTY_START_ONE};
+            response.insert(response.end(), value.begin(), value.end());
             exchange(PROPERTY_APCI_HIGH, request, response);
         }
 
@@ -202,6 +207,16 @@ namespace
         bcuUnderTest->setOwnAddress(DEVICE_ADDRESS);
         bcuUnderTest->userRam->deviceControl() |= DEVCTRL_MEM_AUTO_RESPONSE;
         telegramPreparation(bcuUnderTest, steps, stepCount);
+    }
+
+    /// Runs the steps of @p builder as the Test_Case of the application
+    void runLikeEts(SYSTEMB& device, const char* name, DownloadBuilder& builder)
+    {
+        std::vector<Telegram> steps = builder.steps();
+        Test_Case test_case = {name,    MANUFACTURER_ID, APPLICATION_NUMBER, APPLICATION_VERSION, 0,
+                               nullptr, downloadSetup,   nullptr,            nullptr,             nullptr,
+                               steps.data()};
+        executeTestOnBcu(&device, &test_case);
     }
 
     std::vector<uint8_t> tableWithLength(const uint16_t entries, const std::vector<uint8_t>& content)
@@ -302,17 +317,14 @@ void downloadLikeEts(SYSTEMB& device, const EtsApplication& application)
         download.loadEvent(object, EVENT_LOAD_COMPLETED, STATE_LOADED);
     }
 
-    std::vector<Telegram> steps = download.steps();
-    Test_Case download_case = {"Download like the ETS",
-                               MANUFACTURER_ID,
-                               APPLICATION_NUMBER,
-                               APPLICATION_VERSION,
-                               0,
-                               nullptr,
-                               downloadSetup,
-                               nullptr,
-                               nullptr,
-                               nullptr,
-                               steps.data()};
-    executeTestOnBcu(&device, &download_case);
+    runLikeEts(device, "Download like the ETS", download);
+}
+
+void readPropertyLikeEts(SYSTEMB& device, const uint8_t objectIdx, const uint8_t propertyId,
+                         const std::vector<uint8_t>& value)
+{
+    DownloadBuilder read;
+    read.connect();
+    read.propertyRead(objectIdx, propertyId, value);
+    runLikeEts(device, "Read a property like the ETS", read);
 }
