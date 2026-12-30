@@ -57,6 +57,7 @@ set(IN2_SYSTEMB_SRC
     ${CMAKE_CURRENT_LIST_DIR}/src/key_stages.cpp
     ${CMAKE_CURRENT_LIST_DIR}/src/contact_state_sequence.cpp
     ${CMAKE_CURRENT_LIST_DIR}/src/dim_function.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/src/group_control.cpp
     ${CMAKE_CURRENT_LIST_DIR}/src/input_application.cpp
     ${CMAKE_CURRENT_LIST_DIR}/src/input_channel.cpp
     ${CMAKE_CURRENT_LIST_DIR}/src/long_keypress.cpp

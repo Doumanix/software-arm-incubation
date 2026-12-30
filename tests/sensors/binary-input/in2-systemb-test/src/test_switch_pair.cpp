@@ -30,7 +30,7 @@ namespace
     constexpr uint8_t TRIGGER_NOT_KNOWN = 2; //!< "closing and opening"
     constexpr uint16_t TIME_PAIR_ADDITIONAL = 0x8001;
     constexpr uint16_t TIME_ADDITIONAL = 0x8000;
-    constexpr uint16_t TIME_GROUP = 0x8002; //!< any other time belongs to the group control
+    constexpr uint16_t TIME_BASIC = 0;           //!< the basic setting of the time of the long keypress, 0.5 s
     constexpr uint16_t TIME_ONE_SECOND = 1;
 
     using Values = std::vector<unsigned>;
@@ -156,10 +156,10 @@ TEST_CASE_METHOD(In2TestFixture, "Switch pair: The additional object sends nothi
     CHECK(device.sentCount() == 2);
 }
 
-TEST_CASE_METHOD(In2TestFixture, "Switch pair: Another time belongs to the group control and only object 0 sends",
+TEST_CASE_METHOD(In2TestFixture, "Switch pair: Another time belongs to the group control, only object 0 sends at once",
                  "[switch-pair]")
 {
-    const uint16_t time = GENERATE(TIME_GROUP, TIME_ONE_SECOND);
+    const uint16_t time = GENERATE(TIME_BASIC, TIME_ONE_SECOND);
     ParameterImage image = switchPair(Trigger::Closing, CODE_ON, CODE_OFF);
     image.setChannelWord(0, ChannelOffset::TIME, time);
     image.setChannelOctet(0, ChannelOffset::ADDITIONAL_TYPE, CODE_ON);

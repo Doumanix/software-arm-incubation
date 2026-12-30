@@ -71,6 +71,9 @@ public:
     /// The bus updated the status object: takes its value, if the action toggles
     void updateState();
 
+    /// true if the action sends something, which may still be nothing if the value of a group code is empty
+    [[nodiscard]] bool sends() const { return kind != Kind::None; }
+
     /// true if the action toggles
     [[nodiscard]] bool toggles() const { return kind == Kind::Toggle; }
 

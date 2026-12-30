@@ -142,9 +142,11 @@ void InputApplication::pollInputs()
             scenes[channel].edge(edge);
             shortLongs[channel].poll(); // before edge(), like the scenes
             shortLongs[channel].edge(edge);
+            switchPairs[channel].poll(); // before edge(), like the scenes
             switchPairs[channel].edge(edge);
             taps[channel].poll(); // before edge(), like the scenes
             taps[channel].edge(edge);
+            values[channel].poll(); // before edge(), like the scenes
             values[channel].edge(edge);
             valueToggles[channel].poll(); // before edge(), like the scenes
             valueToggles[channel].edge(edge);

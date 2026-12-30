@@ -120,8 +120,8 @@ The constants are in `src/config.h`.
   type (1 bit, 2 bit, 1 octet, 2 octets or 3 octets; the size alone does not tell the first three apart),
   any other object is left alone and nothing is sent. The additional object (object 3) sends a second value on the same
   contact change, with a type (offset 23) and value (offset 16) of its own; it needs the time octets 8000h and a type of
-  a value. Any other time and the types 4 and 255 belong to the group control and to the function "Push button short
-  and long", which use the same octets and are not supported: then only object 1 sends. The lock object (object 6)
+  a value. Any other time belongs to the group control and to "Switch/Send values short/long", which use the same
+  octets (see below): then object 1 sends as here and the other objects as they say. The lock object (object 6)
   always works: nothing is sent while the channel is locked. A contact that is closed at the start sends nothing.
   Two inputs send values as a pair when the first channel is an even one with the setting 25 and the next channel has
   the setting 26 (the other way round, or any other setting, is no pair). The pair uses all parameters and objects of
@@ -143,7 +143,7 @@ The constants are in `src/config.h`.
   silent (the types 14 to 20 are those of "Send values"). The additional object (object 3) sends a second value on
   the same contact change, only with the time octets 8001h or 8000h: the first input sends the octet at offset 23, the
   second input the octet at offset 22 (0 is OFF, 1 is ON, 255 sends nothing). Any other time belongs to the group
-  control, which is not supported: then only object 1 sends. An incomplete pair stays silent in both channels. A
+  control (see below): then object 1 sends as here. An incomplete pair stays silent in both channels. A
   contact that is closed at the start sends nothing.
 - Function "Values", subfunction "Toggle values" and scenes, of one input (main type 0, setting 1 without and 3 with the
   long keypress), evaluated from the loaded octets. The octet at offset 2 is the number of values minus 1 (2 to 4
@@ -248,6 +248,22 @@ The constants are in `src/config.h`.
   the pair belongs to this function unless it is "Switch" of a pair (the codes 0 and 1 for the short and 0, 1 and 255
   for the long keypress) or "Send values" of a pair (types of a value for the short and 4, 5 and 255 for the long
   keypress), or its time octets are 8000h or 8001h.
+- The group control ("innovative group control") of "Switch" and "Send values", of one input (setting 29) and of a
+  pair (settings 25 and 26), with a long keypress time other than the time octets 8000h (8001h for a pair), which still
+  mean the additional object. The value of the input goes on object 1 at once when the contact change at offset 38
+  presses the key, as before. If the key stays pressed, the group "long" follows when the time at offset 30 has passed
+  (object 3) and the group "extra long" when the time at offset 36 has passed (object 5); both times count from the
+  keypress, each stage sends once per keypress, the release sends nothing. 0 at offset 36 means there is no extra long
+  keypress, and a time that is not above the one at offset 30 sends the stage at its own time, the long one first
+  within one pass of the main loop (assumption). One input: the code 4 at offset 23 sends the value that object 1
+  sent (when toggling, the value it toggled to; assumption), the code 4 at offset 34 does the same for the extra long
+  keypress, and only together with the code at offset 23. A pair "Switch": offset 23 and 34 are the codes of the first
+  input and offset 22 and 35 those of the second one, each 0 (OFF), 1 (ON) or 255 (nothing). A pair "Send values":
+  the codes 4 and 5 send the value of the first and of the second input, 255 sends nothing. A value only goes on an
+  object of the matching object type. Octets that no group uses hold what the ETS wrote before: the objects 3 and 5 are
+  then not linked and nothing is sent. The lock object stops the group like any input: a key that is held counts as
+  released, the open stages are dropped and the key acts after it is pressed again. No group control is known for the
+  settings with both contact changes.
 
 ## Build
 
@@ -268,12 +284,11 @@ with delay, cycle and the action after bus power return, and switching as a pair
 object, and the functions "Dimming" and "Blinds/Shutter" (one input and two inputs as a pair), the function "Scene" of
 one input, and the function "Values" with "Send values" (one input and two inputs as a pair), "Send values by
 state" (one input), "Toggle values" (one input and two inputs as a pair), "Shift value" (two inputs as a pair) and
-"Tap several times" (one input), and "Switch/Send values short/long" (one input and two inputs as a pair).
+"Tap several times" (one input), and "Switch/Send values short/long" (one input and two inputs as a pair). The group
+control with the long and the extra long keypress of "Switch" and "Send values" works for one input and for a pair.
 
 Not supported, the channel stays silent or the setting has no effect:
 
-- the "innovative group control" (special function of switching and toggling, long and extra long keypress): with a
-  group set only the main object works;
 - dimming with steps: its behaviour is not known;
 - the group control "extra long" of blinds (objects 4 and 5, extra long keypress): the objects send nothing, move and
   step work as without it;
@@ -281,8 +296,6 @@ Not supported, the channel stays silent or the setting has no effect:
   value goes on the bus;
 - a dim command that runs is not stopped when a download ends the application;
 - "Scene" with the setting "save scene" for both contact changes: its behaviour is not known;
-- the group control of "Send values": it uses the octets of the
-  additional object (offsets 23 and 30) with other settings, only object 1 sends;
 - if two keys of a pair of values close in the same pass of the main loop, only the last value goes on the bus;
 - all other functions of the product (sequences, counters), the logic, the LEDs and the ECO mode;
 - the devices with 4 and 6 inputs, the device type of the parameters must be the two input device.

@@ -23,6 +23,8 @@ namespace
     constexpr uint32_t SECOND_ADDITIONAL_TYPE_OFFSET = 22;  //!< the type of its additional value
     constexpr uint32_t ADDITIONAL_TYPE_OFFSET = 23;         //!< the type of the value of the additional object
     constexpr uint32_t TIME_OFFSET = 30;    //!< 16 bit time: the group control, 8000h: additional object
+    constexpr uint32_t EXTRA_LONG_CODE_OFFSET = 34;        //!< the group "extra long" of the first or only input
+    constexpr uint32_t SECOND_EXTRA_LONG_CODE_OFFSET = 35; //!< the group "extra long" of the second input
     constexpr uint32_t TRIGGER_OFFSET = 38; //!< the contact change that sends
 
     constexpr uint8_t MAIN_TYPE_VALUES = 0;
@@ -49,6 +51,7 @@ void ValueFunction::configure(ComObjects& comObjectsInstance, const ApplicationP
     onOpening = false;
     value.clear();
     additional.clear();
+    group.reset();
     lock.reset();
     lockHolder = this;
     kind = kindOf(parameters, channel);
@@ -80,6 +83,7 @@ void ValueFunction::configure(ComObjects& comObjectsInstance, const ApplicationP
         return;
     }
     configureValues(parameters, parameterChannel);
+    configureGroup(parameters, parameterChannel);
 }
 
 ValueFunction::Kind ValueFunction::kindOf(const ApplicationParameters& parameters, const uint8_t channel)
@@ -150,6 +154,36 @@ void ValueFunction::configureValues(const ApplicationParameters& parameters, con
     }
 }
 
+void ValueFunction::configureGroup(const ApplicationParameters& parameters, const uint8_t channel)
+{
+    const uint16_t time = parameters.channelWord(channel, TIME_OFFSET);
+    const bool pairTime = isPair() && (time == PAIR_ADDITIONAL_OBJECT_TIME);
+    const bool bothEdges = parameters.channelOctet(channel, CHANNEL_SUB_TYPE_OFFSET) == SUB_TYPE_BOTH_EDGES;
+    if (bothEdges || (time == ADDITIONAL_OBJECT_TIME) || pairTime)
+    {
+        return; // no group control for both contact changes, and the time octets of the additional object exclude it
+    }
+
+    // The group codes of a pair name the value of the first input (4) and of the second input (5)
+    GroupControl::Setup setup = {ADDITIONAL_TYPE_OFFSET, EXTRA_LONG_CODE_OFFSET, KeyAction::Allowed::Group, !isPair()};
+    if (kind == Kind::PairSecond)
+    {
+        setup.longCodeOffset = SECOND_ADDITIONAL_TYPE_OFFSET;
+        setup.extraCodeOffset = SECOND_EXTRA_LONG_CODE_OFFSET;
+    }
+    group.configure(*comObjects, parameters, channel, firstObject, setup);
+
+    ValueField firstValue;
+    firstValue.configure(parameters, channel, VALUE_TYPE_OFFSET, VALUE_OFFSET);
+    group.setValue(0, firstValue);
+    if (isPair())
+    {
+        ValueField secondValue;
+        secondValue.configure(parameters, channel, SECOND_VALUE_TYPE_OFFSET, SECOND_VALUE_OFFSET);
+        group.setValue(1, secondValue);
+    }
+}
+
 bool ValueFunction::isPair() const
 {
     return (kind == Kind::PairFirst) || (kind == Kind::PairSecond);
@@ -165,11 +199,27 @@ void ValueFunction::edge(const Edge input)
     }
     if (((input == Edge::Closing) && !onClosing) || ((input == Edge::Opening) && !onOpening))
     {
+        group.release();
         return;
     }
 
     value.send(*comObjects, firstObject + OBJECT_VALUE);
     additional.send(*comObjects, firstObject + OBJECT_ADDITIONAL);
+    group.press();
+}
+
+void ValueFunction::poll()
+{
+    if (kind == Kind::None)
+    {
+        return;
+    }
+    if (lockHolder->lock.locked())
+    {
+        group.abort(); // a key that is held counts as released, the open stages are dropped
+        return;
+    }
+    group.poll();
 }
 
 void ValueFunction::objectUpdated(const uint8_t channelObject)

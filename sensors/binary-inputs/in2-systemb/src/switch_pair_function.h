@@ -9,6 +9,7 @@
 #define IN2_SYSTEMB_SWITCH_PAIR_FUNCTION_H_
 
 #include "channel_lock.h"
+#include "group_control.h"
 #include "input_channel.h"
 #include "parameters.h"
 #include "press_trigger.h"
@@ -27,7 +28,7 @@
  *
  *          A contact change that the parameters name sends the value of the input on object 0. The additional object
  *          (object 2) sends a second value on the same contact change, only if the time octets are 8001h or 8000h; any
- *          other time belongs to the group control, which this class does not know: then only object 0 sends. The
+ *          other time belongs to the group control (GroupControl): then object 0 sends as here. The
  *          octet of the additional value is 0, 1 or 255 (nothing).
  *
  *          The lock object (+5, value 1: locked) stops the function: nothing is sent while the channel is locked.
@@ -51,6 +52,9 @@ public:
     /// The bus updated the object @p channelObject of the channel (a number relative to its first object)
     void objectUpdated(uint8_t channelObject);
 
+    /// Runs the group control, call it in every loop
+    void poll();
+
 private:
     enum class Kind : uint8_t
     {
@@ -62,6 +66,7 @@ private:
     [[nodiscard]] static Kind kindOf(const ApplicationParameters& parameters, uint8_t channel);
     [[nodiscard]] bool configureValues(const ApplicationParameters& parameters, uint8_t channel);
     void configureAdditional(const ApplicationParameters& parameters, uint8_t channel);
+    void configureGroup(const ApplicationParameters& parameters, uint8_t channel);
 
     ComObjects* comObjects = nullptr;
     int firstObject = 0;
@@ -70,6 +75,7 @@ private:
     uint8_t value = 0;            //!< sent on object 0
     bool sendsAdditional = false; //!< the additional object sends
     uint8_t additionalValue = 0;  //!< sent on object 2
+    GroupControl group; //!< the group "long" and "extra long"
     ChannelLock lock;
     SwitchPairFunction* lockHolder = nullptr; //!< the function whose lock object counts: this, or the first of a pair
 };

@@ -51,6 +51,9 @@ namespace ChannelOffset
     constexpr uint32_t SECOND_VALUE_TYPE = 21; //!< values of a pair: its type
     constexpr uint32_t SECOND_ADDITIONAL_VALUE = 12; //!< values of a pair: the additional value of the second input
     constexpr uint32_t SECOND_ADDITIONAL_TYPE = 22;  //!< values of a pair: its type
+    constexpr uint32_t EXTRA_LONG_CODE = 34;         //!< group control: the action of the extra long keypress
+    constexpr uint32_t SECOND_EXTRA_LONG_CODE = 35;  //!< group control of a pair: that of the second input
+    constexpr uint32_t EXTRA_LONG_TIME = 36;         //!< group control: time for the extra long keypress, 0: none
 } // namespace ChannelOffset
 
 /// The octet that names the type of a value of the function "Values" (offset VALUE_TYPE and the like)

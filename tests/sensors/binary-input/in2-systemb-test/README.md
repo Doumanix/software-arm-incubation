@@ -36,6 +36,7 @@ time pass and check the telegrams it sends.
 | src/test_tap.cpp | "Tap several times" of one input: one object and an object each, time, long keypress, lock |
 | src/test_short_long.cpp | "Switch/Send values short/long" of one input: codes, both settings, time, toggling, status, lock |
 | src/test_short_long_pair.cpp | "Switch/Send values short/long" of two inputs as a pair: values, toggling, incomplete pairs, lock, download |
+| src/test_group_control.cpp | The group control "long" and "extra long" of "Switch" and "Send values", one input and a pair |
 | src/value_cases.h/.cpp | the values of every type and the settings that mute "Values", for its tests |
 
 ## Build

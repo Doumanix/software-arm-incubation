@@ -49,6 +49,7 @@ constexpr uint16_t OBJECT_SCENE = 2; //!< the scene number, with the bit 80h: sa
 /// Objects of a channel with a short and a long keypress (relative numbers); 0, 1 and 5 are as above
 constexpr uint16_t OBJECT_LONG = 2;        //!< the long keypress, and the group "long" of switching and values
 constexpr uint16_t OBJECT_LONG_STATUS = 3; //!< status for toggling the long keypress
+constexpr uint16_t OBJECT_EXTRA_LONG = 4;  //!< the group "extra long" of switching and values
 
 /// Objects of a channel that sends values (numbers relative to its first object); the object 5 is as above
 constexpr uint16_t OBJECT_VALUE = 0; //!< the value, of both inputs of a pair; OBJECT_ADDITIONAL (2) is the second value

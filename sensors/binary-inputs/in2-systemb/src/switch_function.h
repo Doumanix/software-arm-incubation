@@ -10,6 +10,7 @@
 
 #include "channel_lock.h"
 #include "contact_state_sequence.h"
+#include "group_control.h"
 #include "input_channel.h"
 #include "parameters.h"
 #include "toggle_state.h"
@@ -24,7 +25,10 @@
  *          set to another function, or to a setting this class does not know, stays silent.
  *
  *          Objects of the channel (numbers relative to its first object): 0 switch, toggle or contact state, 1 status
- *          for toggling, 2 additional object, 5 lock object.
+ *          for toggling, 2 additional object or group "long", 4 group "extra long", 5 lock object.
+ *
+ *          Switching and toggling on one edge can have the group control: a key that stays pressed sends the value
+ *          again on the objects 2 and 4 (GroupControl).
  *
  *          Sending the contact state sends a value for the closed and one for the open contact, each can be switched
  *          off. A send delay holds a contact change back; the opposite change within the delay cancels it and sends
@@ -85,6 +89,7 @@ private:
     void configureBothEdges(const ApplicationParameters& parameters, uint8_t channel);
     void configureSendState(const ApplicationParameters& parameters, uint8_t channel, uint8_t subType);
     void setLocked(bool newLocked);
+    void startGroup(bool value);
     void sendContactState(bool closed) override;
     void send(bool value);
 
@@ -95,6 +100,7 @@ private:
     bool onOpening = false; //!< the opening contact triggers
     bool switchValue = false;
     ToggleState toggleState;
+    GroupControl group; //!< the long and the extra long keypress of switching and toggling on one edge
     Additional additional = Additional::None;
     bool additionalValue = false;
 

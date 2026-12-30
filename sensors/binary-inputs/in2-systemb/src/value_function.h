@@ -9,6 +9,7 @@
 #define IN2_SYSTEMB_VALUE_FUNCTION_H_
 
 #include "channel_lock.h"
+#include "group_control.h"
 #include "input_channel.h"
 #include "parameters.h"
 #include "value_field.h"
@@ -26,7 +27,7 @@
  *          input on object 0. The value goes on the bus as it is stored (ValueField). With the additional object
  *          (object 2) the same contact change sends a second value, with a type of its own. The additional object
  *          needs the time octets 8000h (8001h or 8000h for a pair); any other time belongs to the group control and to
- *          the function "Push button short and long", which this class does not know: then only object 0 sends.
+ *          the function "Push button short and long" (GroupControl, ShortLongFunction): then object 0 sends as here.
  *
  *          Two inputs form a pair when the first of them is an even channel with the setting "first input" and the
  *          next channel has the setting "second input". Both inputs use the parameters of the first channel: the
@@ -56,6 +57,9 @@ public:
     /// The bus updated the object @p channelObject of the channel (a number relative to its first object)
     void objectUpdated(uint8_t channelObject);
 
+    /// Runs the group control, call it in every loop
+    void poll();
+
 private:
     enum class Kind : uint8_t
     {
@@ -68,6 +72,7 @@ private:
     [[nodiscard]] static Kind kindOf(const ApplicationParameters& parameters, uint8_t channel);
     [[nodiscard]] bool configureTrigger(const ApplicationParameters& parameters, uint8_t channel);
     void configureValues(const ApplicationParameters& parameters, uint8_t channel);
+    void configureGroup(const ApplicationParameters& parameters, uint8_t channel);
     [[nodiscard]] bool isPair() const;
 
     ComObjects* comObjects = nullptr;
@@ -77,6 +82,7 @@ private:
     bool onOpening = false; //!< the opening contact sends
     ValueField value;       //!< sent on object 0
     ValueField additional;  //!< sent on object 2
+    GroupControl group; //!< the group "long" and "extra long"
     ChannelLock lock;
     ValueFunction* lockHolder = nullptr; //!< the function whose lock object counts: this, or the first of a pair
 };

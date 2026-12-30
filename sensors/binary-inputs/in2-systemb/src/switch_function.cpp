@@ -22,6 +22,8 @@ namespace
     constexpr uint32_t TIME_OFFSET = 30;              //!< 16 bit time: the group control, 8000h: additional object
     constexpr uint32_t OBJECT_TYPE_OFFSET = 33;       //!< setting of the additional object, both edges
     constexpr uint32_t TRIGGER_OFFSET = 38;           //!< the edge that triggers
+    constexpr uint32_t GROUP_LONG_CODE_OFFSET = 23;       //!< the group "long" sends when this holds the group code
+    constexpr uint32_t GROUP_EXTRA_LONG_CODE_OFFSET = 34; //!< the group "extra long" sends when this holds it
 
     constexpr uint8_t MAIN_TYPE_SWITCH = 0;
     constexpr uint8_t SUB_TYPE_SINGLE_EDGE = 29; //!< switching or toggling on one edge
@@ -37,8 +39,8 @@ namespace
     constexpr uint8_t VALUE_TYPE_SWITCH = 4;       //!< also: the open contact sends
     constexpr uint8_t VALUE_TYPE_CLOSED_SENDS = 5; //!< the closed contact sends
 
-    // Any time octets but ADDITIONAL_OBJECT_TIME are a long keypress time of the group control, which this firmware
-    // does not support: the object @23 then belongs to that group
+    // Any time octets but ADDITIONAL_OBJECT_TIME are a long keypress time of the group control (GroupControl): the
+    // object @23 then belongs to that group
     constexpr uint8_t ADDITIONAL_NONE = 255;
     constexpr uint8_t ADDITIONAL_SWITCH_SAME = 4;
     constexpr uint8_t ADDITIONAL_SWITCH_INVERTED = 14;
@@ -65,6 +67,7 @@ void SwitchFunction::configure(ComObjects& comObjectsInstance, const Application
     onOpening = false;
     additional = Additional::None;
     toggleState.configure(comObjectsInstance, firstObject + OBJECT_STATUS);
+    group.reset();
     sequence.stop();
     lock.reset();
 
@@ -140,6 +143,13 @@ void SwitchFunction::configureSingleEdge(const ApplicationParameters& parameters
 
     onClosing = (trigger == TRIGGER_CLOSING);
     onOpening = (trigger == TRIGGER_OPENING);
+
+    // The group control comes with the long keypress time; the time octets of the additional object exclude it
+    if (parameters.channelWord(channel, TIME_OFFSET) != ADDITIONAL_OBJECT_TIME)
+    {
+        group.configure(*comObjects, parameters, channel, firstObject,
+                        {GROUP_LONG_CODE_OFFSET, GROUP_EXTRA_LONG_CODE_OFFSET, KeyAction::Allowed::Group, true});
+    }
 }
 
 void SwitchFunction::configureBothEdges(const ApplicationParameters& parameters, const uint8_t channel)
@@ -221,16 +231,28 @@ void SwitchFunction::edge(const Edge input)
     }
     if (((input == Edge::Closing) && !onClosing) || ((input == Edge::Opening) && !onOpening))
     {
+        group.release();
         return;
     }
 
     if (kind == Kind::Switch)
     {
         send(switchValue);
+        startGroup(switchValue);
         return;
     }
 
-    send(toggleState.toggle());
+    const bool toggled = toggleState.toggle();
+    send(toggled);
+    startGroup(toggled);
+}
+
+void SwitchFunction::startGroup(const bool value)
+{
+    ValueField sent;
+    sent.configureConstant(ValueField::TYPE_BIT_1, value);
+    group.setValue(0, sent);
+    group.press();
 }
 
 void SwitchFunction::sendContactState(const bool closed)
@@ -247,6 +269,7 @@ void SwitchFunction::sendContactState(const bool closed)
 
 void SwitchFunction::poll()
 {
+    group.poll();
     if (kind != Kind::SendState)
     {
         return;
@@ -272,6 +295,10 @@ void SwitchFunction::setLocked(const bool newLocked)
     if (!lock.set(newLocked))
     {
         return;
+    }
+    if (lock.locked())
+    {
+        group.abort(); // a key that is held counts as released, the open stages are dropped
     }
     if (kind != Kind::SendState)
     {

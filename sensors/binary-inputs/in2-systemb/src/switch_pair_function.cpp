@@ -19,6 +19,8 @@ namespace
     constexpr uint32_t SECOND_ADDITIONAL_OFFSET = 22; //!< what the additional object sends for the second input
     constexpr uint32_t FIRST_ADDITIONAL_OFFSET = 23;  //!< what the additional object sends for the first input
     constexpr uint32_t TIME_OFFSET = 30;              //!< 16 bit time: the group control, 8000h: additional object
+    constexpr uint32_t FIRST_EXTRA_LONG_CODE_OFFSET = 34;  //!< what the group "extra long" sends for the first input
+    constexpr uint32_t SECOND_EXTRA_LONG_CODE_OFFSET = 35; //!< the same, for the second input
 
     constexpr uint8_t MAIN_TYPE_SWITCH = 0;
     constexpr uint8_t SUB_TYPE_PAIR_FIRST = 25;
@@ -44,6 +46,7 @@ void SwitchPairFunction::configure(ComObjects& comObjectsInstance, const Applica
     comObjects = &comObjectsInstance;
     firstObject = pairFirst(channel) * OBJECTS_PER_CHANNEL;
     sendsAdditional = false;
+    group.reset();
     lock.reset();
     lockHolder = this;
     kind = kindOf(parameters, channel);
@@ -65,6 +68,7 @@ void SwitchPairFunction::configure(ComObjects& comObjectsInstance, const Applica
         return;
     }
     configureAdditional(parameters, parameterChannel);
+    configureGroup(parameters, parameterChannel);
 }
 
 SwitchPairFunction::Kind SwitchPairFunction::kindOf(const ApplicationParameters& parameters, const uint8_t channel)
@@ -120,9 +124,37 @@ void SwitchPairFunction::configureAdditional(const ApplicationParameters& parame
     sendsAdditional = isSwitchValue(additionalValue);
 }
 
+void SwitchPairFunction::configureGroup(const ApplicationParameters& parameters, const uint8_t channel)
+{
+    const uint16_t time = parameters.channelWord(channel, TIME_OFFSET);
+    if ((time == ADDITIONAL_OBJECT_TIME) || (time == PAIR_ADDITIONAL_OBJECT_TIME))
+    {
+        return; // the time octets of the additional object exclude the group control
+    }
+
+    // The octets of the actions of the additional object are those of the group "long"
+    GroupControl::Setup setup = {FIRST_ADDITIONAL_OFFSET, FIRST_EXTRA_LONG_CODE_OFFSET, KeyAction::Allowed::Bits,
+                                 false};
+    if (kind == Kind::Second)
+    {
+        setup.longCodeOffset = SECOND_ADDITIONAL_OFFSET;
+        setup.extraCodeOffset = SECOND_EXTRA_LONG_CODE_OFFSET;
+    }
+    group.configure(*comObjects, parameters, channel, firstObject, setup);
+}
+
 void SwitchPairFunction::edge(const Edge input)
 {
-    if ((kind == Kind::None) || lockHolder->lock.locked() || !trigger.pressing(input))
+    if (kind == Kind::None)
+    {
+        return;
+    }
+    if (trigger.releasing(input))
+    {
+        group.release();
+        return;
+    }
+    if (lockHolder->lock.locked() || !trigger.pressing(input))
     {
         return;
     }
@@ -132,6 +164,21 @@ void SwitchPairFunction::edge(const Edge input)
     {
         comObjects->objectWrite(firstObject + OBJECT_ADDITIONAL, additionalValue);
     }
+    group.press();
+}
+
+void SwitchPairFunction::poll()
+{
+    if (kind == Kind::None)
+    {
+        return;
+    }
+    if (lockHolder->lock.locked())
+    {
+        group.abort(); // a key that is held counts as released, the open stages are dropped
+        return;
+    }
+    group.poll();
 }
 
 void SwitchPairFunction::objectUpdated(const uint8_t channelObject)
