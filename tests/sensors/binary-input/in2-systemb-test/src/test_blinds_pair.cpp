@@ -374,29 +374,6 @@ TEST_CASE_METHOD(In2TestFixture, "Blinds pair: the central object gets the same 
     CHECK(device.sentCount() == 4);
 }
 
-TEST_CASE_METHOD(In2TestFixture, "Blinds pair: the group control extra long is not supported", "[blinds-pair]")
-{
-    const unsigned extraLongTime = GENERATE(1, 20);
-    ParameterImage image = pairImage(SHORT_STEP, true);
-    image.setChannelWord(0, ChannelOffset::DELAY_TIME, extraLongTime);
-    In2Device device;
-    device.download(image, pairBlindObjects(true));
-    device.startUp();
-
-    device.holdKey(0, SHORT_KEYPRESS_MS);
-    for (const uint8_t key : {0, 1})
-    {
-        device.setContact(key, true);
-        device.advance((extraLongTime + 1) * MILLISECONDS_PER_SECOND, COARSE_STEP_MS);
-        device.setContact(key, false);
-        device.advance(DEBOUNCE_MS + MARGIN_MS);
-    }
-    CHECK(steps(device) == Values{UP});
-    CHECK(moves(device) == Values{UP, DOWN});
-    CHECK(device.written(OBJECT_BLIND_GROUP_MOVE).empty());
-    CHECK(device.written(OBJECT_BLIND_GROUP_STEP).empty());
-}
-
 TEST_CASE_METHOD(In2TestFixture, "Blinds pair: a pair does not request a status at the start", "[blinds-pair]")
 {
     ParameterImage image = pairImage(SHORT_STEP, true);

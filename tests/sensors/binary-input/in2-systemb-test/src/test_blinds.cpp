@@ -308,34 +308,6 @@ TEST_CASE_METHOD(In2TestFixture, "Blinds: A key that is pressed during the start
     CHECK(device.sentCount() == 0);
 }
 
-TEST_CASE_METHOD(In2TestFixture, "Blinds: Group control extra long is not supported, the objects 3 and 4 stay silent",
-                 "[blinds]")
-{
-    const unsigned extraLongTime = GENERATE(1, 20);
-    ParameterImage image;
-    image.setBlinds(0, BlindSubType::ALTERNATING_SHORT_STEP);
-    image.setBlinds(1, BlindSubType::ALTERNATING_SHORT_STEP);
-    image.setChannelWord(0, ChannelOffset::DELAY_TIME, extraLongTime);
-    image.setChannelWord(1, ChannelOffset::DELAY_TIME, extraLongTime);
-    In2Device device;
-    device.download(image, singleBlindObjects(true));
-    device.startUp();
-
-    device.holdKey(0, SHORT_KEYPRESS_MS);
-    device.holdKey(0, LONG_KEYPRESS_MS + SHORT_KEYPRESS_MS);
-    device.setContact(1, true);
-    device.advance((extraLongTime + 1) * MILLISECONDS_PER_SECOND * 2, COARSE_STEP_MS);
-    device.setContact(1, false);
-    device.advance(DEBOUNCE_MS + MARGIN_MS);
-    CHECK(steps(device, 0) == Values{DOWN});
-    CHECK(moves(device, 0) == Values{DOWN});
-    CHECK(moves(device, 1) == Values{DOWN});
-    CHECK(device.written(channelObject(0, OBJECT_BLIND_GROUP_MOVE)).empty());
-    CHECK(device.written(channelObject(0, OBJECT_BLIND_GROUP_STEP)).empty());
-    CHECK(device.written(channelObject(1, OBJECT_BLIND_GROUP_MOVE)).empty());
-    CHECK(device.written(channelObject(1, OBJECT_BLIND_GROUP_STEP)).empty());
-}
-
 TEST_CASE_METHOD(In2TestFixture, "Blinds: A setting that is not known stays silent", "[blinds]")
 {
     // 5 and 7 are not settings of the product, 12 and above neither; 4/5, 6/7 and 10/11 are no pairs

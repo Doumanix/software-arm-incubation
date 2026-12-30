@@ -26,6 +26,7 @@ time pass and check the telegrams it sends.
 | src/test_blinds_lock.cpp | "Blinds/Shutter" of one input that alternates its direction: the lock object |
 | src/test_blinds_pair.cpp | "Blinds/Shutter" of two inputs as a pair, with "Single Object Control" and the central object |
 | src/test_blinds_pressed.cpp | "Blinds/Shutter" with pressed = move, released = stop, one input and a pair |
+| src/test_blinds_group.cpp | "Blinds/Shutter" group control "extra long": the same move on +3, the step on +4, one input and a pair |
 | src/test_scene.cpp | "Scene" of one input: recall, save with a long keypress, time, lock |
 | src/test_values.cpp | "Values", "send values" of one input: types, edges, additional object, object size, lock |
 | src/test_values_pair.cpp | "Send values" of two inputs as a pair: values, additional object, incomplete pairs, lock |
@@ -34,6 +35,9 @@ time pass and check the telegrams it sends.
 | src/test_value_toggle_pair.cpp | "Toggle values" and scenes of two inputs as a pair: both orders, ends, long actions, shared place |
 | src/test_value_shift.cpp | "Shift value" of two inputs as a pair: steps, limits, octet, repetition, status, lock |
 | src/test_tap.cpp | "Tap several times" of one input: one object and an object each, time, long keypress, lock |
+| src/test_short_long.cpp | "Switch/Send values short/long" of one input: codes, both settings, time, toggling, status, lock |
+| src/test_short_long_pair.cpp | "Switch/Send values short/long" of two inputs as a pair: values, toggling, incomplete pairs, lock, download |
+| src/test_group_control.cpp | The group control "long" and "extra long" of "Switch" and "Send values", one input and a pair |
 | src/value_cases.h/.cpp | the values of every type and the settings that mute "Values", for its tests |
 
 ## Build

@@ -18,7 +18,6 @@ namespace
     constexpr unsigned RELEASED = 0;
     constexpr unsigned MARGIN_MS = 4;
     constexpr uint16_t TIME_ADDITIONAL = 0x8000;    //!< the time octets of a channel with an additional object
-    constexpr uint16_t TIME_GROUP_CONTROL = 0x8001; //!< any other time belongs to the group control
     constexpr uint16_t TIME_ONE_SECOND = 1;
     constexpr uint8_t TYPE_GROUP_CONTROL = 4; //!< what the octet of the additional type holds for the group control
     constexpr uint8_t TYPE_NONE = 255;
@@ -113,7 +112,7 @@ TEST_CASE_METHOD(In2TestFixture, "The additional object sends a value with a typ
 
 TEST_CASE_METHOD(In2TestFixture, "The additional object sends only with the time of the additional object", "[values]")
 {
-    const uint16_t time = GENERATE(as<uint16_t>{}, 0, TIME_ONE_SECOND, TIME_GROUP_CONTROL);
+    const uint16_t time = GENERATE(as<uint16_t>{}, 0, TIME_ONE_SECOND);
     ParameterImage image;
     image.setValues(0, ValueEdges::Closing, {ValueType::ONE_OCTET, {SOME_OCTET}});
     image.setAdditionalValue(0, {ValueType::ONE_OCTET, {OTHER_OCTET}}, time);

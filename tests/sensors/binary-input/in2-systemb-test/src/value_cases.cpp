@@ -26,7 +26,6 @@ namespace
     constexpr uint8_t MAIN_TYPE_SCENE = 3;
     constexpr uint8_t MAIN_TYPE_SHORT_LONG = 7; //!< "Push button short and long"
     constexpr uint8_t MAIN_TYPE_NOT_KNOWN = 255;
-    constexpr uint8_t SUB_TYPE_SHORT_LONG_SINGLE_EDGE = 7;
     constexpr uint8_t SUB_TYPE_SHORT_LONG_BOTH_EDGES = 30;
     constexpr uint8_t SUB_TYPE_NOT_KNOWN = 27;
     constexpr uint8_t TRIGGER_BOTH_EDGES = 2; //!< "closing and opening" has a setting of its own
@@ -88,7 +87,6 @@ std::vector<ValueSilence> valueSilences()
             {ChannelOffset::MAIN_TYPE, MAIN_TYPE_SCENE},
             {ChannelOffset::MAIN_TYPE, MAIN_TYPE_SHORT_LONG},
             {ChannelOffset::MAIN_TYPE, MAIN_TYPE_NOT_KNOWN},
-            {ChannelOffset::SUB_TYPE, SUB_TYPE_SHORT_LONG_SINGLE_EDGE},
             {ChannelOffset::SUB_TYPE, SUB_TYPE_SHORT_LONG_BOTH_EDGES},
             {ChannelOffset::SUB_TYPE, SUB_TYPE_NOT_KNOWN},
             {ChannelOffset::TRIGGER, TRIGGER_BOTH_EDGES},

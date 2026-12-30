@@ -45,7 +45,12 @@
  *          A travel that "pressed and released" started is stopped, any other travel goes on. A key that is held when
  *          the lock ends acts after it is pressed again.
  *
- *          Not supported: "Group control: Extra long". The objects +3 and +4 send nothing.
+ *          "Group control: Extra long" (setting "short = step, long = move": one input that alternates, or a pair
+ *          with the settings 0 and 1) sends the same move on object +3 when the key stays pressed until the time at
+ *          offset 36 has passed, counted from the keypress, once per keypress; 0 there means there is none. If that
+ *          time is not above the one of the long keypress, the group move follows the move of the long keypress. A
+ *          short keypress steps on the objects +1 and +4. Whether the group is active is not in the parameters, the
+ *          objects +3 and +4 are not linked then and nothing is sent on them. The other settings do not send there.
  */
 class BlindFunction
 {
@@ -90,6 +95,7 @@ private:
     void press();
     void release();
     void actWhenLong();
+    void actLong();
     void abortKey();
     void setLocked(bool newLocked);
     void move();
@@ -101,11 +107,15 @@ private:
     ComObjects* comObjects = nullptr;
     int firstObject = 0;
     Operation operation = Operation::None;
-    bool alternating = false; //!< one input that alternates its direction
-    uint8_t direction = 0;    //!< the direction of an input of a pair: 0 up, 1 down
-    bool longDone = false;    //!< the long keypress acted, the release does nothing
-    bool moving = false;      //!< "pressed and released": the key moves the blind, the stop is not sent
+    bool alternating = false;  //!< one input that alternates its direction
+    uint8_t direction = 0;     //!< the direction of an input of a pair: 0 up, 1 down
+    bool longDone = false;     //!< the long keypress acted, the release does nothing
+    bool groupEnabled = false; //!< a time for the extra long keypress is set (short = step, long = move)
+    bool extraDue = false;     //!< the time of the extra long keypress is over, the move of the long keypress is not
+    uint8_t lastMove = 0;      //!< the direction of the last move of this input, the group moves the same way
+    bool moving = false;       //!< "pressed and released": the key moves the blind, the stop is not sent
     LongKeypress key;
+    LongKeypress extraKey; //!< the time for the extra long keypress
     ToggleState toggleState;
     ChannelLock lock;
     BlindFunction* neighbour = nullptr;  //!< the other input of the pair, nullptr for one input

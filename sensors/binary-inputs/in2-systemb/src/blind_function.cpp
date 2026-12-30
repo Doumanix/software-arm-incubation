@@ -9,6 +9,7 @@
 #include "blind_function.h"
 
 #include "channel_pair.h"
+#include "key_stages.h"
 
 namespace
 {
@@ -33,10 +34,15 @@ namespace
     constexpr uint8_t DIRECTION_UP = 0;
     constexpr uint8_t DIRECTION_DOWN = 1;
 
+    /// The time octets of the extra long keypress that mean there is none
+    constexpr uint16_t NO_EXTRA_LONG_KEYPRESS = 0;
+
     // Objects of the channel
     constexpr uint8_t OBJECT_MOVE = 0;
     constexpr uint8_t OBJECT_STEP = 1;
     constexpr uint8_t OBJECT_STATUS = 2;
+    constexpr uint8_t OBJECT_GROUP_MOVE = 3; //!< "Group control: extra long": the same move
+    constexpr uint8_t OBJECT_GROUP_STEP = 4; //!< "Group control: extra long": the same step
     constexpr uint8_t OBJECT_LOCK = 5;
 } // namespace
 
@@ -53,6 +59,9 @@ void BlindFunction::configure(ComObjects& comObjectsInstance, const ApplicationP
     neighbour = nullptr;
     lockHolder = this;
     key.configure(parameters, channel);
+    extraKey.configure(parameters, channel, KeyStages::EXTRA_LONG_KEYPRESS_OFFSET);
+    extraDue = false;
+    groupEnabled = false;
     toggleState.configure(comObjectsInstance, firstObject + OBJECT_STATUS);
     lock.reset();
 
@@ -73,6 +82,16 @@ void BlindFunction::configure(ComObjects& comObjectsInstance, const ApplicationP
     }
 
     direction = subType & DIRECTION_Msk;
+    // The ETS writes the time for the extra long keypress of a pair into the first channel only
+    uint8_t extraChannel = channel;
+    if (pair)
+    {
+        extraChannel = pairFirst(channel);
+    }
+    extraKey.configure(parameters, extraChannel, KeyStages::EXTRA_LONG_KEYPRESS_OFFSET);
+    groupEnabled = (operation == Operation::ShortStep) &&
+                   (parameters.channelWord(extraChannel, KeyStages::EXTRA_LONG_KEYPRESS_OFFSET) !=
+                    NO_EXTRA_LONG_KEYPRESS);
     if (pair)
     {
         // The inputs of a pair use the objects and the lock of the first channel
@@ -158,12 +177,18 @@ void BlindFunction::edge(const Edge input)
 void BlindFunction::press()
 {
     key.release();
+    extraKey.release();
+    extraDue = false;
     longDone = false;
     if (lockHolder->lock.locked() || otherKeyMoves())
     {
         return; // a locked key acts after it is pressed again, a key does nothing while the other one moves
     }
     key.press();
+    if (groupEnabled)
+    {
+        extraKey.press();
+    }
     if (operation == Operation::PressedMove)
     {
         moving = true;
@@ -180,6 +205,8 @@ void BlindFunction::release()
     }
 
     key.release();
+    extraKey.release();
+    extraDue = false;
     if (moving)
     {
         moving = false;
@@ -210,11 +237,31 @@ void BlindFunction::poll()
 
 void BlindFunction::actWhenLong()
 {
-    if (!key.held() || moving || longDone || !key.expired())
+    if (!key.held() || moving)
     {
         return;
     }
 
+    if (!longDone && key.expired())
+    {
+        actLong();
+    }
+
+    // The group control sends the same move once the key has been held until the time of the extra long keypress; if
+    // that time is not above the one of the long keypress, it waits for the move of the long keypress
+    if (groupEnabled && extraKey.expired())
+    {
+        extraDue = true;
+    }
+    if (extraDue && longDone)
+    {
+        extraDue = false;
+        send(OBJECT_GROUP_MOVE, lastMove);
+    }
+}
+
+void BlindFunction::actLong()
+{
     longDone = true;
     if (operation == Operation::ShortStep)
     {
@@ -229,6 +276,8 @@ void BlindFunction::actWhenLong()
 void BlindFunction::abortKey()
 {
     key.release();
+    extraKey.release();
+    extraDue = false;
     if (moving)
     {
         moving = false;
@@ -268,35 +317,35 @@ void BlindFunction::setLocked(const bool newLocked)
 
 void BlindFunction::move()
 {
-    if (!alternating)
-    {
-        send(OBJECT_MOVE, direction);
-    }
-    else if (toggleState.toggle())
+    lastMove = direction;
+    if (alternating)
     {
         // The state is the direction of the last move; the first move after the start goes down
-        send(OBJECT_MOVE, DIRECTION_DOWN);
+        lastMove = DIRECTION_UP;
+        if (toggleState.toggle())
+        {
+            lastMove = DIRECTION_DOWN;
+        }
     }
-    else
-    {
-        send(OBJECT_MOVE, DIRECTION_UP);
-    }
+    send(OBJECT_MOVE, lastMove);
 }
 
 void BlindFunction::step()
 {
-    if (!alternating)
-    {
-        send(OBJECT_STEP, direction);
-    }
-    else if (toggleState.on())
+    uint8_t stepDirection = direction;
+    if (alternating)
     {
         // A step does not change the state: after a move down the steps open the slats
-        send(OBJECT_STEP, DIRECTION_UP);
+        stepDirection = DIRECTION_DOWN;
+        if (toggleState.on())
+        {
+            stepDirection = DIRECTION_UP;
+        }
     }
-    else
+    send(OBJECT_STEP, stepDirection);
+    if (operation == Operation::ShortStep)
     {
-        send(OBJECT_STEP, DIRECTION_DOWN);
+        send(OBJECT_GROUP_STEP, stepDirection); // the group control steps with the short keypress
     }
 }
 

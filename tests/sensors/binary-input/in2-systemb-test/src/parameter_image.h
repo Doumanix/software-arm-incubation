@@ -51,6 +51,9 @@ namespace ChannelOffset
     constexpr uint32_t SECOND_VALUE_TYPE = 21; //!< values of a pair: its type
     constexpr uint32_t SECOND_ADDITIONAL_VALUE = 12; //!< values of a pair: the additional value of the second input
     constexpr uint32_t SECOND_ADDITIONAL_TYPE = 22;  //!< values of a pair: its type
+    constexpr uint32_t EXTRA_LONG_CODE = 34;         //!< group control: the action of the extra long keypress
+    constexpr uint32_t SECOND_EXTRA_LONG_CODE = 35;  //!< group control of a pair: that of the second input
+    constexpr uint32_t EXTRA_LONG_TIME = 36;         //!< group control: time for the extra long keypress, 0: none
 } // namespace ChannelOffset
 
 /// The octet that names the type of a value of the function "Values" (offset VALUE_TYPE and the like)
@@ -177,6 +180,54 @@ struct SendStateSetup
     AdditionalObject additional = AdditionalObject::None;
 };
 
+/// The settings of the function "Switch/Send values short/long" (octet SUB_TYPE) of one input
+namespace ShortLongSubType
+{
+    constexpr uint8_t RELEASED = 7; //!< "do not send short button": the short keypress acts when the key is released
+    constexpr uint8_t PRESSED = 29; //!< "send short button": the short keypress acts when the key is pressed
+    constexpr uint8_t PAIR_RELEASED_FIRST = 23; //!< pair: "do not send short button", first and second input
+    constexpr uint8_t PAIR_RELEASED_SECOND = 24;
+    constexpr uint8_t PAIR_PRESSED_FIRST = 25; //!< pair: "send short button"
+    constexpr uint8_t PAIR_PRESSED_SECOND = 26;
+} // namespace ShortLongSubType
+
+/// The codes of the actions of a keypress; the octets at the offsets 20 to 23, 34 and 35 hold them
+namespace ActionCode
+{
+    constexpr uint8_t OFF = 0;
+    constexpr uint8_t ON = 1;
+    constexpr uint8_t TOGGLE = 2;
+    constexpr uint8_t GROUP_FIRST = 4;  //!< the value the first input has sent
+    constexpr uint8_t GROUP_SECOND = 5; //!< the value the second input has sent
+    constexpr uint8_t NONE = 255;
+} // namespace ActionCode
+
+/// An action of a keypress: its code and, if the code is the type of a value, the octets of the field of the value
+using ActionSetup = ValueSetup;
+
+/// What an input does with a short and a long keypress
+struct ShortLongSetup
+{
+    uint8_t subType;
+    Trigger trigger;
+    ActionSetup shortAction;
+    ActionSetup longAction;
+    uint16_t time; //!< the octets of the time for the long keypress
+};
+
+/// What two inputs do with a short and a long keypress, as a pair: the first input is the even channel
+struct ShortLongPairSetup
+{
+    uint8_t firstSubType;
+    uint8_t secondSubType;
+    Trigger trigger;
+    ActionSetup firstShort;
+    ActionSetup secondShort;
+    ActionSetup firstLong;
+    ActionSetup secondLong;
+    uint16_t time; //!< the octets of the time for the long keypress
+};
+
 /**
  * @brief The octets of the parameter segment, all 0 except the defaults of the general parameters.
  */
@@ -230,6 +281,12 @@ public:
     /// values by state"); the delay, the cycle and the action after bus power return are those of @p timing
     void setValuesByState(uint8_t channel, const ValueSetup& closed, const ValueSetup& open,
                           const SendStateSetup& timing);
+
+    /// The channel is set to the function "Switch/Send values short/long" as one input, with @p setup
+    void setShortLong(uint8_t channel, const ShortLongSetup& setup);
+
+    /// The two channels are the inputs of a pair of the function "Switch/Send values short/long"
+    void setShortLongPair(const ShortLongPairSetup& setup);
 
     /// The lock object works on @p channel; switching and toggling ignore @p behaviour
     void setLock(uint8_t channel, LockBehaviour behaviour);

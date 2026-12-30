@@ -94,6 +94,15 @@ The constants are in `src/config.h`.
   2 and 3, object 2 then is the central object and gets the same direction. An incomplete pair (the other channel has
   another function or the same direction, or another operating function) stays silent. The settings 4 and 5, 6 and 7
   are no pairs.
+  The group control "extra long" belongs to the operating function "long = up/down, short = stop/slats" (settings 4 for
+  one input and 0 and 1 for a pair): a key that stays pressed until the time at offset 36 has passed (counted from the
+  keypress, 0 means there is none; a pair reads it from its first channel for both inputs) sends the move of that
+  keypress once more on object 4, in the same direction. If that time is not above the one of the long keypress, the
+  group move follows the move of the long keypress (assumption). Every step of a short keypress also goes on object 5
+  (assumption: the product database only says that the group steps and moves the slats). Whether the group is active is
+  not in the parameters: the objects 4 and 5 are not linked without it and nothing is sent there. The other operating
+  functions do not send on them. "Single Object Control" (the settings 0 and 1 with the time 8001h) shares the octets: it
+  has no objects 4 and 5, which then are not linked, so its telegrams stay as they were.
   With "pressed = up/down, released = stop" (settings 10 and 11 for one input, 8 and 9 for a pair) the key moves the
   blind as soon as it is pressed, on object 1, and sends the stop on object 2 when it is released. The stop has the
   direction of the key. The time for the long keypress, the status object and the state are not used: a keypress sends
@@ -120,8 +129,8 @@ The constants are in `src/config.h`.
   type (1 bit, 2 bit, 1 octet, 2 octets or 3 octets; the size alone does not tell the first three apart),
   any other object is left alone and nothing is sent. The additional object (object 3) sends a second value on the same
   contact change, with a type (offset 23) and value (offset 16) of its own; it needs the time octets 8000h and a type of
-  a value. Any other time and the types 4 and 255 belong to the group control and to the function "Push button short
-  and long", which use the same octets and are not supported: then only object 1 sends. The lock object (object 6)
+  a value. Any other time belongs to the group control and to "Switch/Send values short/long", which use the same
+  octets (see below): then object 1 sends as here and the other objects as they say. The lock object (object 6)
   always works: nothing is sent while the channel is locked. A contact that is closed at the start sends nothing.
   Two inputs send values as a pair when the first channel is an even one with the setting 25 and the next channel has
   the setting 26 (the other way round, or any other setting, is no pair). The pair uses all parameters and objects of
@@ -143,7 +152,7 @@ The constants are in `src/config.h`.
   silent (the types 14 to 20 are those of "Send values"). The additional object (object 3) sends a second value on
   the same contact change, only with the time octets 8001h or 8000h: the first input sends the octet at offset 23, the
   second input the octet at offset 22 (0 is OFF, 1 is ON, 255 sends nothing). Any other time belongs to the group
-  control, which is not supported: then only object 1 sends. An incomplete pair stays silent in both channels. A
+  control (see below): then object 1 sends as here. An incomplete pair stays silent in both channels. A
   contact that is closed at the start sends nothing.
 - Function "Values", subfunction "Toggle values" and scenes, of one input (main type 0, setting 1 without and 3 with the
   long keypress), evaluated from the loaded octets. The octet at offset 2 is the number of values minus 1 (2 to 4
@@ -219,6 +228,51 @@ The constants are in `src/config.h`.
   behaves as "Switch" with the octet 255: nothing is sent when the lock begins, contact changes are not sent while
   locked, the cycle goes on and repeats the state the bus knew when the lock began, and nothing is sent when the lock
   ends.
+- Function "Switch/Send values short/long" of one input (main type 0, settings 7 and 29), evaluated from the loaded
+  octets. The key is the contact after the contact change at offset 38 (1 closing, 0 opening; any other value, also
+  "closing and opening", leaves the channel silent). A short keypress sends its action on object 1 of the channel,
+  a long one, held for the time at offset 30 (time as for dimming), sends its action once on object 3. An action is
+  named by a code: offset 20 for the short and offset 23 for the long keypress; 0 and 1 send OFF and ON (1 bit), 2
+  toggles (1 bit, status objects 2 and 4, one state for the short and one for the long keypress), 15, 16, 18, 19 and 20
+  send the value of that type from the field at offset 4 (short) or 16 (long), as for "Send values", and 255 sends
+  nothing. A value only goes on an object of the matching object type. With the setting 7 ("do not send short
+  button") a short keypress acts when the key is released, a long one when the time has passed, and the release
+  after it sends nothing; if the long action is 255, a keypress held longer than the time sends nothing (assumption).
+  With the setting 29 ("send short button") the short action is sent when the key is pressed and the long one in
+  addition when the time has passed. The status of toggling is requested at the start like for "Switch". The lock
+  object (object 6) stops the input: nothing is sent, a key that is held counts as released and acts after it is
+  pressed again; the status objects are followed. A key that is held at the start does nothing. The octets decide, not
+  the selection of the ETS: the setting 29 belongs to this function if the short code is 0, 1 or 255, or the short
+  and the long code are both codes of this function (2, 15, 16, 18, 19, 20 for the short and 0, 1, 2, 15 to 20 for the
+  long keypress); the time octets 8000h always mean the additional object of "Switch" and "Send values".
+  Two inputs do this as a pair with the settings 23 and 24 ("do not send short button") or 25 and 26 ("send short
+  button"; the first channel is an even one, 23 with 26 and the like are no pair and stay silent). The pair uses the
+  parameters, objects and the lock object of the first channel, as "Switch" of a pair does: the first input has its
+  codes at the offsets 20 (short) and 23 (long) with the values at 4 and 16, the second input at the offsets 21 and 22
+  with the values at 8 and 12. Code 255 for the long keypress of an input means that this input sends no long
+  keypress. Each input runs its own time; the keys act on their own when both are held. The inputs toggle the same
+  states, one for the short and one for the long keypress (assumption); the status object of a state is asked for at the
+  start and taken if either input toggles it, also if only the second input does. For the settings 25 and 26 the
+  octets decide:
+  the pair belongs to this function unless it is "Switch" of a pair (the codes 0 and 1 for the short and 0, 1 and 255
+  for the long keypress) or "Send values" of a pair (types of a value for the short and 4, 5 and 255 for the long
+  keypress), or its time octets are 8000h or 8001h.
+- The group control ("innovative group control") of "Switch" and "Send values", of one input (setting 29) and of a
+  pair (settings 25 and 26), with a long keypress time other than the time octets 8000h (8001h for a pair), which still
+  mean the additional object. The value of the input goes on object 1 at once when the contact change at offset 38
+  presses the key, as before. If the key stays pressed, the group "long" follows when the time at offset 30 has passed
+  (object 3) and the group "extra long" when the time at offset 36 has passed (object 5); both times count from the
+  keypress, each stage sends once per keypress, the release sends nothing. 0 at offset 36 means there is no extra long
+  keypress, and a time that is not above the one at offset 30 sends the stage at its own time, the long one first
+  within one pass of the main loop (assumption). One input: the code 4 at offset 23 sends the value that object 1
+  sent (when toggling, the value it toggled to; assumption), the code 4 at offset 34 does the same for the extra long
+  keypress, and only together with the code at offset 23. A pair "Switch": offset 23 and 34 are the codes of the first
+  input and offset 22 and 35 those of the second one, each 0 (OFF), 1 (ON) or 255 (nothing). A pair "Send values":
+  the codes 4 and 5 send the value of the first and of the second input, 255 sends nothing. A value only goes on an
+  object of the matching object type. Octets that no group uses hold what the ETS wrote before: the objects 3 and 5 are
+  then not linked and nothing is sent. The lock object stops the group like any input: a key that is held counts as
+  released, the open stages are dropped and the key acts after it is pressed again. No group control is known for the
+  settings with both contact changes.
 
 ## Build
 
@@ -239,21 +293,16 @@ with delay, cycle and the action after bus power return, and switching as a pair
 object, and the functions "Dimming" and "Blinds/Shutter" (one input and two inputs as a pair), the function "Scene" of
 one input, and the function "Values" with "Send values" (one input and two inputs as a pair), "Send values by
 state" (one input), "Toggle values" (one input and two inputs as a pair), "Shift value" (two inputs as a pair) and
-"Tap several times" (one input).
+"Tap several times" (one input), and "Switch/Send values short/long" (one input and two inputs as a pair). The group
+control with the long and the extra long keypress of "Switch" and "Send values" works for one input and for a pair.
 
 Not supported, the channel stays silent or the setting has no effect:
 
-- the "innovative group control" (special function of switching and toggling, long and extra long keypress): with a
-  group set only the main object works;
 - dimming with steps: its behaviour is not known;
-- the group control "extra long" of blinds (objects 4 and 5, extra long keypress): the objects send nothing, move and
-  step work as without it;
 - if two keys of a blinds pair send a telegram on the same object in the same pass of the main loop, only the last
   value goes on the bus;
 - a dim command that runs is not stopped when a download ends the application;
 - "Scene" with the setting "save scene" for both contact changes: its behaviour is not known;
-- the group control of "Send values" and the function "Push button short and long": both use the octets of the
-  additional object (offsets 23 and 30) with other settings, only object 1 sends;
 - if two keys of a pair of values close in the same pass of the main loop, only the last value goes on the bus;
 - all other functions of the product (sequences, counters), the logic, the LEDs and the ECO mode;
 - the devices with 4 and 6 inputs, the device type of the parameters must be the two input device.

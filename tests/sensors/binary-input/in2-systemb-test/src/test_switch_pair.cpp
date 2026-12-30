@@ -23,14 +23,14 @@ namespace
     constexpr uint8_t CODE_OFF = 0;
     constexpr uint8_t CODE_ON = 1;
     constexpr uint8_t CODE_NONE = 255;
-    constexpr uint8_t CODE_OTHER = 2;
+    constexpr uint8_t CODE_OTHER = 3; //!< no code of any action: 2 toggles and 255 sends nothing in "short and long"
     constexpr uint8_t TYPE_VALUE_1_BIT = 14; //!< a type of "send values", not of "Switch"
     constexpr uint8_t TRIGGER_OPENING_OCTET = 0;
     constexpr uint8_t TRIGGER_CLOSING_OCTET = 1;
     constexpr uint8_t TRIGGER_NOT_KNOWN = 2; //!< "closing and opening"
     constexpr uint16_t TIME_PAIR_ADDITIONAL = 0x8001;
     constexpr uint16_t TIME_ADDITIONAL = 0x8000;
-    constexpr uint16_t TIME_GROUP = 0x8002; //!< any other time belongs to the group control
+    constexpr uint16_t TIME_BASIC = 0;           //!< the basic setting of the time of the long keypress, 0.5 s
     constexpr uint16_t TIME_ONE_SECOND = 1;
 
     using Values = std::vector<unsigned>;
@@ -156,10 +156,10 @@ TEST_CASE_METHOD(In2TestFixture, "Switch pair: The additional object sends nothi
     CHECK(device.sentCount() == 2);
 }
 
-TEST_CASE_METHOD(In2TestFixture, "Switch pair: Another time belongs to the group control and only object 0 sends",
+TEST_CASE_METHOD(In2TestFixture, "Switch pair: Another time belongs to the group control, only object 0 sends at once",
                  "[switch-pair]")
 {
-    const uint16_t time = GENERATE(TIME_GROUP, TIME_ONE_SECOND);
+    const uint16_t time = GENERATE(TIME_BASIC, TIME_ONE_SECOND);
     ParameterImage image = switchPair(Trigger::Closing, CODE_ON, CODE_OFF);
     image.setChannelWord(0, ChannelOffset::TIME, time);
     image.setChannelOctet(0, ChannelOffset::ADDITIONAL_TYPE, CODE_ON);
@@ -216,7 +216,7 @@ TEST_CASE_METHOD(In2TestFixture, "Switch pair: The second input first and the fi
 TEST_CASE_METHOD(In2TestFixture, "Switch pair: A pair with a code that is no value of Switch stays silent",
                  "[switch-pair]")
 {
-    const Codes codes = GENERATE(Codes{CODE_OTHER, CODE_ON}, Codes{CODE_ON, CODE_OTHER}, Codes{CODE_NONE, CODE_ON});
+    const Codes codes = GENERATE(Codes{CODE_OTHER, CODE_ON}, Codes{CODE_ON, CODE_OTHER});
     ParameterImage image = switchPair(Trigger::Closing, codes.first, codes.second);
     In2Device device;
     startPair(device, image);

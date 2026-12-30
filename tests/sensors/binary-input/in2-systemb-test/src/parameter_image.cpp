@@ -397,3 +397,28 @@ void ParameterImage::setValuesByState(const uint8_t channel, const ValueSetup& c
     setValueField(*this, channel, ChannelOffset::CLOSED_VALUE_TYPE, ChannelOffset::CLOSED_VALUE, closed);
     setValueField(*this, channel, ChannelOffset::VALUE_TYPE, ChannelOffset::VALUE, open);
 }
+
+void ParameterImage::setShortLong(const uint8_t channel, const ShortLongSetup& setup)
+{
+    setChannelOctet(channel, ChannelOffset::MAIN_TYPE, MAIN_TYPE_SWITCH);
+    setChannelOctet(channel, ChannelOffset::SUB_TYPE, setup.subType);
+    setChannelOctet(channel, ChannelOffset::TRIGGER, triggerValue(setup.trigger));
+    setChannelWord(channel, ChannelOffset::TIME, setup.time);
+    setValueField(*this, channel, ChannelOffset::VALUE_TYPE, ChannelOffset::VALUE, setup.shortAction);
+    setValueField(*this, channel, ChannelOffset::ADDITIONAL_TYPE, ChannelOffset::ADDITIONAL_VALUE, setup.longAction);
+}
+
+void ParameterImage::setShortLongPair(const ShortLongPairSetup& setup)
+{
+    setChannelOctet(0, ChannelOffset::MAIN_TYPE, MAIN_TYPE_SWITCH);
+    setChannelOctet(1, ChannelOffset::MAIN_TYPE, MAIN_TYPE_SWITCH);
+    setChannelOctet(0, ChannelOffset::SUB_TYPE, setup.firstSubType);
+    setChannelOctet(1, ChannelOffset::SUB_TYPE, setup.secondSubType);
+    setChannelOctet(0, ChannelOffset::TRIGGER, triggerValue(setup.trigger));
+    setChannelWord(0, ChannelOffset::TIME, setup.time);
+    setValueField(*this, 0, ChannelOffset::VALUE_TYPE, ChannelOffset::VALUE, setup.firstShort);
+    setValueField(*this, 0, ChannelOffset::SECOND_VALUE_TYPE, ChannelOffset::SECOND_VALUE, setup.secondShort);
+    setValueField(*this, 0, ChannelOffset::ADDITIONAL_TYPE, ChannelOffset::ADDITIONAL_VALUE, setup.firstLong);
+    setValueField(*this, 0, ChannelOffset::SECOND_ADDITIONAL_TYPE, ChannelOffset::SECOND_ADDITIONAL_VALUE,
+                  setup.secondLong);
+}
