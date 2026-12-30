@@ -33,9 +33,6 @@ namespace
     constexpr uint8_t TRIGGER_OPENING = 0;
     constexpr uint8_t TRIGGER_CLOSING = 1;
 
-    constexpr uint16_t ADDITIONAL_OBJECT_TIME = 0x8000;
-    constexpr uint16_t PAIR_ADDITIONAL_OBJECT_TIME = 0x8001;
-
     // Objects of the channel
     constexpr uint8_t OBJECT_VALUE = 0;
     constexpr uint8_t OBJECT_ADDITIONAL = 2;
@@ -92,14 +89,13 @@ ValueFunction::Kind ValueFunction::kindOf(const ApplicationParameters& parameter
         return Kind::Single;
     }
 
-    // A pair needs the first input in an even channel and the second input in the next one
-    const uint16_t partnerSubType = ChannelPair::partnerSetting(parameters, channel, MAIN_TYPE_VALUES);
-    const bool firstChannel = ChannelPair::isFirst(channel);
-    if ((subType == SUB_TYPE_PAIR_FIRST) && firstChannel && (partnerSubType == SUB_TYPE_PAIR_SECOND))
+    const PairRole role =
+            ChannelPair::roleOf(parameters, channel, MAIN_TYPE_VALUES, SUB_TYPE_PAIR_FIRST, SUB_TYPE_PAIR_SECOND);
+    if (role == PairRole::First)
     {
         return Kind::PairFirst;
     }
-    if ((subType == SUB_TYPE_PAIR_SECOND) && !firstChannel && (partnerSubType == SUB_TYPE_PAIR_FIRST))
+    if (role == PairRole::Second)
     {
         return Kind::PairSecond;
     }

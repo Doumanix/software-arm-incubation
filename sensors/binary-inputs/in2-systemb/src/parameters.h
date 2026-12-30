@@ -33,6 +33,10 @@ constexpr uint8_t READ_TOGGLE_STATUS_Msk = FIRST_BIT_Msk >> READ_TOGGLE_STATUS_P
 constexpr uint32_t CHANNEL_PARAMETERS_START = 12;
 constexpr uint32_t CHANNEL_PARAMETERS_SIZE = 48;
 
+/// Time octets 8000h (8001h for the inputs of a pair): the channel has an additional object, no long keypress counts
+constexpr uint16_t ADDITIONAL_OBJECT_TIME = 0x8000;
+constexpr uint16_t PAIR_ADDITIONAL_OBJECT_TIME = 0x8001;
+
 /// Octets of the parameters of a channel that every function reads
 constexpr uint32_t CHANNEL_MAIN_TYPE_OFFSET = 1; //!< the function of the channel
 constexpr uint32_t CHANNEL_SUB_TYPE_OFFSET = 3;  //!< the setting of the function

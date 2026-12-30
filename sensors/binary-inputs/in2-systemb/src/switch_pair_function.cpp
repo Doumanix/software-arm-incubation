@@ -26,9 +26,6 @@ namespace
     constexpr uint8_t VALUE_OFF = 0;
     constexpr uint8_t VALUE_ON = 1;
 
-    constexpr uint16_t ADDITIONAL_OBJECT_TIME = 0x8000;
-    constexpr uint16_t PAIR_ADDITIONAL_OBJECT_TIME = 0x8001;
-
     // Objects of the channel
     constexpr uint8_t OBJECT_SWITCH = 0;
     constexpr uint8_t OBJECT_ADDITIONAL = 2;
@@ -71,20 +68,13 @@ void SwitchPairFunction::configure(ComObjects& comObjectsInstance, const Applica
 
 SwitchPairFunction::Kind SwitchPairFunction::kindOf(const ApplicationParameters& parameters, const uint8_t channel)
 {
-    if (parameters.channelOctet(channel, CHANNEL_MAIN_TYPE_OFFSET) != MAIN_TYPE_SWITCH)
-    {
-        return Kind::None;
-    }
-
-    // A pair needs the first input in an even channel and the second input in the next one
-    const uint8_t subType = parameters.channelOctet(channel, CHANNEL_SUB_TYPE_OFFSET);
-    const uint16_t partnerSubType = ChannelPair::partnerSetting(parameters, channel, MAIN_TYPE_SWITCH);
-    const bool firstChannel = ChannelPair::isFirst(channel);
-    if ((subType == SUB_TYPE_PAIR_FIRST) && firstChannel && (partnerSubType == SUB_TYPE_PAIR_SECOND))
+    const PairRole role =
+            ChannelPair::roleOf(parameters, channel, MAIN_TYPE_SWITCH, SUB_TYPE_PAIR_FIRST, SUB_TYPE_PAIR_SECOND);
+    if (role == PairRole::First)
     {
         return Kind::First;
     }
-    if ((subType == SUB_TYPE_PAIR_SECOND) && !firstChannel && (partnerSubType == SUB_TYPE_PAIR_FIRST))
+    if (role == PairRole::Second)
     {
         return Kind::Second;
     }

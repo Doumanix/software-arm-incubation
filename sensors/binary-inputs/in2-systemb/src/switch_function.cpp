@@ -35,9 +35,8 @@ namespace
     constexpr uint8_t VALUE_TYPE_SWITCH = 4;       //!< also: the open contact sends
     constexpr uint8_t VALUE_TYPE_CLOSED_SENDS = 5; //!< the closed contact sends
 
-    /// The time octets of a channel with an additional object; any other value is a long keypress time of the
-    /// group control, which this firmware does not support: the object @23 then belongs to that group
-    constexpr uint16_t NO_LONG_KEYPRESS_TIME = 0x8000;
+    // Any time octets but ADDITIONAL_OBJECT_TIME are a long keypress time of the group control, which this firmware
+    // does not support: the object @23 then belongs to that group
     constexpr uint8_t ADDITIONAL_NONE = 255;
     constexpr uint8_t ADDITIONAL_SWITCH_SAME = 4;
     constexpr uint8_t ADDITIONAL_SWITCH_INVERTED = 14;
@@ -97,7 +96,7 @@ void SwitchFunction::configureSingleEdge(const ApplicationParameters& parameters
 
     const uint8_t valueType = parameters.channelOctet(channel, VALUE_TYPE_OFFSET);
     uint8_t additionalType = parameters.channelOctet(channel, ADDITIONAL_TYPE_OFFSET);
-    if (parameters.channelWord(channel, TIME_OFFSET) != NO_LONG_KEYPRESS_TIME)
+    if (parameters.channelWord(channel, TIME_OFFSET) != ADDITIONAL_OBJECT_TIME)
     {
         additionalType = ADDITIONAL_NONE;
     }
