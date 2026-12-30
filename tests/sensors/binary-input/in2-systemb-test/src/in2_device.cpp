@@ -14,6 +14,7 @@
 #include <sblib/eibSYSTEMB.h>
 
 #include <algorithm>
+#include <iterator>
 
 #include <catch.hpp> // If possible, include catch.hpp as last header
 
@@ -29,6 +30,10 @@ namespace
     constexpr unsigned START_MARGIN_MS = 2;
     /// A change that lasts the debounce time and this margin is surely accepted
     constexpr unsigned DEBOUNCE_MARGIN_MS = 4;
+
+    /// The pins of the host emulation the contacts of the channels are connected to, as the tests expect them
+    constexpr int CONTACT_PINS[] = {PIO2_3, PIO2_2, PIO2_4, PIO2_5, PIO2_7, PIO2_8};
+    static_assert(std::size(CONTACT_PINS) >= CHANNELS, "a pin of the host emulation for every channel");
 } // namespace
 
 std::vector<GroupObjectSetup> singleDimmingObjects()
@@ -129,7 +134,7 @@ void In2Device::powerUpKeepingSent()
 
 void In2Device::setContact(const uint8_t channel, const bool closed)
 {
-    digitalWrite(INPUT_PINS[channel], !closed); // the contact connects the pin to GND
+    digitalWrite(CONTACT_PINS[channel], !closed); // the contact connects the pin to GND
 }
 
 void In2Device::holdKey(const uint8_t channel, const unsigned heldMs)

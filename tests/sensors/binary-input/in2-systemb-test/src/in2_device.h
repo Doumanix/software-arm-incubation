@@ -22,7 +22,7 @@ constexpr uint16_t OBJECT_IN_OPERATION = 216;
 constexpr uint8_t FLAGS_READ_COMM_TRANS = COMCONF_READ | COMCONF_COMM | COMCONF_TRANS | COMCONF_PRIO_LOW;
 
 /// Number of inputs of the device
-constexpr uint8_t CHANNELS = 2;
+constexpr uint8_t CHANNELS = VARIANT_INPUTS;
 
 /// Objects of a channel (numbers relative to its first object, ETS numbers 1 to 6)
 constexpr uint16_t OBJECTS_PER_CHANNEL = 6;

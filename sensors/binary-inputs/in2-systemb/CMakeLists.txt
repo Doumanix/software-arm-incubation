@@ -1,8 +1,8 @@
 cmake_minimum_required(VERSION 3.28)
 
-# Push button interface with two inputs, SYSTEM B (mask 07B0h), for the RP2350 (Pico 2) only. Uses the sblib main(),
-# the Pico SDK start-up code and linker script and the SYSTEM B user EEPROM in the sblib storage area at the end of the
-# flash. See README.md.
+# Push button interface with 2, 4 or 6 inputs, SYSTEM B (mask 07B0h), for the RP2350 (Pico 2) only. Uses the sblib
+# main(), the Pico SDK start-up code and linker script and the SYSTEM B user EEPROM in the sblib storage area at the
+# end of the flash. See README.md.
 set(SBLIB_MCU "RP2350" CACHE STRING "Target microcontroller (RP2350 only)")
 if(NOT SBLIB_MCU STREQUAL "RP2350")
     message(FATAL_ERROR "in2-systemb builds for the RP2350 only (SBLIB_MCU=${SBLIB_MCU})")
@@ -40,13 +40,16 @@ if(NOT CMAKE_SIZE)
     find_program(CMAKE_SIZE NAMES arm-none-eabi-size HINTS "${_toolchain_bin}" NO_DEFAULT_PATH REQUIRED)
 endif()
 
-# Variant per sblib board (input pins in src/config.h)
+# Name part of the images per sblib board (input pins in src/config.h)
 #   pico2tb: Pico 2 test board
 if(SBLIB_BOARD STREQUAL "pico2_testboard")
-    set(target "${PROJECT_NAME}_pico2tb")
+    set(IN2_SYSTEMB_BOARD "pico2tb")
 else()
     message(FATAL_ERROR "in2-systemb: no variant for SBLIB_BOARD=${SBLIB_BOARD} (add the input pins in src/config.h)")
 endif()
+
+# Number of inputs of each image, the values src/config.h knows
+set(IN2_SYSTEMB_INPUT_COUNTS 2)
 
 set(IN2_SYSTEMB_SRC
     ${CMAKE_CURRENT_LIST_DIR}/src/app_main.cpp
@@ -78,21 +81,36 @@ set(IN2_SYSTEMB_SRC
     ${CMAKE_CURRENT_LIST_DIR}/src/value_toggle_function.cpp
 )
 
-add_executable(${target} ${IN2_SYSTEMB_SRC})
-set_target_properties(${target} PROPERTIES OUTPUT_NAME "${target}_v${IN2_SW_VERSION}")
-target_include_directories(${target} PRIVATE ${CMAKE_CURRENT_LIST_DIR}/src)
-target_compile_options(${target} PRIVATE -Wall -Wextra)
-target_link_libraries(${target} PRIVATE pico_stdlib sblib_rp2350)
-target_link_options(${target} PRIVATE "-Wl,-Map=$<TARGET_FILE_DIR:${target}>/${target}_v${IN2_SW_VERSION}.map")
-pico_enable_stdio_uart(${target} 0)
-pico_enable_stdio_usb(${target} 0)
+# Adds the image with <inputs> inputs (in<inputs>-systemb_<board>); the settings are the same for all images
+function(in2_systemb_add_target inputs)
+    if(NOT inputs IN_LIST IN2_SYSTEMB_INPUT_COUNTS)
+        message(FATAL_ERROR "in2-systemb: ${inputs} inputs is not a variant (${IN2_SYSTEMB_INPUT_COUNTS})")
+    endif()
+    set(target "in${inputs}-systemb_${IN2_SYSTEMB_BOARD}")
+    set(base "${target}_v${IN2_SW_VERSION}")
 
-set(_base "$<TARGET_FILE_DIR:${target}>/${target}_v${IN2_SW_VERSION}")
-add_custom_command(TARGET ${target} POST_BUILD
-    COMMAND ${CMAKE_SIZE} $<TARGET_FILE:${target}>
-    COMMAND ${CMAKE_OBJCOPY} -O ihex $<TARGET_FILE:${target}> ${_base}.hex
-    COMMAND ${CMAKE_OBJCOPY} -O binary $<TARGET_FILE:${target}> ${_base}.bin
-    VERBATIM
-)
-add_custom_target(${PROJECT_NAME}_all DEPENDS ${target})
-message(STATUS "in2-systemb RP2350 target: ${target}")
+    add_executable(${target} ${IN2_SYSTEMB_SRC})
+    set_target_properties(${target} PROPERTIES OUTPUT_NAME "${base}")
+    target_include_directories(${target} PRIVATE ${CMAKE_CURRENT_LIST_DIR}/src)
+    target_compile_definitions(${target} PRIVATE IN2_SYSTEMB_INPUTS=${inputs})
+    target_compile_options(${target} PRIVATE -Wall -Wextra)
+    target_link_libraries(${target} PRIVATE pico_stdlib sblib_rp2350)
+    target_link_options(${target} PRIVATE "-Wl,-Map=$<TARGET_FILE_DIR:${target}>/${base}.map")
+    pico_enable_stdio_uart(${target} 0)
+    pico_enable_stdio_usb(${target} 0)
+
+    add_custom_command(TARGET ${target} POST_BUILD
+        COMMAND ${CMAKE_SIZE} $<TARGET_FILE:${target}>
+        COMMAND ${CMAKE_OBJCOPY} -O ihex $<TARGET_FILE:${target}> $<TARGET_FILE_DIR:${target}>/${base}.hex
+        COMMAND ${CMAKE_OBJCOPY} -O binary $<TARGET_FILE:${target}> $<TARGET_FILE_DIR:${target}>/${base}.bin
+        VERBATIM
+    )
+    message(STATUS "in2-systemb RP2350 target: ${target}")
+endfunction()
+
+set(IN2_SYSTEMB_TARGETS "")
+foreach(inputs IN LISTS IN2_SYSTEMB_INPUT_COUNTS)
+    in2_systemb_add_target(${inputs})
+    list(APPEND IN2_SYSTEMB_TARGETS "in${inputs}-systemb_${IN2_SYSTEMB_BOARD}")
+endforeach()
+add_custom_target(${PROJECT_NAME}_all DEPENDS ${IN2_SYSTEMB_TARGETS})

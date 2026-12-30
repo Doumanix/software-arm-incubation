@@ -25,6 +25,7 @@ set(IN2_TEST_SRC
     src/in2_fixture.cpp
     src/parameter_image.h
     src/parameter_image.cpp
+    src/variant_table.h
     src/ets_download.h
     src/ets_download.cpp
     src/in2_device.h
@@ -99,9 +100,9 @@ target_include_directories(${TARGET} PRIVATE
     ${IN2_APP_DIR}/src
 )
 
-# Build variable of the host emulation: the application takes the pins of the LPC11xx emulation
+# Build variables: the application takes the pins of the LPC11xx emulation; this program is built for two inputs
 target_compile_definitions(${TARGET} PRIVATE
-    __LPC11XX__
+    __LPC11XX__ IN2_SYSTEMB_INPUTS=2
 )
 
 host_test_add_cases(${TARGET} in2)

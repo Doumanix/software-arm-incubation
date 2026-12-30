@@ -17,7 +17,9 @@ The product database is not part of this repository.
 | Mask | 07B0h |
 | User EEPROM | 4096 octets (`SBLIB_SYSTEMB_USER_EEPROM_SIZE`) |
 
-The constants are in `src/config.h`.
+The constants are in `src/config.h`. The number of inputs is a build setting, `IN2_SYSTEMB_INPUTS` (2, 4 or 6; without
+it or with another value the compilation stops). The device type of the parameters, the hardware type and the input
+pins follow from it and are only in `config.h`; the CMake file sets it for each image.
 
 ## Pins
 

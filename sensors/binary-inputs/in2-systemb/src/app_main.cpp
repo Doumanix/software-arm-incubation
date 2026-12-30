@@ -1,5 +1,5 @@
 /*
- *  app_main.cpp - Push button interface with two inputs, SYSTEM B (mask 07B0h), for the RP2350.
+ *  app_main.cpp - Push button interface with 2, 4 or 6 inputs, SYSTEM B (mask 07B0h), for the RP2350.
  *
  *  Uses the main() of the sblib: setup() once, then bcu.loop() and loop() or loop_noapp(). The ETS loads the
  *  application (see README.md); the device does nothing until a valid application is loaded.
