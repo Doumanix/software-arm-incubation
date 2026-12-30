@@ -55,6 +55,7 @@ set(IN2_TEST_SRC
     src/test_short_long.cpp
     src/test_short_long_pair.cpp
     src/test_group_control.cpp
+    src/test_blinds_group.cpp
 )
 
 # Application sources: all sources of the application folder

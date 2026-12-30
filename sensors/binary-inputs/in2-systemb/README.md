@@ -94,6 +94,15 @@ The constants are in `src/config.h`.
   2 and 3, object 2 then is the central object and gets the same direction. An incomplete pair (the other channel has
   another function or the same direction, or another operating function) stays silent. The settings 4 and 5, 6 and 7
   are no pairs.
+  The group control "extra long" belongs to the operating function "long = up/down, short = stop/slats" (settings 4 for
+  one input and 0 and 1 for a pair): a key that stays pressed until the time at offset 36 has passed (counted from the
+  keypress, 0 means there is none; a pair reads it from its first channel for both inputs) sends the move of that
+  keypress once more on object 4, in the same direction. If that time is not above the one of the long keypress, the
+  group move follows the move of the long keypress (assumption). Every step of a short keypress also goes on object 5
+  (assumption: the product database only says that the group steps and moves the slats). Whether the group is active is
+  not in the parameters: the objects 4 and 5 are not linked without it and nothing is sent there. The other operating
+  functions do not send on them. "Single Object Control" (the settings 0 and 1 with the time 8001h) shares the octets: it
+  has no objects 4 and 5, which then are not linked, so its telegrams stay as they were.
   With "pressed = up/down, released = stop" (settings 10 and 11 for one input, 8 and 9 for a pair) the key moves the
   blind as soon as it is pressed, on object 1, and sends the stop on object 2 when it is released. The stop has the
   direction of the key. The time for the long keypress, the status object and the state are not used: a keypress sends
@@ -290,8 +299,6 @@ control with the long and the extra long keypress of "Switch" and "Send values" 
 Not supported, the channel stays silent or the setting has no effect:
 
 - dimming with steps: its behaviour is not known;
-- the group control "extra long" of blinds (objects 4 and 5, extra long keypress): the objects send nothing, move and
-  step work as without it;
 - if two keys of a blinds pair send a telegram on the same object in the same pass of the main loop, only the last
   value goes on the bus;
 - a dim command that runs is not stopped when a download ends the application;
