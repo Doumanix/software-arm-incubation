@@ -8,6 +8,8 @@
 #ifndef IN2_TEST_PARAMETER_IMAGE_H_
 #define IN2_TEST_PARAMETER_IMAGE_H_
 
+#include "variant_table.h"
+
 #include <cstdint>
 #include <vector>
 
@@ -20,7 +22,7 @@ namespace ParameterOffset
     constexpr uint32_t LONG_KEYPRESS_BASIC = 4; //!< 16 bit, time for the long keypress of all inputs
     constexpr uint32_t OPERATION_CYCLE = 8;  //!< 16 bit, minutes, 0: not cyclic
     constexpr uint32_t START_OPTIONS = 2004; //!< bit 6 (value 02h): request the status for toggling
-    constexpr uint32_t DEVICE_TYPE = 2006;   //!< 1: two input device
+    constexpr uint32_t DEVICE_TYPE = 2006;   //!< the device of the image, VARIANT_DEVICE_TYPE
     constexpr uint32_t CHANNELS = 12;        //!< first channel
     constexpr uint32_t CHANNEL_SIZE = 48;
 } // namespace ParameterOffset
@@ -87,8 +89,7 @@ constexpr uint16_t DEFAULT_STARTUP_DELAY_S = 2;
 constexpr uint8_t DEFAULT_DEBOUNCE_TIME_MS = 30;
 constexpr uint16_t DEFAULT_LONG_KEYPRESS_TIME = 33268; //!< 0.5 s: bit 15 is set, milliseconds in the other bits
 constexpr uint16_t MILLISECONDS_FLAG = 0x8000;         //!< bit 15 of a time for the long keypress
-constexpr uint8_t DEVICE_TYPE_TWO_INPUTS = 1;
-constexpr uint8_t DEVICE_TYPE_OTHER = 2; //!< another device of the product, not this one
+constexpr uint8_t DEVICE_TYPE_OTHER = VARIANT_DEVICE_TYPE + 1; //!< another device of the product, not this one
 
 /// The contact change that triggers a function
 enum class Trigger : uint8_t

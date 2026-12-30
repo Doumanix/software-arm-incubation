@@ -21,7 +21,6 @@ constexpr uint32_t DEBOUNCE_TIME_OFFSET = 2;    //!< 8 bit, milliseconds
 constexpr uint32_t OPERATION_CYCLE_OFFSET = 8;  //!< 16 bit, minutes, 0: "In operation" is sent once
 constexpr uint32_t START_OPTIONS_OFFSET = 2004; //!< bit field, see READ_TOGGLE_STATUS_Pos
 constexpr uint32_t DEVICE_TYPE_OFFSET = 2006;   //!< 8 bit, the device the product was configured for
-constexpr uint8_t DEVICE_TYPE_TWO_INPUTS = 1;   //!< value of DEVICE_TYPE_OFFSET for the two input device
 
 /// Bit numbers of the bit fields count from the most significant bit, bit 0 is 80h
 constexpr uint8_t FIRST_BIT_Msk = 0x80;

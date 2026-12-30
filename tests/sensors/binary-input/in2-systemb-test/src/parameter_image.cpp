@@ -55,7 +55,6 @@ namespace
     constexpr uint8_t LOCK_SENDS_CLOSED = 1;
     constexpr uint8_t LOCK_SENDS_OPEN = 2;
     constexpr uint8_t LOCK_STOPS_CYCLE = 4;
-    constexpr uint8_t CHANNELS_IN_IMAGE = 2; //!< the channels of the two input device
     constexpr uint8_t OBJECT_TYPE_SAME = 11;
     constexpr uint8_t OBJECT_TYPE_INVERTED = 12;
     constexpr uint8_t MAIN_TYPE_SCENE = 3;
@@ -98,8 +97,8 @@ ParameterImage::ParameterImage() :
     setWord(ParameterOffset::STARTUP_DELAY, DEFAULT_STARTUP_DELAY_S);
     setOctet(ParameterOffset::DEBOUNCE_TIME, DEFAULT_DEBOUNCE_TIME_MS);
     setWord(ParameterOffset::LONG_KEYPRESS_BASIC, DEFAULT_LONG_KEYPRESS_TIME);
-    setOctet(ParameterOffset::DEVICE_TYPE, DEVICE_TYPE_TWO_INPUTS);
-    for (uint8_t channel = 0; channel < CHANNELS_IN_IMAGE; channel++)
+    setOctet(ParameterOffset::DEVICE_TYPE, VARIANT_DEVICE_TYPE);
+    for (uint8_t channel = 0; channel < VARIANT_INPUTS; channel++)
     {
         setChannelOctet(channel, ChannelOffset::LOCK, LOCK_NONE);
     }

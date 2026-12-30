@@ -15,6 +15,22 @@
 #include <cstdint>
 #include <vector>
 
+// Group object table: number of descriptors of the ETS product (KNX 03_05_01 4.18.6.2.4.1.1 Table 86 and 87); the
+// address table has 2 octets and the association table 4 octets for each entry, each table starts with its length
+constexpr uint16_t GROUP_OBJECT_COUNT = 277;
+constexpr uint32_t LENGTH_FIELD_SIZE = 2;
+constexpr uint32_t DESCRIPTOR_SIZE = 2;
+constexpr uint32_t ADDRESS_ENTRY_SIZE = 2;
+constexpr uint32_t ASSOCIATION_SIZE = 4;
+
+/// The octets the tables of the ETS product take in the user EEPROM, without the parameters: @p addresses group
+/// addresses with one association each
+constexpr uint32_t tableOctets(const uint32_t addresses)
+{
+    return (LENGTH_FIELD_SIZE + GROUP_OBJECT_COUNT * DESCRIPTOR_SIZE) +
+           (LENGTH_FIELD_SIZE + addresses * ADDRESS_ENTRY_SIZE) + (LENGTH_FIELD_SIZE + addresses * ASSOCIATION_SIZE);
+}
+
 /// A group object with its group address, as the ETS puts it into the tables of the device
 struct GroupObjectSetup
 {
@@ -47,5 +63,15 @@ EtsApplication makeEtsApplication(const ParameterImage& image, const std::vector
  *          the global BCU of the application.
  */
 void downloadLikeEts(SYSTEMB& device, const EtsApplication& application);
+
+/**
+ * @brief Reads one element of a property of an interface object with A_PropertyValue_Read, as the ETS does before a
+ *        download, and checks the response.
+ * @param device     the global BCU of the application
+ * @param objectIdx  index of the interface object, 0 is the device object
+ * @param propertyId the property
+ * @param value      the octets the device must answer with
+ */
+void readPropertyLikeEts(SYSTEMB& device, uint8_t objectIdx, uint8_t propertyId, const std::vector<uint8_t>& value);
 
 #endif /* IN2_TEST_ETS_DOWNLOAD_H_ */

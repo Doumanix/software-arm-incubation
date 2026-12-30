@@ -8,6 +8,8 @@
 
 #include "parameters.h"
 
+#include "config.h"
+
 namespace
 {
     /// Index of the table of the application program 1 in the store of the user EEPROM (object 4, tables count from 0)
@@ -42,7 +44,7 @@ bool ApplicationParameters::refresh()
     }
 
     segmentStart = start;
-    if (octet(DEVICE_TYPE_OFFSET) != DEVICE_TYPE_TWO_INPUTS)
+    if (octet(DEVICE_TYPE_OFFSET) != DEVICE_TYPE_VALUE)
     {
         segmentStart = 0;
         return false;

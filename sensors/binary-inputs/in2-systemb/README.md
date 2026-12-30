@@ -1,9 +1,9 @@
 # in2-systemb
 
-Push button interface with two inputs for the RP2350 (Pico 2), a SYSTEM B device (mask 07B0h, without KNX Secure).
-It emulates the MDT binary input BE-02001.03S: the ETS loads the product database of that device (application
-0476h, version 10h) and the firmware evaluates the parameters the ETS has loaded. The application is built for the
-Pico 2 test board only; it uses the sblib `main()` and no MemMapper.
+Push button interface with two, four or six inputs for the RP2350 (Pico 2), a SYSTEM B device (mask 07B0h, without KNX
+Secure). It emulates the MDT binary inputs BE-02001.03S, BE-04001.03S and BE-06001.03S: the ETS loads the product
+database of that device (application 0476h, version 10h) and the firmware evaluates the parameters the ETS has loaded.
+The application is built for the Pico 2 test board only; it uses the sblib `main()` and no MemMapper.
 
 The product database is not part of this repository.
 
@@ -13,11 +13,29 @@ The product database is not part of this repository.
 |---|---|
 | Manufacturer | 0083h |
 | Application | 0476h, version 10h |
-| Hardware type (`PID_HARDWARE_TYPE`) | `00 83 00 00 04 4D` |
+| Hardware type (`PID_HARDWARE_TYPE`) | per variant, see below |
 | Mask | 07B0h |
 | User EEPROM | 4096 octets (`SBLIB_SYSTEMB_USER_EEPROM_SIZE`) |
 
 The constants are in `src/config.h`.
+
+## Variants
+
+The number of inputs is a build setting, `IN2_SYSTEMB_INPUTS` (2, 4 or 6; without it or with another value the
+compilation stops). The device type of the parameters, the hardware type and the input pins follow from it and are only
+in `config.h`; the CMake file builds one image per variant from the same sources. `in2-systemb_all` builds all of
+them. The functions of the channels are the same in every variant, the channels are the pairs 0/1, 2/3 and 4/5, and a
+pair never spans two of them (1 and 2 are no pair).
+
+| | 2 inputs | 4 inputs | 6 inputs |
+|---|---|---|---|
+| Device type in the parameters (offset 2006) | 1 | 2 | 3 |
+| Hardware type (`PID_HARDWARE_TYPE`) | `00 83 00 00 04 4D` | `00 83 00 00 04 4E` | `00 83 00 00 04 4F` |
+| Model of the product it emulates | BE-02001.03S | BE-04001.03S | BE-06001.03S |
+| CMake target and file name | `in2-systemb_pico2tb` | `in4-systemb_pico2tb` | `in6-systemb_pico2tb` |
+
+An image takes only the parameters of its own device type, with another type it stays silent. Channel n starts at
+parameter octet 12 + 48 * n and at object 6 * n; the object "In operation" is the same in all variants.
 
 ## Pins
 
@@ -25,13 +43,33 @@ The constants are in `src/config.h`.
 |---|---|
 | Input 1 | GPIO2 (pull-up, contact to GND) |
 | Input 2 | GPIO3 (pull-up, contact to GND) |
+| Input 3 (4 and 6 inputs) | GPIO6 (pull-up, contact to GND) |
+| Input 4 (4 and 6 inputs) | GPIO7 (pull-up, contact to GND) |
+| Input 5 (6 inputs) | GPIO10 (pull-up, contact to GND) |
+| Input 6 (6 inputs) | GPIO11 (pull-up, contact to GND) |
 | Run LED | `PIN_RUN`: slow blink while the application runs, fast blink otherwise |
+
+## Memory
+
+The user EEPROM keeps 4096 octets, of which 3071 octets can be allocated. The four tables of the ETS product take, for
+`a` group addresses with one association each:
+
+| Table | Octets |
+|---|---|
+| Group objects (277 descriptors) | 2 + 277 * 2 = 556 |
+| Parameters | 2008 |
+| Addresses | 2 + 2a |
+| Associations | 2 + 4a |
+
+The sum is 556 + 2008 + 4 + 6a = 2568 + 6a octets, so a <= 83: 83 addresses need 3066 of the 3071 octets, 84 would need
+3072. The host tests check this limit. A device with six inputs, all 36 channel objects, "In operation" and one address
+each loads and runs, also after a new download and a restart.
 
 ## Behaviour
 
 - The device sends nothing until the ETS has loaded a valid application: the interface objects 1 to 4 are loaded, the
-  parameter segment has at least 2008 octets and the device type (offset 2006) is 1. After a download the parameters
-  are read again.
+  parameter segment has at least 2008 octets and the device type (offset 2006) is the one of the variant. After a
+  download the parameters are read again.
 - After the start-up delay the object "In operation" (ETS object 217) is sent with the value 1, and cyclically if the
   cycle time is set.
 - The inputs are debounced (parameter debounce time); the state of the contacts during the start-up delay is followed,
@@ -283,8 +321,10 @@ cmake --build --preset release-rp2350-pico2
 ```
 
 `PICO_SDK_PATH` points to the Pico SDK 2.2.0, `ARM_TOOLCHAIN_PATH` or `MCUXPRESSO_TOOLCHAIN_PATH` to the
-arm-none-eabi toolchain. The output is `cmake-build/rp2350-pico2/<config>/in2-systemb_pico2tb_v<version>.elf`,
-`.bin`, `.hex` and `.map`. Host tests: `tests/sensors/binary-input/in2-systemb-test`.
+arm-none-eabi toolchain. The output of each variant is
+`cmake-build/rp2350-pico2/<config>/in<n>-systemb_pico2tb_v<version>.elf` (`<n>` is 2, 4 or 6), `.bin`, `.hex` and
+`.map`. Host tests: `tests/sensors/binary-input/in2-systemb-test` (the suite for two inputs and a small program for
+each of the other variants).
 
 ## Scope and known gaps
 
@@ -304,8 +344,7 @@ Not supported, the channel stays silent or the setting has no effect:
 - a dim command that runs is not stopped when a download ends the application;
 - "Scene" with the setting "save scene" for both contact changes: its behaviour is not known;
 - if two keys of a pair of values close in the same pass of the main loop, only the last value goes on the bus;
-- all other functions of the product (sequences, counters), the logic, the LEDs and the ECO mode;
-- the devices with 4 and 6 inputs, the device type of the parameters must be the two input device.
+- all other functions of the product (sequences, counters), the logic, the LEDs and the ECO mode.
 
 The firmware evaluates the loaded octets. Where the product database only names codes, the behaviour is a reading of
 what the ETS shows: the value 1 of the lock object locks, the cycle of the object "In operation" runs if its cycle
