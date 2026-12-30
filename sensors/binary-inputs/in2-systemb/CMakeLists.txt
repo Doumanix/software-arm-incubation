@@ -49,7 +49,7 @@ else()
 endif()
 
 # Number of inputs of each image, the values src/config.h knows
-set(IN2_SYSTEMB_INPUT_COUNTS 2 4)
+set(IN2_SYSTEMB_INPUT_COUNTS 2 4 6)
 
 set(IN2_SYSTEMB_SRC
     ${CMAKE_CURRENT_LIST_DIR}/src/app_main.cpp

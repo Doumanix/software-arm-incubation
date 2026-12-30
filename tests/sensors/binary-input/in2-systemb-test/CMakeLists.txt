@@ -140,6 +140,6 @@ function(in2_add_variant_test inputs)
     add_dependencies(${TARGET} ${variant_target})
 endfunction()
 
-foreach(inputs 4)
+foreach(inputs 4 6)
     in2_add_variant_test(${inputs})
 endforeach()
