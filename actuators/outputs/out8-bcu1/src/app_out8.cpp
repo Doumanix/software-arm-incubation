@@ -665,8 +665,10 @@ void stopApplication()
     handAct.setallLedState(false);
 #endif
 
-    // finally stop the bcu
-    bcu.end();
+    // Finally stop the bus at once. This runs in the ADC interrupt of a bus voltage failure, where bcu.end()
+    // would pause the bus and wait for an interrupt that doesn't come. BCU data that isn't written yet
+    // (parameters, load states) is lost, only the relay state was saved before.
+    bcu.stopImmediately();
 }
 
 unsigned int getRelaysState()
