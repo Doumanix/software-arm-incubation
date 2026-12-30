@@ -38,6 +38,13 @@
     ApplicationData AppData;
     AppCallback callback;
     AppUsrCallback usrCallback; ///\todo two callbacks? Optimize with busfail integration into the sblib.
+
+namespace
+{
+    // Until setup() starts the application, the relays don't have the saved state. A bus voltage failure must not
+    // save it and the return must not start the application, setup() does it once.
+    volatile bool applicationStarted = false;
+} // namespace
 #endif
 
 APP_VERSION("O08.10  ", "5", "12"); // Don't forget to also change the build-variable sw_version
@@ -233,6 +240,7 @@ BcuBase* setup()
     // no bus voltage callbacks while the application starts, the monitoring restarts afterwards
     busVoltageMonitor.disable();
     initApplication(AppData.relaysstate);
+    applicationStarted = true;
     startBusVoltageMonitoring(); // waits until the bus voltage is qualified again
 #else
     initApplication();
@@ -305,6 +313,11 @@ bool saveRelayState()
 
 void AppCallback::BusVoltageFail()
 {
+    if (!applicationStarted)
+    {
+        return;
+    }
+
     pinMode(PIN_INFO, OUTPUT); // even in non DEBUG flash Info LED to display app data storing
     digitalWrite(PIN_INFO, 1);
 
@@ -319,6 +332,11 @@ void AppCallback::BusVoltageFail()
 
 void AppCallback::BusVoltageReturn()
 {
+    if (!applicationStarted)
+    {
+        return;
+    }
+
 #ifdef DEBUG
     digitalWrite(PIN_RUN, 1); // switch RUN-LED ON
 #endif
