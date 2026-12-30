@@ -9,6 +9,7 @@
 #include "value_function.h"
 
 #include "channel_pair.h"
+#include "short_long_setting.h"
 
 namespace
 {
@@ -51,6 +52,11 @@ void ValueFunction::configure(ComObjects& comObjectsInstance, const ApplicationP
     lock.reset();
     lockHolder = this;
     kind = kindOf(parameters, channel);
+    const uint8_t subType = parameters.channelOctet(channel, CHANNEL_SUB_TYPE_OFFSET);
+    if ((kind == Kind::Single) && ShortLongSetting::ownsSingle(parameters, channel, subType))
+    {
+        kind = Kind::None; // the codes of the octets belong to "short and long", which sends for the input
+    }
     if (kind == Kind::None)
     {
         return;

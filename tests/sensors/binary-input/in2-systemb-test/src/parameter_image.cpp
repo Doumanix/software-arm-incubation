@@ -397,3 +397,13 @@ void ParameterImage::setValuesByState(const uint8_t channel, const ValueSetup& c
     setValueField(*this, channel, ChannelOffset::CLOSED_VALUE_TYPE, ChannelOffset::CLOSED_VALUE, closed);
     setValueField(*this, channel, ChannelOffset::VALUE_TYPE, ChannelOffset::VALUE, open);
 }
+
+void ParameterImage::setShortLong(const uint8_t channel, const ShortLongSetup& setup)
+{
+    setChannelOctet(channel, ChannelOffset::MAIN_TYPE, MAIN_TYPE_SWITCH);
+    setChannelOctet(channel, ChannelOffset::SUB_TYPE, setup.subType);
+    setChannelOctet(channel, ChannelOffset::TRIGGER, triggerValue(setup.trigger));
+    setChannelWord(channel, ChannelOffset::TIME, setup.time);
+    setValueField(*this, channel, ChannelOffset::VALUE_TYPE, ChannelOffset::VALUE, setup.shortAction);
+    setValueField(*this, channel, ChannelOffset::ADDITIONAL_TYPE, ChannelOffset::ADDITIONAL_VALUE, setup.longAction);
+}

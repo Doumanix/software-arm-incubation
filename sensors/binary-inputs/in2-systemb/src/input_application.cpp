@@ -92,6 +92,7 @@ void InputApplication::configure()
         dimmers[channel].configure(*bcu.comObjects, parameters, channel, dimmers[partner]);
         blinds[channel].configure(*bcu.comObjects, parameters, channel, blinds[partner]);
         scenes[channel].configure(*bcu.comObjects, parameters, channel);
+        shortLongs[channel].configure(*bcu.comObjects, parameters, channel);
         switchPairs[channel].configure(*bcu.comObjects, parameters, channel, switchPairs[partner]);
         taps[channel].configure(*bcu.comObjects, parameters, channel);
         values[channel].configure(*bcu.comObjects, parameters, channel, values[partner]);
@@ -115,6 +116,7 @@ void InputApplication::start()
         switches[channel].start(readToggleStatus, inputs[channel].closed());
         dimmers[channel].start(readToggleStatus);
         blinds[channel].start(readToggleStatus);
+        shortLongs[channel].start(readToggleStatus);
         valueStates[channel].start(inputs[channel].closed());
         valueToggles[channel].start(readToggleStatus);
         valueShifts[channel].start(readToggleStatus);
@@ -138,6 +140,8 @@ void InputApplication::pollInputs()
             blinds[channel].edge(edge);
             scenes[channel].poll(); // before edge(), like the dimming
             scenes[channel].edge(edge);
+            shortLongs[channel].poll(); // before edge(), like the scenes
+            shortLongs[channel].edge(edge);
             switchPairs[channel].edge(edge);
             taps[channel].poll(); // before edge(), like the scenes
             taps[channel].edge(edge);
@@ -165,6 +169,7 @@ void InputApplication::routeUpdatedObjects()
             dimmers[channel].objectUpdated(channelObject);
             blinds[channel].objectUpdated(channelObject);
             scenes[channel].objectUpdated(channelObject);
+            shortLongs[channel].objectUpdated(channelObject);
             switchPairs[channel].objectUpdated(channelObject);
             taps[channel].objectUpdated(channelObject);
             values[channel].objectUpdated(channelObject);

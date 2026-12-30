@@ -52,6 +52,7 @@ set(IN2_TEST_SRC
     src/test_value_toggle_pair.cpp
     src/test_value_shift.cpp
     src/test_tap.cpp
+    src/test_short_long.cpp
 )
 
 # Application sources: all sources of the application folder
@@ -60,6 +61,8 @@ set(IN2_APP_SRC
     ${IN2_APP_DIR}/src/blind_function.cpp
     ${IN2_APP_DIR}/src/channel_lock.cpp
     ${IN2_APP_DIR}/src/channel_pair.cpp
+    ${IN2_APP_DIR}/src/key_action.cpp
+    ${IN2_APP_DIR}/src/key_stages.cpp
     ${IN2_APP_DIR}/src/contact_state_sequence.cpp
     ${IN2_APP_DIR}/src/dim_function.cpp
     ${IN2_APP_DIR}/src/input_application.cpp
@@ -68,6 +71,8 @@ set(IN2_APP_SRC
     ${IN2_APP_DIR}/src/parameters.cpp
     ${IN2_APP_DIR}/src/press_trigger.cpp
     ${IN2_APP_DIR}/src/scene_function.cpp
+    ${IN2_APP_DIR}/src/short_long_function.cpp
+    ${IN2_APP_DIR}/src/short_long_setting.cpp
     ${IN2_APP_DIR}/src/switch_function.cpp
     ${IN2_APP_DIR}/src/switch_pair_function.cpp
     ${IN2_APP_DIR}/src/tap_function.cpp

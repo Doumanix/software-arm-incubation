@@ -8,6 +8,8 @@
 
 #include "switch_function.h"
 
+#include "short_long_setting.h"
+
 namespace
 {
     // Octets of the parameters of a channel
@@ -88,6 +90,11 @@ void SwitchFunction::configure(ComObjects& comObjectsInstance, const Application
 
 void SwitchFunction::configureSingleEdge(const ApplicationParameters& parameters, const uint8_t channel)
 {
+    if (ShortLongSetting::ownsSingle(parameters, channel, SUB_TYPE_SINGLE_EDGE))
+    {
+        return; // the codes of the octets belong to "short and long", which sends for the input
+    }
+
     const uint8_t trigger = parameters.channelOctet(channel, TRIGGER_OFFSET);
     if ((trigger != TRIGGER_CLOSING) && (trigger != TRIGGER_OPENING))
     {

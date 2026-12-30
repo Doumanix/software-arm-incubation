@@ -46,6 +46,10 @@ constexpr uint16_t OBJECT_BLIND_GROUP_STEP = 4; //!< group control "extra long":
 /// Objects of a channel that is set to a scene (numbers relative to its first object); the object 5 is as above
 constexpr uint16_t OBJECT_SCENE = 2; //!< the scene number, with the bit 80h: save the scene
 
+/// Objects of a channel with a short and a long keypress (relative numbers); 0, 1 and 5 are as above
+constexpr uint16_t OBJECT_LONG = 2;        //!< the long keypress, and the group "long" of switching and values
+constexpr uint16_t OBJECT_LONG_STATUS = 3; //!< status for toggling the long keypress
+
 /// Objects of a channel that sends values (numbers relative to its first object); the object 5 is as above
 constexpr uint16_t OBJECT_VALUE = 0; //!< the value, of both inputs of a pair; OBJECT_ADDITIONAL (2) is the second value
 

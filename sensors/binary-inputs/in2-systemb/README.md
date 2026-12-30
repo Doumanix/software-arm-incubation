@@ -219,6 +219,23 @@ The constants are in `src/config.h`.
   behaves as "Switch" with the octet 255: nothing is sent when the lock begins, contact changes are not sent while
   locked, the cycle goes on and repeats the state the bus knew when the lock began, and nothing is sent when the lock
   ends.
+- Function "Switch/Send values short/long" of one input (main type 0, settings 7 and 29), evaluated from the loaded
+  octets. The key is the contact after the contact change at offset 38 (1 closing, 0 opening; any other value, also
+  "closing and opening", leaves the channel silent). A short keypress sends its action on object 1 of the channel,
+  a long one, held for the time at offset 30 (time as for dimming), sends its action once on object 3. An action is
+  named by a code: offset 20 for the short and offset 23 for the long keypress; 0 and 1 send OFF and ON (1 bit), 2
+  toggles (1 bit, status objects 2 and 4, one state for the short and one for the long keypress), 15, 16, 18, 19 and 20
+  send the value of that type from the field at offset 4 (short) or 16 (long), as for "Send values", and 255 sends
+  nothing. A value only goes on an object of the matching object type. With the setting 7 ("do not send short
+  button") a short keypress acts when the key is released, a long one when the time has passed, and the release
+  after it sends nothing; if the long action is 255, a keypress held longer than the time sends nothing (assumption).
+  With the setting 29 ("send short button") the short action is sent when the key is pressed and the long one in
+  addition when the time has passed. The status of toggling is requested at the start like for "Switch". The lock
+  object (object 6) stops the input: nothing is sent, a key that is held counts as released and acts after it is
+  pressed again; the status objects are followed. A key that is held at the start does nothing. The octets decide, not
+  the selection of the ETS: the setting 29 belongs to this function if the short code is 0, 1 or 255, or the short
+  and the long code are both codes of this function (2, 15, 16, 18, 19, 20 for the short and 0, 1, 2, 15 to 20 for the
+  long keypress); the time octets 8000h always mean the additional object of "Switch" and "Send values".
 
 ## Build
 
@@ -239,7 +256,7 @@ with delay, cycle and the action after bus power return, and switching as a pair
 object, and the functions "Dimming" and "Blinds/Shutter" (one input and two inputs as a pair), the function "Scene" of
 one input, and the function "Values" with "Send values" (one input and two inputs as a pair), "Send values by
 state" (one input), "Toggle values" (one input and two inputs as a pair), "Shift value" (two inputs as a pair) and
-"Tap several times" (one input).
+"Tap several times" (one input), and "Switch/Send values short/long" (one input).
 
 Not supported, the channel stays silent or the setting has no effect:
 
@@ -252,7 +269,7 @@ Not supported, the channel stays silent or the setting has no effect:
   value goes on the bus;
 - a dim command that runs is not stopped when a download ends the application;
 - "Scene" with the setting "save scene" for both contact changes: its behaviour is not known;
-- the group control of "Send values" and the function "Push button short and long": both use the octets of the
+- the group control of "Send values" and "Push button short and long" of a pair: both use the octets of the
   additional object (offsets 23 and 30) with other settings, only object 1 sends;
 - if two keys of a pair of values close in the same pass of the main loop, only the last value goes on the bus;
 - all other functions of the product (sequences, counters), the logic, the LEDs and the ECO mode;
