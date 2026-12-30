@@ -92,7 +92,7 @@ void InputApplication::configure()
         dimmers[channel].configure(*bcu.comObjects, parameters, channel, dimmers[partner]);
         blinds[channel].configure(*bcu.comObjects, parameters, channel, blinds[partner]);
         scenes[channel].configure(*bcu.comObjects, parameters, channel);
-        shortLongs[channel].configure(*bcu.comObjects, parameters, channel);
+        shortLongs[channel].configure(*bcu.comObjects, parameters, channel, shortLongs[partner]);
         switchPairs[channel].configure(*bcu.comObjects, parameters, channel, switchPairs[partner]);
         taps[channel].configure(*bcu.comObjects, parameters, channel);
         values[channel].configure(*bcu.comObjects, parameters, channel, values[partner]);

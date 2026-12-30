@@ -23,7 +23,7 @@ namespace
     constexpr uint8_t CODE_OFF = 0;
     constexpr uint8_t CODE_ON = 1;
     constexpr uint8_t CODE_NONE = 255;
-    constexpr uint8_t CODE_OTHER = 2;
+    constexpr uint8_t CODE_OTHER = 3; //!< no code of any action: 2 toggles and 255 sends nothing in "short and long"
     constexpr uint8_t TYPE_VALUE_1_BIT = 14; //!< a type of "send values", not of "Switch"
     constexpr uint8_t TRIGGER_OPENING_OCTET = 0;
     constexpr uint8_t TRIGGER_CLOSING_OCTET = 1;
@@ -216,7 +216,7 @@ TEST_CASE_METHOD(In2TestFixture, "Switch pair: The second input first and the fi
 TEST_CASE_METHOD(In2TestFixture, "Switch pair: A pair with a code that is no value of Switch stays silent",
                  "[switch-pair]")
 {
-    const Codes codes = GENERATE(Codes{CODE_OTHER, CODE_ON}, Codes{CODE_ON, CODE_OTHER}, Codes{CODE_NONE, CODE_ON});
+    const Codes codes = GENERATE(Codes{CODE_OTHER, CODE_ON}, Codes{CODE_ON, CODE_OTHER});
     ParameterImage image = switchPair(Trigger::Closing, codes.first, codes.second);
     In2Device device;
     startPair(device, image);

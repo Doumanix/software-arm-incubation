@@ -25,6 +25,7 @@ void KeyAction::configure(ComObjects& comObjectsInstance, const ApplicationParam
     value.clear();
     ownState.configure(comObjectsInstance, statusObject);
     state = &ownState;
+    statusFollowed = false;
 
     if ((allowed == Allowed::Group) && ((code == CODE_GROUP_FIRST) || (code == CODE_GROUP_SECOND)))
     {
@@ -68,11 +69,15 @@ bool KeyAction::isKeypressCode(const uint8_t code)
 void KeyAction::shareStateOf(KeyAction& other)
 {
     state = other.state;
+    if (kind == Kind::Toggle)
+    {
+        other.statusFollowed = true; // the status object belongs to the other action, which must follow it
+    }
 }
 
 void KeyAction::requestStatus()
 {
-    if (kind == Kind::Toggle)
+    if ((kind == Kind::Toggle) || statusFollowed)
     {
         state->requestStatus();
     }
@@ -80,7 +85,7 @@ void KeyAction::requestStatus()
 
 void KeyAction::updateState()
 {
-    if (kind == Kind::Toggle)
+    if ((kind == Kind::Toggle) || statusFollowed)
     {
         state->update();
     }

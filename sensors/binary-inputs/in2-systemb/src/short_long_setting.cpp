@@ -13,6 +13,8 @@ namespace
 {
     // Octets of the parameters of a channel
     constexpr uint32_t SHORT_ACTION_OFFSET = 20;
+    constexpr uint32_t SECOND_SHORT_ACTION_OFFSET = 21;
+    constexpr uint32_t SECOND_LONG_ACTION_OFFSET = 22;
     constexpr uint32_t LONG_ACTION_OFFSET = 23;
     constexpr uint32_t TIME_OFFSET = 30;
 } // namespace
@@ -37,4 +39,55 @@ bool ShortLongSetting::ownsSingle(const ApplicationParameters& parameters, const
     }
     const uint8_t longCode = parameters.channelOctet(channel, LONG_ACTION_OFFSET);
     return KeyAction::isKeypressCode(shortCode) && KeyAction::isKeypressCode(longCode);
+}
+
+bool ShortLongSetting::ownsPressedPair(const ApplicationParameters& parameters, const uint8_t firstChannel)
+{
+    const uint16_t time = parameters.channelWord(firstChannel, TIME_OFFSET);
+    if ((time == ADDITIONAL_OBJECT_TIME) || (time == PAIR_ADDITIONAL_OBJECT_TIME))
+    {
+        return false;
+    }
+
+    const uint8_t firstShort = parameters.channelOctet(firstChannel, SHORT_ACTION_OFFSET);
+    const uint8_t secondShort = parameters.channelOctet(firstChannel, SECOND_SHORT_ACTION_OFFSET);
+    if (!isOwnCode(firstShort) || !isOwnCode(secondShort))
+    {
+        return false;
+    }
+
+    // "Switch" and "Send values" have no other long keypress than OFF, ON and nothing, and than the group codes
+    const uint8_t firstLong = parameters.channelOctet(firstChannel, LONG_ACTION_OFFSET);
+    const uint8_t secondLong = parameters.channelOctet(firstChannel, SECOND_LONG_ACTION_OFFSET);
+    const bool switchPair =
+            isBit(firstShort) && isBit(secondShort) && isBitOrNone(firstLong) && isBitOrNone(secondLong);
+    const bool valuesPair =
+            isValue(firstShort) && isValue(secondShort) && isGroupOrNone(firstLong) && isGroupOrNone(secondLong);
+    return !switchPair && !valuesPair;
+}
+
+bool ShortLongSetting::isOwnCode(const uint8_t code)
+{
+    return KeyAction::isKeypressCode(code) || (code == KeyAction::CODE_NONE);
+}
+
+bool ShortLongSetting::isBit(const uint8_t code)
+{
+    return (code == KeyAction::CODE_OFF) || (code == KeyAction::CODE_ON);
+}
+
+bool ShortLongSetting::isBitOrNone(const uint8_t code)
+{
+    return isBit(code) || (code == KeyAction::CODE_NONE);
+}
+
+bool ShortLongSetting::isValue(const uint8_t code)
+{
+    return KeyAction::isKeypressCode(code) && !isBit(code) && (code != KeyAction::CODE_TOGGLE);
+}
+
+bool ShortLongSetting::isGroupOrNone(const uint8_t code)
+{
+    return (code == KeyAction::CODE_GROUP_FIRST) || (code == KeyAction::CODE_GROUP_SECOND) ||
+           (code == KeyAction::CODE_NONE);
 }

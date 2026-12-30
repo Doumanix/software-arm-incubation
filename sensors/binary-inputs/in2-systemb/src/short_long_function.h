@@ -1,5 +1,5 @@
 /*
- *  short_long_function.h - The function "Switch/Send values short/long" of an input.
+ *  short_long_function.h - The function "Switch/Send values short/long": one input, or two inputs as a pair.
  *
  *  This program is free software; you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License version 3 as
@@ -19,7 +19,7 @@
 #include <cstdint>
 
 /**
- * @brief The function "Switch/Send values short/long" of one input, as the ETS has loaded it.
+ * @brief The function "Switch/Send values short/long" of one input or a pair, as the ETS has loaded it.
  * @details The function evaluates the octets of the parameter segment, not the selection of the ETS (see
  *          ShortLongSetting for the inputs that belong to it). A channel that is set to another function, or to a
  *          setting this class does not know, stays silent.
@@ -33,6 +33,12 @@
  *          If the long action is "nothing", a keypress that is held longer than the time sends nothing in the first
  *          setting.
  *
+ *          Two inputs form a pair when the first of them is an even channel and the next channel has the matching
+ *          setting of the same kind. Both use the parameters, the objects and the lock of the first channel; the
+ *          first input has the actions at the offsets 20 and 23 (values at 4 and 16), the second input those at 21
+ *          and 22 (values at 8 and 12). Each input has its own time, the inputs of a pair toggle the same states.
+ *          An incomplete pair stays silent.
+ *
  *          The lock object (+5, value 1: locked) stops the function: nothing is sent, a key that is held counts as
  *          released and acts only after it is pressed again. The status objects are followed while locked.
  */
@@ -44,8 +50,10 @@ public:
      * @param comObjects  the group objects of the device
      * @param parameters  the loaded parameters
      * @param channel     the channel, from 0
+     * @param neighbour   the function of the other channel of the pair @p channel could belong to
      */
-    void configure(ComObjects& comObjects, const ApplicationParameters& parameters, uint8_t channel);
+    void configure(ComObjects& comObjects, const ApplicationParameters& parameters, uint8_t channel,
+                   ShortLongFunction& neighbour);
 
     /**
      * @brief The start-up delay is over.
@@ -63,13 +71,24 @@ public:
     void objectUpdated(uint8_t channelObject);
 
 private:
+    enum class Kind : uint8_t
+    {
+        None,   //!< not this function or a setting that is not known: the channel stays silent
+        Single, //!< one input
+        First,  //!< the first input of a pair
+        Second  //!< the second input of a pair
+    };
+
+    [[nodiscard]] static Kind kindOf(const ApplicationParameters& parameters, uint8_t channel, uint8_t subType);
+    void configureActions(ComObjects& comObjects, const ApplicationParameters& parameters, uint8_t parameterChannel);
     void press();
     void release();
+    void abortKey();
     void setLocked(bool newLocked);
 
     ComObjects* comObjects = nullptr;
     int firstObject = 0;
-    bool active = false;         //!< the channel has this function and a setting that is known
+    Kind kind = Kind::None;
     bool shortOnRelease = false; //!< the short keypress sends when the key is released
     bool longDone = false;       //!< the long keypress has passed, the release sends nothing
     PressTrigger trigger;
@@ -77,6 +96,8 @@ private:
     KeyAction shortAction;
     KeyAction longAction;
     ChannelLock lock;
+    ShortLongFunction* neighbour = nullptr;  //!< the other input of the pair, nullptr for one input
+    ShortLongFunction* lockHolder = nullptr; //!< the function whose lock object counts: this, or the first of a pair
 };
 
 #endif /* IN2_SYSTEMB_SHORT_LONG_FUNCTION_H_ */

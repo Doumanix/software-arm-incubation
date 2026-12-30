@@ -236,6 +236,18 @@ The constants are in `src/config.h`.
   the selection of the ETS: the setting 29 belongs to this function if the short code is 0, 1 or 255, or the short
   and the long code are both codes of this function (2, 15, 16, 18, 19, 20 for the short and 0, 1, 2, 15 to 20 for the
   long keypress); the time octets 8000h always mean the additional object of "Switch" and "Send values".
+  Two inputs do this as a pair with the settings 23 and 24 ("do not send short button") or 25 and 26 ("send short
+  button"; the first channel is an even one, 23 with 26 and the like are no pair and stay silent). The pair uses the
+  parameters, objects and the lock object of the first channel, as "Switch" of a pair does: the first input has its
+  codes at the offsets 20 (short) and 23 (long) with the values at 4 and 16, the second input at the offsets 21 and 22
+  with the values at 8 and 12. Code 255 for the long keypress of an input means that this input sends no long
+  keypress. Each input runs its own time; the keys act on their own when both are held. The inputs toggle the same
+  states, one for the short and one for the long keypress (assumption); the status object of a state is asked for at the
+  start and taken if either input toggles it, also if only the second input does. For the settings 25 and 26 the
+  octets decide:
+  the pair belongs to this function unless it is "Switch" of a pair (the codes 0 and 1 for the short and 0, 1 and 255
+  for the long keypress) or "Send values" of a pair (types of a value for the short and 4, 5 and 255 for the long
+  keypress), or its time octets are 8000h or 8001h.
 
 ## Build
 
@@ -256,7 +268,7 @@ with delay, cycle and the action after bus power return, and switching as a pair
 object, and the functions "Dimming" and "Blinds/Shutter" (one input and two inputs as a pair), the function "Scene" of
 one input, and the function "Values" with "Send values" (one input and two inputs as a pair), "Send values by
 state" (one input), "Toggle values" (one input and two inputs as a pair), "Shift value" (two inputs as a pair) and
-"Tap several times" (one input), and "Switch/Send values short/long" (one input).
+"Tap several times" (one input), and "Switch/Send values short/long" (one input and two inputs as a pair).
 
 Not supported, the channel stays silent or the setting has no effect:
 
@@ -269,7 +281,7 @@ Not supported, the channel stays silent or the setting has no effect:
   value goes on the bus;
 - a dim command that runs is not stopped when a download ends the application;
 - "Scene" with the setting "save scene" for both contact changes: its behaviour is not known;
-- the group control of "Send values" and "Push button short and long" of a pair: both use the octets of the
+- the group control of "Send values": it uses the octets of the
   additional object (offsets 23 and 30) with other settings, only object 1 sends;
 - if two keys of a pair of values close in the same pass of the main loop, only the last value goes on the bus;
 - all other functions of the product (sequences, counters), the logic, the LEDs and the ECO mode;

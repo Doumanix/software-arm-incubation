@@ -37,6 +37,23 @@ public:
 
     /// true if the one input @p channel with the setting @p subType belongs to ShortLongFunction
     [[nodiscard]] static bool ownsSingle(const ApplicationParameters& parameters, uint8_t channel, uint8_t subType);
+
+    /**
+     * @brief true if the pair with the first channel @p firstChannel and the settings 25 and 26 belongs to
+     *        ShortLongFunction.
+     * @details The pair is "Switch" with the codes 0 and 1 for the short keypress and 0, 1 and 255 for the long
+     *          keypress, or "Send values" with a type of a value for the short keypress and 4, 5 and 255 for the long
+     *          keypress, or any other combination of the codes this function knows. The time octets of the additional
+     *          object (8000h and 8001h) are for the other functions.
+     */
+    [[nodiscard]] static bool ownsPressedPair(const ApplicationParameters& parameters, uint8_t firstChannel);
+
+private:
+    [[nodiscard]] static bool isOwnCode(uint8_t code);
+    [[nodiscard]] static bool isBit(uint8_t code);
+    [[nodiscard]] static bool isBitOrNone(uint8_t code);
+    [[nodiscard]] static bool isValue(uint8_t code);
+    [[nodiscard]] static bool isGroupOrNone(uint8_t code);
 };
 
 #endif /* IN2_SYSTEMB_SHORT_LONG_SETTING_H_ */

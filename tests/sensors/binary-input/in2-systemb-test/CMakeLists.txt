@@ -53,6 +53,7 @@ set(IN2_TEST_SRC
     src/test_value_shift.cpp
     src/test_tap.cpp
     src/test_short_long.cpp
+    src/test_short_long_pair.cpp
 )
 
 # Application sources: all sources of the application folder

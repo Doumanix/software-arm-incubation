@@ -61,7 +61,8 @@ public:
     /// true if @p code is one of the codes of a short or long keypress that sends something
     [[nodiscard]] static bool isKeypressCode(uint8_t code);
 
-    /// The toggling uses the state of @p other, which must outlive this action; the state of the inputs of a pair
+    /// The toggling uses the state of @p other, which must outlive this action; the state of the inputs of a pair.
+    /// If this action toggles, @p other asks for and takes the status object even if it does not toggle itself.
     void shareStateOf(KeyAction& other);
 
     /// Asks the bus for the status object, if the action toggles
@@ -89,6 +90,7 @@ private:
     int object = 0;
     int statusObject = 0;
     Kind kind = Kind::None;
+    bool statusFollowed = false; //!< another action toggles the state of this one: its status object counts
     uint8_t groupInput = 0; //!< the input whose value a group code sends, from 0
     ValueField value;
     ToggleState ownState;

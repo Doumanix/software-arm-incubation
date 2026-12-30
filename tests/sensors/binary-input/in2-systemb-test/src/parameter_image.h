@@ -182,6 +182,10 @@ namespace ShortLongSubType
 {
     constexpr uint8_t RELEASED = 7; //!< "do not send short button": the short keypress acts when the key is released
     constexpr uint8_t PRESSED = 29; //!< "send short button": the short keypress acts when the key is pressed
+    constexpr uint8_t PAIR_RELEASED_FIRST = 23; //!< pair: "do not send short button", first and second input
+    constexpr uint8_t PAIR_RELEASED_SECOND = 24;
+    constexpr uint8_t PAIR_PRESSED_FIRST = 25; //!< pair: "send short button"
+    constexpr uint8_t PAIR_PRESSED_SECOND = 26;
 } // namespace ShortLongSubType
 
 /// The codes of the actions of a keypress; the octets at the offsets 20 to 23, 34 and 35 hold them
@@ -205,6 +209,19 @@ struct ShortLongSetup
     Trigger trigger;
     ActionSetup shortAction;
     ActionSetup longAction;
+    uint16_t time; //!< the octets of the time for the long keypress
+};
+
+/// What two inputs do with a short and a long keypress, as a pair: the first input is the even channel
+struct ShortLongPairSetup
+{
+    uint8_t firstSubType;
+    uint8_t secondSubType;
+    Trigger trigger;
+    ActionSetup firstShort;
+    ActionSetup secondShort;
+    ActionSetup firstLong;
+    ActionSetup secondLong;
     uint16_t time; //!< the octets of the time for the long keypress
 };
 
@@ -264,6 +281,9 @@ public:
 
     /// The channel is set to the function "Switch/Send values short/long" as one input, with @p setup
     void setShortLong(uint8_t channel, const ShortLongSetup& setup);
+
+    /// The two channels are the inputs of a pair of the function "Switch/Send values short/long"
+    void setShortLongPair(const ShortLongPairSetup& setup);
 
     /// The lock object works on @p channel; switching and toggling ignore @p behaviour
     void setLock(uint8_t channel, LockBehaviour behaviour);

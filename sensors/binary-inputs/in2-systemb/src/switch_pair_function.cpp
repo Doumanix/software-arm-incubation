@@ -9,6 +9,7 @@
 #include "switch_pair_function.h"
 
 #include "channel_pair.h"
+#include "short_long_setting.h"
 
 namespace
 {
@@ -68,6 +69,10 @@ void SwitchPairFunction::configure(ComObjects& comObjectsInstance, const Applica
 
 SwitchPairFunction::Kind SwitchPairFunction::kindOf(const ApplicationParameters& parameters, const uint8_t channel)
 {
+    if (ShortLongSetting::ownsPressedPair(parameters, pairFirst(channel)))
+    {
+        return Kind::None; // the codes of the octets belong to "short and long", which sends for the input
+    }
     const PairRole role =
             ChannelPair::roleOf(parameters, channel, MAIN_TYPE_SWITCH, SUB_TYPE_PAIR_FIRST, SUB_TYPE_PAIR_SECOND);
     if (role == PairRole::First)

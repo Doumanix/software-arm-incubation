@@ -95,6 +95,10 @@ ValueFunction::Kind ValueFunction::kindOf(const ApplicationParameters& parameter
         return Kind::Single;
     }
 
+    if (ShortLongSetting::ownsPressedPair(parameters, pairFirst(channel)))
+    {
+        return Kind::None; // the codes of the octets belong to "short and long", which sends for the input
+    }
     const PairRole role =
             ChannelPair::roleOf(parameters, channel, MAIN_TYPE_VALUES, SUB_TYPE_PAIR_FIRST, SUB_TYPE_PAIR_SECOND);
     if (role == PairRole::First)
