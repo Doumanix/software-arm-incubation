@@ -25,6 +25,15 @@ namespace ParameterOffset
     constexpr uint32_t DEVICE_TYPE = 2006;   //!< the device of the image, VARIANT_DEVICE_TYPE
     constexpr uint32_t CHANNELS = 12;        //!< first channel
     constexpr uint32_t CHANNEL_SIZE = 48;
+    constexpr uint32_t LOGICS = 1580; //!< first logic: operation, sending condition, invert, contacts
+    constexpr uint32_t LOGIC_SIZE = 51;
+    constexpr uint32_t LOGIC_EXTERNALS = 1615; //!< first logic: the settings of the external objects A and B
+    constexpr uint32_t LOGIC_EXTERNALS_SIZE = 53;
+    constexpr uint32_t LOGIC_VALUES = 1988; //!< first logic: the values the output sends for the result 0 and 1
+    constexpr uint32_t LOGIC_VALUES_SIZE = 2;
+    constexpr uint8_t LOGIC_COUNT = 8;
+    constexpr uint8_t START_READ_LOGIC_INPUTS = 0x01;  //!< bit 7 of START_OPTIONS: request the external objects
+    constexpr uint8_t START_READ_TOGGLE_STATUS = 0x02; //!< bit 6 of START_OPTIONS
 } // namespace ParameterOffset
 
 /// Offsets inside the parameters of a channel, from the parameter list of the ETS product
@@ -82,6 +91,45 @@ enum class ValueEdges : uint8_t
     Closing,
     Opening,
     Both
+};
+
+/// Codes of the parameters of the logics, from the parameter list of the ETS product
+namespace LogicCode
+{
+    constexpr uint8_t OPERATION_OR = 0;
+    constexpr uint8_t OPERATION_AND = 1;
+    constexpr uint8_t OPERATION_OFF = 255; //!< the default of the product: the logic is not active
+
+    constexpr uint8_t SEND_NEVER = 0;       //!< not automatic
+    constexpr uint8_t SEND_ON_INPUT = 1;    //!< on input telegram or contact change
+    constexpr uint8_t SEND_ON_CHANGE = 2;   //!< on change of the output
+    constexpr uint8_t SEND_SCENE_VALUE = 3; //!< the output is a scene, a value or a forced control
+    constexpr uint8_t SEND_ONLY_ZERO = 5;   //!< on change of the output, only "0"
+    constexpr uint8_t SEND_ONLY_ONE = 6;    //!< on change of the output, only "1"
+
+    constexpr uint8_t CONTACT_OFF = 0;
+    constexpr uint8_t CONTACT_CLOSED_IS_ONE = 1;
+    constexpr uint8_t CONTACT_CLOSED_IS_ZERO = 2;
+
+    constexpr uint8_t EXTERNAL_OFF = 0;
+    constexpr uint8_t EXTERNAL_NORMAL = 1;                //!< preallocation "0"
+    constexpr uint8_t EXTERNAL_INVERTED = 2;              //!< preallocation "0"
+    constexpr uint8_t EXTERNAL_NORMAL_PREALLOCATED = 129; //!< preallocation "1"
+    constexpr uint8_t EXTERNAL_INVERTED_PREALLOCATED = 130;
+} // namespace LogicCode
+
+/// The settings of one logic: the octets the ETS writes for it
+struct LogicSetup
+{
+    uint8_t operation = LogicCode::OPERATION_OR;
+    uint8_t sendCondition = LogicCode::SEND_ON_CHANGE;
+    bool invertOutput = false;
+    uint8_t contactA = LogicCode::CONTACT_OFF; //!< the contact of the first input of the device
+    uint8_t contactB = LogicCode::CONTACT_OFF; //!< the contact of the second input
+    uint8_t externalA = LogicCode::EXTERNAL_OFF;
+    uint8_t externalB = LogicCode::EXTERNAL_OFF;
+    uint8_t valueForZero = 0; //!< the octet of the value the output sends for the result 0
+    uint8_t valueForOne = 1;  //!< the octet of the value the output sends for the result 1
 };
 
 /// Values of the product defaults
@@ -288,6 +336,13 @@ public:
 
     /// The two channels are the inputs of a pair of the function "Switch/Send values short/long"
     void setShortLongPair(const ShortLongPairSetup& setup);
+
+    /// The logic @p logic (from 0) is set as @p setup
+    void setLogic(uint8_t logic, const LogicSetup& setup);
+
+    /// The contact of the input @p input (from 0) of the logic @p logic is set to @p code (LogicSetup has the first
+    /// two inputs only)
+    void setLogicContact(uint8_t logic, uint8_t input, uint8_t code);
 
     /// The lock object works on @p channel; switching and toggling ignore @p behaviour
     void setLock(uint8_t channel, LockBehaviour behaviour);

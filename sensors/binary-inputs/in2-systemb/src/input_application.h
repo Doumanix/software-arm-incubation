@@ -12,6 +12,7 @@
 #include "config.h"
 #include "dim_function.h"
 #include "input_channel.h"
+#include "logic_function.h"
 #include "parameters.h"
 #include "scene_function.h"
 #include "short_long_function.h"
@@ -54,6 +55,9 @@ private:
     void start();
     void pollInputs();
     void routeUpdatedObjects();
+    void routeLogicObject(int object);
+    void readContacts(ContactStates& closed) const;
+    void evaluateLogics(const ContactStates& changed);
     void sendInOperation();
 
     SYSTEMB& bcu;
@@ -61,6 +65,7 @@ private:
     bool configured = false;       //!< the parameters are read
     bool started = false;          //!< the start-up delay is over
     bool readToggleStatus = false; //!< request the status objects of toggling, dimming and blind inputs after the start
+    bool readLogicInputs = false;  //!< request the external objects of the logics after the start
     Timeout startupDelay;
     Timeout operationCycle;
     uint32_t operationCycleMs = 0;
@@ -76,6 +81,7 @@ private:
     ValueShiftFunction valueShifts[CHANNEL_COUNT];
     ValueStateFunction valueStates[CHANNEL_COUNT];
     ValueToggleFunction valueToggles[CHANNEL_COUNT];
+    LogicFunction logics[LOGIC_COUNT];
 };
 
 #endif /* IN2_SYSTEMB_INPUT_APPLICATION_H_ */

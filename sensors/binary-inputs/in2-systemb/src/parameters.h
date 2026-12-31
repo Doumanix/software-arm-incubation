@@ -27,6 +27,9 @@ constexpr uint8_t FIRST_BIT_Msk = 0x80;
 /// Bit of START_OPTIONS_OFFSET: request the status objects of the toggling inputs
 constexpr uint8_t READ_TOGGLE_STATUS_Pos = 6;
 constexpr uint8_t READ_TOGGLE_STATUS_Msk = FIRST_BIT_Msk >> READ_TOGGLE_STATUS_Pos;
+/// Bit of START_OPTIONS_OFFSET: request the external objects of the logics
+constexpr uint8_t READ_LOGIC_INPUTS_Pos = 7;
+constexpr uint8_t READ_LOGIC_INPUTS_Msk = FIRST_BIT_Msk >> READ_LOGIC_INPUTS_Pos;
 
 /// Parameters of the channels: channel n (from 0) starts at CHANNEL_PARAMETERS_START + n * CHANNEL_PARAMETERS_SIZE
 constexpr uint32_t CHANNEL_PARAMETERS_START = 12;
@@ -59,6 +62,11 @@ constexpr uint8_t pairFirst(const uint8_t channel)
 /// Communication objects (numbers from 0 like the application interface of the sblib, the ETS counts from 1)
 constexpr uint8_t OBJECTS_PER_CHANNEL = 6; //!< channel n starts at object n * OBJECTS_PER_CHANNEL
 constexpr int OBJECT_IN_OPERATION = 216;   //!< "In operation", behind the objects of the channels
+
+/// The logics: logic n (from 0) has the objects from OBJECT_LOGIC_FIRST + n * OBJECTS_PER_LOGIC
+constexpr uint8_t LOGIC_COUNT = 8;
+constexpr int OBJECT_LOGIC_FIRST = 192;
+constexpr uint8_t OBJECTS_PER_LOGIC = 3;
 
 constexpr uint32_t MILLISECONDS_PER_SECOND = 1000;
 constexpr uint32_t SECONDS_PER_MINUTE = 60;

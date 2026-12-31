@@ -54,6 +54,19 @@ constexpr uint16_t OBJECT_EXTRA_LONG = 4;  //!< the group "extra long" of switch
 /// Objects of a channel that sends values (numbers relative to its first object); the object 5 is as above
 constexpr uint16_t OBJECT_VALUE = 0; //!< the value, of both inputs of a pair; OBJECT_ADDITIONAL (2) is the second value
 
+/// Objects of a logic: logic n (from 0) starts at LOGIC_OBJECTS_FIRST + n * OBJECTS_PER_LOGIC (ETS numbers 193 to 216)
+constexpr uint16_t LOGIC_OBJECTS_FIRST = 192;
+constexpr uint16_t OBJECTS_PER_LOGIC = 3;
+constexpr uint16_t OBJECT_LOGIC_EXTERNAL_A = 0; //!< relative to the first object of the logic
+constexpr uint16_t OBJECT_LOGIC_EXTERNAL_B = 1;
+constexpr uint16_t OBJECT_LOGIC_OUTPUT = 2;
+
+/// Number of the object @p relativeObject of the logic @p logic (from 0)
+constexpr uint16_t logicObject(const uint8_t logic, const uint16_t relativeObject)
+{
+    return LOGIC_OBJECTS_FIRST + logic * OBJECTS_PER_LOGIC + relativeObject;
+}
+
 /// Number of the object @p relativeObject of @p channel (from 0)
 constexpr uint16_t channelObject(const uint8_t channel, const uint16_t relativeObject)
 {
@@ -76,6 +89,10 @@ constexpr GroupObjectSetup groupObject(const uint16_t number, const uint8_t flag
 {
     return {number, flags, objectAddress(number), type};
 }
+
+/// The objects of the logic @p logic as the ETS product has them: the external objects A and B and the output, which
+/// has the value type @p outputType
+std::vector<GroupObjectSetup> logicObjects(uint8_t logic, uint8_t outputType = BIT_1);
 
 /// The objects 0 to 3 and the lock object 5 of both channels, for inputs that dim on their own
 std::vector<GroupObjectSetup> singleDimmingObjects();

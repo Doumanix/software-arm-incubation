@@ -311,6 +311,49 @@ each loads and runs, also after a new download and a restart.
   then not linked and nothing is sent. The lock object stops the group like any input: a key that is held counts as
   released, the open stages are dropped and the key acts after it is pressed again. No group control is known for the
   settings with both contact changes.
+- The eight logics (one `LogicFunction` instance each) combine the contacts of the device and two external objects
+  with AND or OR (octets 1580 + 51 * n and 1615 + 53 * n, objects 192 + 3 * n to 194 + 3 * n, ETS numbers 193 to 216;
+  logic n counts from 0). They know nothing of the functions of the channels: the debounced contact counts whether
+  its channel is off, switches, is locked or belongs to a pair (assumption). Inputs that are off do not count; a
+  contact is "closed = 1" or "closed = 0", an external object normal or inverted. The contacts A to F lie on the
+  octets +3 to +8 of a logic; a device with 4 inputs counts A to D, one with 6 inputs A to F. The octets above are not
+  read and do not disturb the logic, also with a code that is not known. The preallocation of an
+  external object (0, or 1 with the codes 129 and 130) is the value of the object before the inversion. "Invert
+  output" turns the result round. Every evaluation, by a contact, a telegram on an external object or the start,
+  runs through `LogicFunction::evaluate()`; contacts that change in the same pass of the main loop are evaluated
+  once. A telegram on an external object that is an input is evaluated alone.
+  - Sending condition (octet 1580 + 51 * n + 1) and 1 bit output: 0 sends nothing, 1 sends with every telegram on an
+    active external object and every change of an active contact, also if the result stays, 2 when the result changes,
+    5 and 6 when it changes to 0 or to 1. The output sends the value of octets 1988 + 2 * n (for the result 0) and
+    + 1 (for the result 1), not the result: "send value when the contact closes" is AND with one input, the
+    condition 6 and the value 0 or 1. Of a value only the lowest bit counts. Without sending the logic writes its
+    output object only with the condition 0 (after every evaluation) and at the start (conditions 0, 1, 2, 5, 6), and
+    then the value for the result, not the result. With 1, 2, 5 and 6 only sending writes it afterwards, so the object
+    holds the value that was sent last (assumption, so that a telegram that is waiting is not changed). Two telegrams
+    shortly one after the other can merge into one with the newest value (sblib). An output that is not a 1 bit
+    object (the descriptor of the group object table says it, the parameters do not) gets nothing and sends nothing.
+  - Sending condition 3 (scene, value, forced control) goes with an output that is a 2 bit object (forced control) or a
+    1 octet object (scene number or value): the descriptor of the object says which, not the parameters. When the
+    result changes from 0 to 1 the output sends the value of the octet for the result 1 (assumption: the ETS does not
+    say so); nothing else is sent and the object is written only when it sends, so a result that stays 1 sends no
+    second telegram. The octet goes out as it is (scene 1 is 0, scene 64 is 63), of a 2 bit value the lower bits count.
+    "Invert output" is not read here, the ETS does not offer it. The conditions 0, 1, 2, 5 and 6 need a 1 bit
+    object, the condition 3 a 2 bit or 1 octet one; with another object type, or with a descriptor that does not
+    fit, nothing is sent or written.
+  - Start: when the start-up delay is over the first result is formed from the contacts and the external objects; it
+    is not sent, also if it is 1 (assumption). Telegrams on external objects during the start-up delay replace the
+    preallocation and send nothing. After a download everything begins again.
+  - Request at the start: if bit 7 (`01h`) of octet 2004 is set ("input values for logic"), every active external
+    object of every active logic is read once from the bus after the first result. An answer acts like a telegram on
+    the object (it sends with the sending condition 1 even if the result stays); without an answer the preallocation
+    counts. Inputs and logics that are off or silent are not read. Bit 6 (`02h`) is the request of the status
+    objects of toggling; the two bits are independent.
+  - A logic stays silent (sends nothing, writes nothing): if the operation is not 0 (OR) or 1 (AND), the sending
+    condition or the setting of one of its contacts (2, 4 or 6) or of its two external objects is not known, or no
+    input is active (assumption). A silent logic does not disturb the others.
+  - If the output sends on a group address that is also linked to one of its own external objects, the sblib passes
+    its telegram on to every other object of that address when it is sent (`ComObjectsSYSTEMB::processAssociation()`
+    skips only the sending object), so the external object evaluates it like a telegram from the bus.
 
 ## Build
 
@@ -335,6 +378,7 @@ one input, and the function "Values" with "Send values" (one input and two input
 state" (one input), "Toggle values" (one input and two inputs as a pair), "Shift value" (two inputs as a pair) and
 "Tap several times" (one input), and "Switch/Send values short/long" (one input and two inputs as a pair). The group
 control with the long and the extra long keypress of "Switch" and "Send values" works for one input and for a pair.
+The eight logics work with the contacts of the device (2, 4 or 6) and two external objects each.
 
 Not supported, the channel stays silent or the setting has no effect:
 
@@ -344,7 +388,8 @@ Not supported, the channel stays silent or the setting has no effect:
 - a dim command that runs is not stopped when a download ends the application;
 - "Scene" with the setting "save scene" for both contact changes: its behaviour is not known;
 - if two keys of a pair of values close in the same pass of the main loop, only the last value goes on the bus;
-- all other functions of the product (sequences, counters), the logic, the LEDs and the ECO mode.
+- all other functions of the product (sequences, counters), the LEDs and the ECO mode;
+- the inputs of devices with more than 6 channels (contacts G to P of the logics).
 
 The firmware evaluates the loaded octets. Where the product database only names codes, the behaviour is a reading of
 what the ETS shows: the value 1 of the lock object locks, the cycle of the object "In operation" runs if its cycle

@@ -71,6 +71,14 @@ namespace
     constexpr uint32_t VALUE_FIELD_SIZE = 4;     //!< the octets of the field of a value
     constexpr uint8_t VALUE_FIELD_UNUSED = 0xEE; //!< fills what the value does not use: it must not be read
 
+    // Octets inside the parameters of a logic
+    constexpr uint32_t LOGIC_SEND_CONDITION = 1;
+    constexpr uint32_t LOGIC_INVERT = 2;
+    constexpr uint32_t LOGIC_CONTACT_A = 3;
+    constexpr uint32_t LOGIC_CONTACT_B = 4;
+    constexpr uint32_t LOGIC_EXTERNAL_B = 1;    //!< behind the setting of the external object A
+    constexpr uint32_t LOGIC_VALUE_FOR_ONE = 1; //!< behind the value for the result 0
+
     /// The value type of a contact state: @p sends, or "nothing" if the state sends nothing
     uint8_t valueTypeOf(const StateValue value, const uint8_t sends)
     {
@@ -102,6 +110,32 @@ ParameterImage::ParameterImage() :
     {
         setChannelOctet(channel, ChannelOffset::LOCK, LOCK_NONE);
     }
+    // The logics are not active in the defaults of the product, the output sends the value 1 for the result 1
+    for (uint8_t logic = 0; logic < ParameterOffset::LOGIC_COUNT; logic++)
+    {
+        setLogic(logic, LogicSetup{LogicCode::OPERATION_OFF, LogicCode::SEND_NEVER});
+    }
+}
+
+void ParameterImage::setLogic(const uint8_t logic, const LogicSetup& setup)
+{
+    const uint32_t start = ParameterOffset::LOGICS + logic * ParameterOffset::LOGIC_SIZE;
+    setOctet(start, setup.operation);
+    setOctet(start + LOGIC_SEND_CONDITION, setup.sendCondition);
+    setOctet(start + LOGIC_INVERT, setup.invertOutput);
+    setOctet(start + LOGIC_CONTACT_A, setup.contactA);
+    setOctet(start + LOGIC_CONTACT_B, setup.contactB);
+    const uint32_t externals = ParameterOffset::LOGIC_EXTERNALS + logic * ParameterOffset::LOGIC_EXTERNALS_SIZE;
+    setOctet(externals, setup.externalA);
+    setOctet(externals + LOGIC_EXTERNAL_B, setup.externalB);
+    const uint32_t values = ParameterOffset::LOGIC_VALUES + logic * ParameterOffset::LOGIC_VALUES_SIZE;
+    setOctet(values, setup.valueForZero);
+    setOctet(values + LOGIC_VALUE_FOR_ONE, setup.valueForOne);
+}
+
+void ParameterImage::setLogicContact(const uint8_t logic, const uint8_t input, const uint8_t code)
+{
+    setOctet(ParameterOffset::LOGICS + logic * ParameterOffset::LOGIC_SIZE + LOGIC_CONTACT_A + input, code);
 }
 
 void ParameterImage::setOctet(const uint32_t offset, const uint8_t value)

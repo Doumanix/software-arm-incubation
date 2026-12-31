@@ -14,6 +14,10 @@ time pass and check the telegrams it sends.
 | src/in2_device.h/.cpp | `In2Device` (download, power-up, time) on `ScenarioDevice` of tests/common |
 | src/in2_fixture.h/.cpp | builds the global BCU again for each case |
 | src/test_start.cpp | no valid application, start-up delay, "In operation" |
+| src/logic_support.h/.cpp | the image, start and helpers of the tests of the logics |
+| src/test_logic.cpp | the logics (`[logic]`): AND and OR, contacts, external objects, start, silent logics |
+| src/test_logic_output.cpp | the output of the logics (`[logic-output]`): sending conditions, values, object types |
+| src/test_logic_variant.cpp | the logics of the devices with 4 and 6 inputs (`[logic]`, only in those programs) |
 | src/test_switch.cpp | switching, debounce time, additional object, unsupported settings |
 | src/test_switch_pair.cpp | "Switch" of two inputs as a pair: codes, additional object, incomplete pairs, lock, start |
 | src/test_toggle.cpp | toggling, status object, additional object |
@@ -54,9 +58,9 @@ System B user EEPROM to 4096 octets like the application.
 
 The program `in2-systemb-test_x64` is built for two inputs. The programs `in4-systemb-test_x64` and
 `in6-systemb-test_x64` (CTest `in4_complete_suite` and `in6_complete_suite`) are built from the same sources for four
-and six inputs with `IN2_SYSTEMB_INPUTS`; they run only the cases of `src/test_variant.cpp` and are built together with
-the first program. The host emulation connects the contacts of the channels to PIO2_3, PIO2_2, PIO2_4, PIO2_5, PIO2_7
-and PIO2_8 (`In2Device::setContact`).
+and six inputs with `IN2_SYSTEMB_INPUTS`; they run only the cases of `src/test_variant.cpp` and
+`src/test_logic_variant.cpp` and are built together with the first program. The host emulation connects the contacts
+of the channels to PIO2_3, PIO2_2, PIO2_4, PIO2_5, PIO2_7 and PIO2_8 (`In2Device::setContact`).
 
 Each variant program has its own output directory (`in4/Release`, `in6/Release`, next to it the JUnit report), so
 `ctest -j` does not mix up the results. The device type, the last octet of the hardware type and the number of channels
