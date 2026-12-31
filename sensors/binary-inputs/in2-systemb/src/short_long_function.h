@@ -30,8 +30,10 @@
  *          of its own for each, with the status objects 1 and 3. With the setting "do not send the short button" a
  *          short keypress acts when the key is released and a keypress that became long sends nothing then. With the
  *          setting "send the short button" it acts when the key is pressed and the long keypress comes in addition.
- *          If the long action is "nothing", a keypress that is held longer than the time sends nothing in the first
- *          setting.
+ *          If the long action is "nothing" (code 255), the time does not matter in the first setting: the short
+ *          keypress sends when the key is released, however long it was held. A pair does this only if neither input
+ *          has a long action; if one has, an input without it sends nothing after a keypress that is too long. Any
+ *          other code that sends nothing (unknown, or a value that does not fit the object) acts as a long action.
  *
  *          Two inputs form a pair when the first of them is an even channel and the next channel has the matching
  *          setting of the same kind. Both use the parameters, the objects and the lock of the first channel; the
@@ -80,6 +82,7 @@ private:
     };
 
     [[nodiscard]] static Kind kindOf(const ApplicationParameters& parameters, uint8_t channel, uint8_t subType);
+    [[nodiscard]] bool hasLongAction(const ApplicationParameters& parameters, uint8_t parameterChannel) const;
     void configureActions(ComObjects& comObjects, const ApplicationParameters& parameters, uint8_t parameterChannel);
     void press();
     void release();
@@ -90,6 +93,7 @@ private:
     int firstObject = 0;
     Kind kind = Kind::None;
     bool shortOnRelease = false; //!< the short keypress sends when the key is released
+    bool longIgnored = false;    //!< no long action is set: the time does not end the short keypress
     bool longDone = false;       //!< the long keypress has passed, the release sends nothing
     PressTrigger trigger;
     KeyStages stages;

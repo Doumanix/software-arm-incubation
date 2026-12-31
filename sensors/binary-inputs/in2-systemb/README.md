@@ -275,7 +275,9 @@ each loads and runs, also after a new download and a restart.
   send the value of that type from the field at offset 4 (short) or 16 (long), as for "Send values", and 255 sends
   nothing. A value only goes on an object of the matching object type. With the setting 7 ("do not send short
   button") a short keypress acts when the key is released, a long one when the time has passed, and the release
-  after it sends nothing; if the long action is 255, a keypress held longer than the time sends nothing (assumption).
+  after it sends nothing; if the long action is 255, the short action is sent when the key is released, however long
+  it was held (assumption: the ETS offers no time then and loads 0000h; a code that is not known, or a value that does
+  not fit the object, still counts as a long action and sends nothing after a keypress that is too long).
   With the setting 29 ("send short button") the short action is sent when the key is pressed and the long one in
   addition when the time has passed. The status of toggling is requested at the start like for "Switch". The lock
   object (object 6) stops the input: nothing is sent, a key that is held counts as released and acts after it is
@@ -288,13 +290,14 @@ each loads and runs, also after a new download and a restart.
   parameters, objects and the lock object of the first channel, as "Switch" of a pair does: the first input has its
   codes at the offsets 20 (short) and 23 (long) with the values at 4 and 16, the second input at the offsets 21 and 22
   with the values at 8 and 12. Code 255 for the long keypress of an input means that this input sends no long
-  keypress. Each input runs its own time; the keys act on their own when both are held. The inputs toggle the same
-  states, one for the short and one for the long keypress (assumption); the status object of a state is asked for at the
-  start and taken if either input toggles it, also if only the second input does. For the settings 25 and 26 the
-  octets decide:
-  the pair belongs to this function unless it is "Switch" of a pair (the codes 0 and 1 for the short and 0, 1 and 255
-  for the long keypress) or "Send values" of a pair (types of a value for the short and 4, 5 and 255 for the long
-  keypress), or its time octets are 8000h or 8001h.
+  keypress. With the settings 23 and 24, if both long codes (offsets 22 and 23) are 255, both inputs send the short
+  action when the key is released, however long it was held (assumption); if only one of them is 255, that input sends
+  nothing after a keypress that is too long. Each input runs its own time; the keys act on their own when both are
+  held. The inputs toggle the same states, one for the short and one for the long keypress (assumption); the status
+  object of a state is asked for at the start and taken if either input toggles it, also if only the second input does.
+  For the settings 25 and 26 the octets decide: the pair belongs to this function unless it is "Switch" of a pair (the
+  codes 0 and 1 for the short and 0, 1 and 255 for the long keypress) or "Send values" of a pair (types of a value for
+  the short and 4, 5 and 255 for the long keypress), or its time octets are 8000h or 8001h.
 - The group control ("innovative group control") of "Switch" and "Send values", of one input (setting 29) and of a
   pair (settings 25 and 26), with a long keypress time other than the time octets 8000h (8001h for a pair), which still
   mean the additional object. The value of the input goes on object 1 at once when the contact change at offset 38
