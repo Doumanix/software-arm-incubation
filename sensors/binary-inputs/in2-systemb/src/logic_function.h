@@ -21,10 +21,11 @@ using ContactStates = bool[CHANNEL_COUNT];
 
 /**
  * @brief One logic of the device, as the ETS has loaded it.
- * @details The logic combines the debounced contacts of the device and two external objects with AND or OR, as the
- *          octets of the parameter segment say. It knows nothing of the functions of the channels: a contact counts
- *          whatever its channel does. The objects of a logic (numbers relative to its first object): 0 and 1 the
- *          external objects A and B, 2 the output.
+ * @details The logic combines the debounced contacts of the device (one per input: 2, 4 or 6) and two external
+ *          objects with AND or OR, as the octets of the parameter segment say. It knows nothing of the functions of
+ *          the channels: a contact counts whatever its channel does.
+ *          The objects of a logic (numbers relative to its first object): 0 and 1 the external objects A and B, 2 the
+ *          output.
  *
  *          A logic that is not set to AND or OR, has a setting this class does not know or has no input stays silent:
  *          it does not send, does not write its output and does not request its inputs.

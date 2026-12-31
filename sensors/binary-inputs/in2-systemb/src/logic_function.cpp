@@ -22,7 +22,7 @@ namespace
     constexpr uint32_t OPERATION_OFFSET = 0;
     constexpr uint32_t SEND_CONDITION_OFFSET = 1;
     constexpr uint32_t INVERT_OFFSET = 2;
-    constexpr uint32_t CONTACT_FIRST_OFFSET = 3; //!< the setting of the contact of the first channel, then the second
+    constexpr uint32_t CONTACT_FIRST_OFFSET = 3; //!< the setting of the first input, then of the next
 
     constexpr uint8_t OPERATION_OR = 0;
     constexpr uint8_t OPERATION_AND = 1;

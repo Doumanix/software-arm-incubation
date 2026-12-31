@@ -127,6 +127,9 @@ set(IN2_VARIANT_TEST_SRC
     src/in2_device.h
     src/in2_device.cpp
     src/test_variant.cpp
+    src/logic_support.h
+    src/logic_support.cpp
+    src/test_logic_variant.cpp
 )
 
 function(in2_add_variant_test inputs)

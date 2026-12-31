@@ -133,6 +133,11 @@ void ParameterImage::setLogic(const uint8_t logic, const LogicSetup& setup)
     setOctet(values + LOGIC_VALUE_FOR_ONE, setup.valueForOne);
 }
 
+void ParameterImage::setLogicContact(const uint8_t logic, const uint8_t input, const uint8_t code)
+{
+    setOctet(ParameterOffset::LOGICS + logic * ParameterOffset::LOGIC_SIZE + LOGIC_CONTACT_A + input, code);
+}
+
 void ParameterImage::setOctet(const uint32_t offset, const uint8_t value)
 {
     content.at(offset) = value;

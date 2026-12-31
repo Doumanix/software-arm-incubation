@@ -340,6 +340,10 @@ public:
     /// The logic @p logic (from 0) is set as @p setup
     void setLogic(uint8_t logic, const LogicSetup& setup);
 
+    /// The contact of the input @p input (from 0) of the logic @p logic is set to @p code (LogicSetup has the first
+    /// two inputs only)
+    void setLogicContact(uint8_t logic, uint8_t input, uint8_t code);
+
     /// The lock object works on @p channel; switching and toggling ignore @p behaviour
     void setLock(uint8_t channel, LockBehaviour behaviour);
 

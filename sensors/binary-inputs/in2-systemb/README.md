@@ -311,15 +311,17 @@ each loads and runs, also after a new download and a restart.
   then not linked and nothing is sent. The lock object stops the group like any input: a key that is held counts as
   released, the open stages are dropped and the key acts after it is pressed again. No group control is known for the
   settings with both contact changes.
-- The eight logics (one `LogicFunction` instance each) combine the two contacts of the device and two external objects
+- The eight logics (one `LogicFunction` instance each) combine the contacts of the device and two external objects
   with AND or OR (octets 1580 + 51 * n and 1615 + 53 * n, objects 192 + 3 * n to 194 + 3 * n, ETS numbers 193 to 216;
   logic n counts from 0). They know nothing of the functions of the channels: the debounced contact counts whether
   its channel is off, switches, is locked or belongs to a pair (assumption). Inputs that are off do not count; a
-  contact is "closed = 1" or "closed = 0", an external object normal or inverted. The preallocation of an external
-  object (0, or 1 with the codes 129 and 130) is the value of the object before the inversion. "Invert output" turns
-  the result round. Every evaluation, by a contact, a telegram on an external object or the start, runs through
-  `LogicFunction::evaluate()`; contacts that change in the same pass of the main loop are evaluated once. A
-  telegram on an external object that is an input is evaluated alone.
+  contact is "closed = 1" or "closed = 0", an external object normal or inverted. The contacts A to F lie on the
+  octets +3 to +8 of a logic; a device with 4 inputs counts A to D, one with 6 inputs A to F. The octets above are not
+  read and do not disturb the logic, also with a code that is not known. The preallocation of an
+  external object (0, or 1 with the codes 129 and 130) is the value of the object before the inversion. "Invert
+  output" turns the result round. Every evaluation, by a contact, a telegram on an external object or the start,
+  runs through `LogicFunction::evaluate()`; contacts that change in the same pass of the main loop are evaluated
+  once. A telegram on an external object that is an input is evaluated alone.
   - Sending condition (octet 1580 + 51 * n + 1) and 1 bit output: 0 sends nothing, 1 sends with every telegram on an
     active external object and every change of an active contact, also if the result stays, 2 when the result changes,
     5 and 6 when it changes to 0 or to 1. The output sends the value of octets 1988 + 2 * n (for the result 0) and
@@ -376,7 +378,7 @@ one input, and the function "Values" with "Send values" (one input and two input
 state" (one input), "Toggle values" (one input and two inputs as a pair), "Shift value" (two inputs as a pair) and
 "Tap several times" (one input), and "Switch/Send values short/long" (one input and two inputs as a pair). The group
 control with the long and the extra long keypress of "Switch" and "Send values" works for one input and for a pair.
-The eight logics work with the two contacts of the device and two external objects each.
+The eight logics work with the contacts of the device (2, 4 or 6) and two external objects each.
 
 Not supported, the channel stays silent or the setting has no effect:
 
@@ -386,7 +388,8 @@ Not supported, the channel stays silent or the setting has no effect:
 - a dim command that runs is not stopped when a download ends the application;
 - "Scene" with the setting "save scene" for both contact changes: its behaviour is not known;
 - if two keys of a pair of values close in the same pass of the main loop, only the last value goes on the bus;
-- all other functions of the product (sequences, counters), the LEDs and the ECO mode.
+- all other functions of the product (sequences, counters), the LEDs and the ECO mode;
+- the inputs of devices with more than 6 channels (contacts G to P of the logics).
 
 The firmware evaluates the loaded octets. Where the product database only names codes, the behaviour is a reading of
 what the ETS shows: the value 1 of the lock object locks, the cycle of the object "In operation" runs if its cycle
