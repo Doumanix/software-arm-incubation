@@ -236,3 +236,106 @@ TEST_CASE_METHOD(In2TestFixture, "An output without a descriptor sends nothing",
     receiveLogicWrite(device, FIRST_LOGIC, OBJECT_LOGIC_EXTERNAL_A, 1);
     CHECK(device.sentCount() == 0);
 }
+
+namespace
+{
+    struct ValueRow
+    {
+        uint8_t objectType;
+        uint8_t octet;
+        std::vector<uint8_t> expected; //!< the data octets of the telegram
+    };
+
+    /// A logic of the external object A with the sending condition 3, which sends @p octet for the result 1
+    ParameterImage imageOfValueLogic(const uint8_t octet)
+    {
+        LogicSetup setup = externalSetup(LogicCode::SEND_SCENE_VALUE);
+        setup.valueForOne = octet;
+        return imageOfExternalLogic(setup);
+    }
+} // namespace
+
+TEST_CASE_METHOD(In2TestFixture, "A scene, a value or a forced control is sent as the octet says", "[logic-output]")
+{
+    // The ETS stores 0 to 3 for a forced control; the 7 is a robustness case: only the lower bits count
+    const ValueRow row = GENERATE(values<ValueRow>({{BYTE_1, 0, {0}},   // scene 1
+                                                    {BYTE_1, 63, {63}}, // scene 64
+                                                    {BYTE_1, 255, {255}},
+                                                    {BIT_2, 0, {0}},
+                                                    {BIT_2, 1, {1}},
+                                                    {BIT_2, 2, {2}},
+                                                    {BIT_2, 3, {3}},
+                                                    {BIT_2, 7, {3}}}));
+    In2Device device;
+    startLogicDevice(device, imageOfValueLogic(row.octet), logicObjects(FIRST_LOGIC, row.objectType));
+
+    receiveLogicWrite(device, FIRST_LOGIC, OBJECT_LOGIC_EXTERNAL_A, 1);
+    const std::vector<std::vector<uint8_t>> telegrams =
+            device.writtenData(logicObject(FIRST_LOGIC, OBJECT_LOGIC_OUTPUT));
+    REQUIRE(telegrams.size() == 1);
+    CHECK(telegrams.front() == row.expected);
+}
+
+TEST_CASE_METHOD(In2TestFixture, "The scene is sent when the result changes to 1 and not while it stays",
+                 "[logic-output]")
+{
+    constexpr uint8_t SCENE = 5;
+    In2Device device;
+    startLogicDevice(device, imageOfValueLogic(SCENE), logicObjects(FIRST_LOGIC, BYTE_1));
+
+    receiveLogicWrite(device, FIRST_LOGIC, OBJECT_LOGIC_EXTERNAL_A, 1);
+    receiveLogicWrite(device, FIRST_LOGIC, OBJECT_LOGIC_EXTERNAL_A, 1);
+    CHECK(outputWrites(device, FIRST_LOGIC) == Values{SCENE});
+
+    // The result falls: nothing is sent and the object keeps what it sent
+    receiveLogicWrite(device, FIRST_LOGIC, OBJECT_LOGIC_EXTERNAL_A, 0);
+    CHECK(outputWrites(device, FIRST_LOGIC) == Values{SCENE});
+    CHECK(readOutput(device, FIRST_LOGIC) == SCENE);
+
+    receiveLogicWrite(device, FIRST_LOGIC, OBJECT_LOGIC_EXTERNAL_A, 1);
+    CHECK(outputWrites(device, FIRST_LOGIC) == Values{SCENE});
+}
+
+TEST_CASE_METHOD(In2TestFixture, "The value is sent for the result 1 of the logic whatever the output inversion says",
+                 "[logic-output]")
+{
+    constexpr uint8_t VALUE = 77;
+    LogicSetup setup = externalSetup(LogicCode::SEND_SCENE_VALUE);
+    setup.valueForOne = VALUE;
+    setup.valueForZero = VALUE + 1;
+    // Robustness case: the ETS stores neither the inversion for this condition nor a value for the result 0, the
+    // octets are not read
+    setup.invertOutput = true;
+    In2Device device;
+    startLogicDevice(device, imageOfExternalLogic(setup), logicObjects(FIRST_LOGIC, BYTE_1));
+
+    receiveLogicWrite(device, FIRST_LOGIC, OBJECT_LOGIC_EXTERNAL_A, 0);
+    CHECK(outputWrites(device, FIRST_LOGIC).empty());
+    receiveLogicWrite(device, FIRST_LOGIC, OBJECT_LOGIC_EXTERNAL_A, 1);
+    CHECK(outputWrites(device, FIRST_LOGIC) == Values{VALUE});
+}
+
+TEST_CASE_METHOD(In2TestFixture, "A scene or value that does not fit the object type is not sent or written",
+                 "[logic-output]")
+{
+    const uint8_t type = GENERATE(BIT_1, BIT_3, BYTE_2);
+    In2Device device;
+    startLogicDevice(device, imageOfValueLogic(1), logicObjects(FIRST_LOGIC, type));
+
+    receiveLogicWrite(device, FIRST_LOGIC, OBJECT_LOGIC_EXTERNAL_A, 1);
+    CHECK(device.sentCount() == 0);
+    CHECK(readOutput(device, FIRST_LOGIC) == 0);
+}
+
+TEST_CASE_METHOD(In2TestFixture, "A scene or value without a descriptor is not sent", "[logic-output]")
+{
+    const uint16_t output = logicObject(FIRST_LOGIC, OBJECT_LOGIC_OUTPUT);
+    const std::vector<GroupObjectSetup> objects = {
+            groupObject(logicObject(FIRST_LOGIC, OBJECT_LOGIC_EXTERNAL_A), FLAGS_WRITE_COMM_TRANS_UPDATE),
+            {output, 0, objectAddress(output), BIT_1}};
+    In2Device device;
+    startLogicDevice(device, imageOfValueLogic(1), objects);
+
+    receiveLogicWrite(device, FIRST_LOGIC, OBJECT_LOGIC_EXTERNAL_A, 1);
+    CHECK(device.sentCount() == 0);
+}

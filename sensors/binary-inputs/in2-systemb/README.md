@@ -330,6 +330,14 @@ each loads and runs, also after a new download and a restart.
     holds the value that was sent last (assumption, so that a telegram that is waiting is not changed). Two telegrams
     shortly one after the other can merge into one with the newest value (sblib). An output that is not a 1 bit
     object (the descriptor of the group object table says it, the parameters do not) gets nothing and sends nothing.
+  - Sending condition 3 (scene, value, forced control) goes with an output that is a 2 bit object (forced control) or a
+    1 octet object (scene number or value): the descriptor of the object says which, not the parameters. When the
+    result changes from 0 to 1 the output sends the value of the octet for the result 1 (assumption: the ETS does not
+    say so); nothing else is sent and the object is written only when it sends, so a result that stays 1 sends no
+    second telegram. The octet goes out as it is (scene 1 is 0, scene 64 is 63), of a 2 bit value the lower bits count.
+    "Invert output" is not read here, the ETS does not offer it. The conditions 0, 1, 2, 5 and 6 need a 1 bit
+    object, the condition 3 a 2 bit or 1 octet one; with another object type, or with a descriptor that does not
+    fit, nothing is sent or written.
   - Start: when the start-up delay is over the first result is formed from the contacts and the external objects; it
     is not sent, also if it is 1 (assumption). Telegrams on external objects during the start-up delay replace the
     preallocation and send nothing. After a download everything begins again.

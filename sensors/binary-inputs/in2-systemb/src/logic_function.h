@@ -29,6 +29,10 @@ using ContactStates = bool[CHANNEL_COUNT];
  *          A logic that is not set to AND or OR, has a setting this class does not know or has no input stays silent:
  *          it does not send, does not write its output and does not request its inputs.
  *
+ *          The sending condition 3 is for an output that is a 2 bit or 1 octet object (forced control, scene or
+ *          value): it sends the value for the result 1 when the result changes from 0 to 1 and nothing else, does not
+ *          invert the result and does not write the object when nothing is sent.
+ *
  *          Every evaluation, by a contact, a telegram on an external object or the start, runs through evaluate().
  *          The result of the start is not sent. A 1 bit output object holds the value for the result (not the result)
  *          after the start and, with the sending condition 0, after every evaluation. With the other conditions only
