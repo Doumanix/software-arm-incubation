@@ -88,6 +88,7 @@ host_test_add_cases(${TARGET} roljal_busfail
     "ROL-JAL BUSFAIL - No motor order before the release"
     "ROL-JAL BUSFAIL - Failure at the release"
     "ROL-JAL BUSFAIL - Failure and return during the cold start"
+    "ROL-JAL BUSFAIL - Cold start without bus voltage"
     "ROL-JAL BUSFAIL - Late main loop"
     "ROL-JAL BUSFAIL - Both loops sleep during a failure"
     "ROL-JAL BUSFAIL - Relays off while stopped"
