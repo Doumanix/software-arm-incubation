@@ -84,6 +84,7 @@ void InputApplication::configure()
 {
     configured = true;
     readToggleStatus = ApplicationParameters::bitSet(parameters.octet(START_OPTIONS_OFFSET), READ_TOGGLE_STATUS_Pos);
+    readLogicInputs = ApplicationParameters::bitSet(parameters.octet(START_OPTIONS_OFFSET), READ_LOGIC_INPUTS_Pos);
     for (uint8_t channel = 0; channel < CHANNEL_COUNT; channel++)
     {
         inputs[channel].begin(INPUT_PINS[channel], parameters.octet(DEBOUNCE_TIME_OFFSET));
@@ -130,6 +131,10 @@ void InputApplication::start()
     for (uint8_t logic = 0; logic < LOGIC_COUNT; logic++)
     {
         logics[logic].start(closed);
+        if (readLogicInputs)
+        {
+            logics[logic].requestInputs();
+        }
     }
     sendInOperation();
 }

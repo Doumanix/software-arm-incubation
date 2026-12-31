@@ -63,6 +63,9 @@ public:
      */
     void contactsChanged(const ContactStates& closed, const ContactStates& changed);
 
+    /// Requests the active external objects from the bus, call it once after start()
+    void requestInputs();
+
     /// The bus updated the object @p logicObject of the logic (a number relative to its first object)
     void objectUpdated(uint8_t logicObject);
 

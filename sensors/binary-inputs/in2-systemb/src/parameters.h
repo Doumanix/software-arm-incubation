@@ -27,6 +27,9 @@ constexpr uint8_t FIRST_BIT_Msk = 0x80;
 /// Bit of START_OPTIONS_OFFSET: request the status objects of the toggling inputs
 constexpr uint8_t READ_TOGGLE_STATUS_Pos = 6;
 constexpr uint8_t READ_TOGGLE_STATUS_Msk = FIRST_BIT_Msk >> READ_TOGGLE_STATUS_Pos;
+/// Bit of START_OPTIONS_OFFSET: request the external objects of the logics
+constexpr uint8_t READ_LOGIC_INPUTS_Pos = 7;
+constexpr uint8_t READ_LOGIC_INPUTS_Msk = FIRST_BIT_Msk >> READ_LOGIC_INPUTS_Pos;
 
 /// Parameters of the channels: channel n (from 0) starts at CHANNEL_PARAMETERS_START + n * CHANNEL_PARAMETERS_SIZE
 constexpr uint32_t CHANNEL_PARAMETERS_START = 12;

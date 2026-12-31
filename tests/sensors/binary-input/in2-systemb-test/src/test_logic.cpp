@@ -475,3 +475,120 @@ TEST_CASE_METHOD(In2TestFixture, "A new download starts the logics from the begi
     receiveLogicWrite(device, FIRST_LOGIC, OBJECT_LOGIC_EXTERNAL_A, 1);
     CHECK(device.sentCount() == 0);
 }
+
+namespace
+{
+    constexpr uint8_t THIRD_LOGIC = 2;
+    constexpr uint8_t FOURTH_LOGIC = 3;
+    constexpr uint8_t UNKNOWN_SEND_CONDITION = 4;
+    constexpr uint8_t START_OPTIONS_LOGIC = ParameterOffset::START_READ_LOGIC_INPUTS;
+    constexpr uint8_t START_OPTIONS_STATUS = ParameterOffset::START_READ_TOGGLE_STATUS;
+
+    /// The number of read requests the device has sent on the group address of the object @p objectNumber
+    size_t readCount(const In2Device& device, const uint16_t objectNumber)
+    {
+        return device.sentCount(objectAddress(objectNumber), APCI_GROUP_VALUE_READ_PDU);
+    }
+
+    struct AnswerRow
+    {
+        uint8_t sendCondition;
+        unsigned answer;
+        Values expected;
+    };
+} // namespace
+
+TEST_CASE_METHOD(In2TestFixture, "The start requests every active external object of an active logic once", "[logic]")
+{
+    LogicSetup both = readableLogic(LogicCode::OPERATION_AND);
+    both.externalA = LogicCode::EXTERNAL_NORMAL;
+    both.externalB = LogicCode::EXTERNAL_INVERTED_PREALLOCATED;
+    LogicSetup onlyB;
+    onlyB.externalB = LogicCode::EXTERNAL_NORMAL;
+    LogicSetup off = externalLogic();
+    off.operation = LogicCode::OPERATION_OFF;
+    LogicSetup unknown = externalLogic();
+    unknown.sendCondition = UNKNOWN_SEND_CONDITION;
+    LogicSetup contactOnly;
+    contactOnly.contactA = LogicCode::CONTACT_CLOSED_IS_ONE;
+    ParameterImage image = logicImage();
+    image.setOctet(ParameterOffset::START_OPTIONS, START_OPTIONS_LOGIC);
+    image.setLogic(FIRST_LOGIC, both);
+    image.setLogic(SECOND_LOGIC, onlyB);
+    image.setLogic(THIRD_LOGIC, off);
+    image.setLogic(FOURTH_LOGIC, unknown);
+    image.setLogic(EIGHTH_LOGIC, contactOnly);
+    In2Device device;
+    device.download(image, logicObjectsOf({FIRST_LOGIC, SECOND_LOGIC, THIRD_LOGIC, FOURTH_LOGIC, EIGHTH_LOGIC}));
+    device.powerUpKeepingSent();
+    device.advance(START_DELAY_MS);
+
+    CHECK(readCount(device, logicObject(FIRST_LOGIC, OBJECT_LOGIC_EXTERNAL_A)) == 1);
+    CHECK(readCount(device, logicObject(FIRST_LOGIC, OBJECT_LOGIC_EXTERNAL_B)) == 1);
+    CHECK(readCount(device, logicObject(SECOND_LOGIC, OBJECT_LOGIC_EXTERNAL_A)) == 0);
+    CHECK(readCount(device, logicObject(SECOND_LOGIC, OBJECT_LOGIC_EXTERNAL_B)) == 1);
+    CHECK(device.sentCount(objectAddress(logicObject(THIRD_LOGIC, OBJECT_LOGIC_EXTERNAL_A)),
+                           APCI_GROUP_VALUE_READ_PDU) == 0);
+    CHECK(readCount(device, logicObject(FOURTH_LOGIC, OBJECT_LOGIC_EXTERNAL_A)) == 0);
+    CHECK(readCount(device, logicObject(EIGHTH_LOGIC, OBJECT_LOGIC_EXTERNAL_A)) == 0);
+    CHECK(device.sentCount() == 3);
+}
+
+TEST_CASE_METHOD(In2TestFixture, "The two bits of the start options ask for different objects", "[logic]")
+{
+    const uint8_t options = GENERATE(0, 1, 2, 3);
+    ParameterImage image = logicImage();
+    image.setOctet(ParameterOffset::START_OPTIONS, options);
+    image.setLogic(FIRST_LOGIC, externalLogic());
+    image.setToggle(0, Trigger::Closing);
+    std::vector<GroupObjectSetup> objects = logicObjectsOf({FIRST_LOGIC});
+    objects.push_back(groupObject(channelObject(0, OBJECT_SWITCH), FLAGS_COMM_TRANS));
+    objects.push_back(groupObject(channelObject(0, OBJECT_STATUS), FLAGS_WRITE_COMM_TRANS_UPDATE));
+    In2Device device;
+    device.download(image, objects);
+    device.powerUpKeepingSent();
+    device.advance(START_DELAY_MS);
+
+    const size_t logicReads = readCount(device, logicObject(FIRST_LOGIC, OBJECT_LOGIC_EXTERNAL_A));
+    const size_t statusReads = readCount(device, channelObject(0, OBJECT_STATUS));
+    CHECK(logicReads == ((options & START_OPTIONS_LOGIC) != 0));
+    CHECK(statusReads == ((options & START_OPTIONS_STATUS) != 0));
+}
+
+TEST_CASE_METHOD(In2TestFixture, "Without an answer the preallocation counts", "[logic]")
+{
+    LogicSetup setup;
+    setup.externalA = LogicCode::EXTERNAL_NORMAL_PREALLOCATED;
+    ParameterImage image = logicImage();
+    image.setOctet(ParameterOffset::START_OPTIONS, START_OPTIONS_LOGIC);
+    image.setLogic(FIRST_LOGIC, setup);
+    In2Device device;
+    device.download(image, logicObjectsOf({FIRST_LOGIC}));
+    device.powerUpKeepingSent();
+    device.advance(START_DELAY_MS);
+    REQUIRE(readCount(device, logicObject(FIRST_LOGIC, OBJECT_LOGIC_EXTERNAL_A)) == 1);
+    CHECK(outputWrites(device, FIRST_LOGIC).empty());
+    CHECK(readOutput(device, FIRST_LOGIC) == 1);
+}
+
+TEST_CASE_METHOD(In2TestFixture, "An answer to the request at the start acts like a telegram", "[logic]")
+{
+    const AnswerRow row = GENERATE(values<AnswerRow>({{LogicCode::SEND_ON_INPUT, 0, {0}},
+                                                      {LogicCode::SEND_ON_INPUT, 1, {1}},
+                                                      {LogicCode::SEND_ON_CHANGE, 0, {}},
+                                                      {LogicCode::SEND_ON_CHANGE, 1, {1}}}));
+    LogicSetup setup = externalLogic();
+    setup.sendCondition = row.sendCondition;
+    ParameterImage image = logicImage();
+    image.setOctet(ParameterOffset::START_OPTIONS, START_OPTIONS_LOGIC);
+    image.setLogic(FIRST_LOGIC, setup);
+    In2Device device;
+    device.download(image, logicObjectsOf({FIRST_LOGIC}));
+    device.powerUpKeepingSent();
+    device.advance(START_DELAY_MS);
+    REQUIRE(readCount(device, logicObject(FIRST_LOGIC, OBJECT_LOGIC_EXTERNAL_A)) == 1);
+
+    device.receiveResponse(objectAddress(logicObject(FIRST_LOGIC, OBJECT_LOGIC_EXTERNAL_A)), row.answer);
+    device.advance(1);
+    CHECK(outputWrites(device, FIRST_LOGIC) == row.expected);
+}

@@ -65,6 +65,7 @@ private:
     bool configured = false;       //!< the parameters are read
     bool started = false;          //!< the start-up delay is over
     bool readToggleStatus = false; //!< request the status objects of toggling, dimming and blind inputs after the start
+    bool readLogicInputs = false;  //!< request the external objects of the logics after the start
     Timeout startupDelay;
     Timeout operationCycle;
     uint32_t operationCycleMs = 0;

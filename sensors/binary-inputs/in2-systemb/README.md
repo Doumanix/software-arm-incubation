@@ -333,6 +333,11 @@ each loads and runs, also after a new download and a restart.
   - Start: when the start-up delay is over the first result is formed from the contacts and the external objects; it
     is not sent, also if it is 1 (assumption). Telegrams on external objects during the start-up delay replace the
     preallocation and send nothing. After a download everything begins again.
+  - Request at the start: if bit 7 (`01h`) of octet 2004 is set ("input values for logic"), every active external
+    object of every active logic is read once from the bus after the first result. An answer acts like a telegram on
+    the object (it sends with the sending condition 1 even if the result stays); without an answer the preallocation
+    counts. Inputs and logics that are off or silent are not read. Bit 6 (`02h`) is the request of the status
+    objects of toggling; the two bits are independent.
   - A logic stays silent (sends nothing, writes nothing): if the operation is not 0 (OR) or 1 (AND), the sending
     condition or the setting of one of its contacts (2, 4 or 6) or of its two external objects is not known, or no
     input is active (assumption). A silent logic does not disturb the others.

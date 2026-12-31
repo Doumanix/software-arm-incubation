@@ -218,6 +218,21 @@ void LogicFunction::start(const ContactStates& closed)
     evaluate(Cause::Start);
 }
 
+void LogicFunction::requestInputs()
+{
+    if (!active || !started)
+    {
+        return;
+    }
+    for (uint8_t index = 0; index < EXTERNAL_COUNT; index++)
+    {
+        if (externalActive(index))
+        {
+            comObjects->requestObjectRead(firstObject + index);
+        }
+    }
+}
+
 void LogicFunction::contactsChanged(const ContactStates& closed, const ContactStates& changed)
 {
     if (!active || !started)
