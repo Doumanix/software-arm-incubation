@@ -14,6 +14,9 @@ time pass and check the telegrams it sends.
 | src/in2_device.h/.cpp | `In2Device` (download, power-up, time) on `ScenarioDevice` of tests/common |
 | src/in2_fixture.h/.cpp | builds the global BCU again for each case |
 | src/test_start.cpp | no valid application, start-up delay, "In operation" |
+| src/logic_support.h/.cpp | the image, start and helpers of the tests of the logics |
+| src/test_logic.cpp | the logics (`[logic]`): AND and OR, contacts, external objects, start, silent logics |
+| src/test_logic_output.cpp | the output of the logics (`[logic-output]`): sending conditions, values, object types |
 | src/test_switch.cpp | switching, debounce time, additional object, unsupported settings |
 | src/test_switch_pair.cpp | "Switch" of two inputs as a pair: codes, additional object, incomplete pairs, lock, start |
 | src/test_toggle.cpp | toggling, status object, additional object |

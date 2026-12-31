@@ -31,6 +31,10 @@ set(IN2_TEST_SRC
     src/in2_device.h
     src/in2_device.cpp
     src/test_start.cpp
+    src/logic_support.h
+    src/logic_support.cpp
+    src/test_logic.cpp
+    src/test_logic_output.cpp
     src/test_switch.cpp
     src/test_switch_pair.cpp
     src/test_toggle.cpp
@@ -72,6 +76,7 @@ set(IN2_APP_SRC
     ${IN2_APP_DIR}/src/group_control.cpp
     ${IN2_APP_DIR}/src/input_application.cpp
     ${IN2_APP_DIR}/src/input_channel.cpp
+    ${IN2_APP_DIR}/src/logic_function.cpp
     ${IN2_APP_DIR}/src/long_keypress.cpp
     ${IN2_APP_DIR}/src/parameters.cpp
     ${IN2_APP_DIR}/src/press_trigger.cpp

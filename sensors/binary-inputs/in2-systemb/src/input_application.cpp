@@ -100,6 +100,10 @@ void InputApplication::configure()
         valueToggles[channel].configure(*bcu.comObjects, parameters, channel, valueToggles[partner]);
         valueShifts[channel].configure(*bcu.comObjects, parameters, channel, valueShifts[partner]);
     }
+    for (uint8_t logic = 0; logic < LOGIC_COUNT; logic++)
+    {
+        logics[logic].configure(*bcu.comObjects, parameters, logic);
+    }
     operationCycleMs = parameters.word(OPERATION_CYCLE_OFFSET) * MILLISECONDS_PER_MINUTE;
     startupDelay.start(parameters.word(STARTUP_DELAY_OFFSET) * MILLISECONDS_PER_SECOND);
     if (startupDelay.stopped())
@@ -121,15 +125,31 @@ void InputApplication::start()
         valueToggles[channel].start(readToggleStatus);
         valueShifts[channel].start(readToggleStatus);
     }
+    ContactStates closed;
+    readContacts(closed);
+    for (uint8_t logic = 0; logic < LOGIC_COUNT; logic++)
+    {
+        logics[logic].start(closed);
+    }
     sendInOperation();
+}
+
+void InputApplication::readContacts(ContactStates& closed) const
+{
+    for (uint8_t channel = 0; channel < CHANNEL_COUNT; channel++)
+    {
+        closed[channel] = inputs[channel].closed();
+    }
 }
 
 void InputApplication::pollInputs()
 {
     // The state of the inputs is followed during the start-up delay, its changes are not sent
+    ContactStates changed = {};
     for (uint8_t channel = 0; channel < CHANNEL_COUNT; channel++)
     {
         const Edge edge = inputs[channel].poll();
+        changed[channel] = edge != Edge::None;
         if (started)
         {
             switches[channel].edge(edge);
@@ -156,6 +176,10 @@ void InputApplication::pollInputs()
             valueStates[channel].poll();
         }
     }
+    if (started)
+    {
+        evaluateLogics(changed);
+    }
 }
 
 void InputApplication::routeUpdatedObjects()
@@ -179,8 +203,29 @@ void InputApplication::routeUpdatedObjects()
             valueToggles[channel].objectUpdated(channelObject);
             valueShifts[channel].objectUpdated(channelObject);
         }
+        routeLogicObject(object);
         object = bcu.comObjects->nextUpdatedObject();
     }
+}
+
+void InputApplication::evaluateLogics(const ContactStates& changed)
+{
+    ContactStates closed;
+    readContacts(closed);
+    for (uint8_t logic = 0; logic < LOGIC_COUNT; logic++)
+    {
+        logics[logic].contactsChanged(closed, changed); // one evaluation for all contacts that changed
+    }
+}
+
+void InputApplication::routeLogicObject(const int object)
+{
+    const int logicObject = object - OBJECT_LOGIC_FIRST;
+    if ((logicObject < 0) || (logicObject >= LOGIC_COUNT * OBJECTS_PER_LOGIC))
+    {
+        return;
+    }
+    logics[logicObject / OBJECTS_PER_LOGIC].objectUpdated(static_cast<uint8_t>(logicObject % OBJECTS_PER_LOGIC));
 }
 
 void InputApplication::sendInOperation()

@@ -36,6 +36,13 @@ namespace
     static_assert(std::size(CONTACT_PINS) >= CHANNELS, "a pin of the host emulation for every channel");
 } // namespace
 
+std::vector<GroupObjectSetup> logicObjects(const uint8_t logic, const uint8_t outputType)
+{
+    return {groupObject(logicObject(logic, OBJECT_LOGIC_EXTERNAL_A), FLAGS_WRITE_COMM_TRANS_UPDATE),
+            groupObject(logicObject(logic, OBJECT_LOGIC_EXTERNAL_B), FLAGS_WRITE_COMM_TRANS_UPDATE),
+            groupObject(logicObject(logic, OBJECT_LOGIC_OUTPUT), FLAGS_READ_COMM_TRANS, outputType)};
+}
+
 std::vector<GroupObjectSetup> singleDimmingObjects()
 {
     std::vector<GroupObjectSetup> objects;

@@ -12,6 +12,7 @@
 #include "config.h"
 #include "dim_function.h"
 #include "input_channel.h"
+#include "logic_function.h"
 #include "parameters.h"
 #include "scene_function.h"
 #include "short_long_function.h"
@@ -54,6 +55,9 @@ private:
     void start();
     void pollInputs();
     void routeUpdatedObjects();
+    void routeLogicObject(int object);
+    void readContacts(ContactStates& closed) const;
+    void evaluateLogics(const ContactStates& changed);
     void sendInOperation();
 
     SYSTEMB& bcu;
@@ -76,6 +80,7 @@ private:
     ValueShiftFunction valueShifts[CHANNEL_COUNT];
     ValueStateFunction valueStates[CHANNEL_COUNT];
     ValueToggleFunction valueToggles[CHANNEL_COUNT];
+    LogicFunction logics[LOGIC_COUNT];
 };
 
 #endif /* IN2_SYSTEMB_INPUT_APPLICATION_H_ */

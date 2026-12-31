@@ -60,6 +60,11 @@ constexpr uint8_t pairFirst(const uint8_t channel)
 constexpr uint8_t OBJECTS_PER_CHANNEL = 6; //!< channel n starts at object n * OBJECTS_PER_CHANNEL
 constexpr int OBJECT_IN_OPERATION = 216;   //!< "In operation", behind the objects of the channels
 
+/// The logics: logic n (from 0) has the objects from OBJECT_LOGIC_FIRST + n * OBJECTS_PER_LOGIC
+constexpr uint8_t LOGIC_COUNT = 8;
+constexpr int OBJECT_LOGIC_FIRST = 192;
+constexpr uint8_t OBJECTS_PER_LOGIC = 3;
+
 constexpr uint32_t MILLISECONDS_PER_SECOND = 1000;
 constexpr uint32_t SECONDS_PER_MINUTE = 60;
 constexpr uint32_t MILLISECONDS_PER_MINUTE = SECONDS_PER_MINUTE * MILLISECONDS_PER_SECOND;
