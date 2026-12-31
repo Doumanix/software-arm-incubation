@@ -18,6 +18,12 @@ namespace
     constexpr uint16_t LONG_TIME = MILLISECONDS_FLAG | LONG_MS; //!< as the ETS writes it
     constexpr unsigned SHORT_MS = LONG_MS / 2;
     constexpr unsigned MARGIN_MS = 4;
+    constexpr uint16_t TIME_AS_LOADED_BY_ETS = 0x0000; //!< the ETS offers no time without a long action
+    constexpr uint16_t TIME_60_S = 0x003C;             //!< 60 seconds
+    constexpr unsigned SHORT_HELD_MS = 400;
+    constexpr unsigned BASIC_TIME_MS = 500; //!< the basic time for the long keypress
+    constexpr unsigned TEN_SECONDS_MS = 10000;
+    constexpr unsigned OVER_A_MINUTE_MS = 61000;
     constexpr unsigned LOCKED = 1;
     constexpr unsigned RELEASED = 0;
     constexpr uint8_t READ_STATUS_AT_START = 0x02; //!< bit 6 of the octet at offset 2004
@@ -195,6 +201,94 @@ TEST_CASE_METHOD(In2TestFixture, "Short long pair: An input without a long actio
     CHECK(longSent(device).empty());
     device.holdKey(1 - silent, LONG_MS + SHORT_MS);
     CHECK(longSent(device) == Values{1});
+}
+
+TEST_CASE_METHOD(In2TestFixture, "Short long pair: An input without a long action next to one with it sends nothing",
+                 "[short-long-pair]")
+{
+    const uint8_t silent = GENERATE(0, 1);
+    ActionSetup longActions[] = {ACTION_ON, ACTION_ON};
+    longActions[silent] = ACTION_NONE;
+    In2Device device;
+    startDevice(device,
+                pairImage(RELEASED_PAIR.first, RELEASED_PAIR.second, VALUE_A, VALUE_B, longActions[0], longActions[1]),
+                pairObjects(BYTE_1));
+
+    device.holdKey(silent, SHORT_MS);
+    CHECK(shortSent(device).size() == 1);
+    device.clearSent();
+    device.holdKey(silent, LONG_MS + SHORT_MS); // too long, and there is no long action: nothing
+    CHECK(device.sentCount() == 0);
+}
+
+TEST_CASE_METHOD(In2TestFixture, "Short long pair: Without a long action in both inputs the release sends short",
+                 "[short-long-pair]")
+{
+    const uint8_t key = GENERATE(0, 1);
+    const uint16_t time = GENERATE(TIME_AS_LOADED_BY_ETS, TIME_60_S);
+    const unsigned heldMs = GENERATE(SHORT_HELD_MS, BASIC_TIME_MS, TEN_SECONDS_MS, OVER_A_MINUTE_MS);
+    ParameterImage image =
+            pairImage(RELEASED_PAIR.first, RELEASED_PAIR.second, VALUE_A, VALUE_B, ACTION_NONE, ACTION_NONE);
+    image.setChannelWord(0, ChannelOffset::TIME, time);
+    image.setChannelWord(1, ChannelOffset::TIME, time);
+    In2Device device;
+    startDevice(device, image, pairObjects(BYTE_1));
+
+    device.setContact(key, true);
+    device.advance(heldMs);
+    CHECK(device.sentCount() == 0); // nothing while the key is held
+    device.setContact(key, false);
+    device.advance(DEFAULT_DEBOUNCE_TIME_MS + MARGIN_MS);
+    uint8_t expected = SOME_OCTET;
+    if (key == 1)
+    {
+        expected = OTHER_OCTET;
+    }
+    CHECK(device.writtenData(OBJECT_SWITCH) == Telegrams{{expected}});
+    CHECK(device.sentCount() == 1);
+}
+
+TEST_CASE_METHOD(In2TestFixture, "Short long pair: Both keys without a long action held together send at the release",
+                 "[short-long-pair]")
+{
+    In2Device device;
+    startDevice(device,
+                pairImage(RELEASED_PAIR.first, RELEASED_PAIR.second, ACTION_ON, ACTION_OFF, ACTION_NONE, ACTION_NONE),
+                pairObjects());
+
+    device.setContact(0, true);
+    device.advance(SHORT_MS);
+    device.setContact(1, true);
+    device.advance(10 * LONG_MS);
+    CHECK(device.sentCount() == 0);
+    device.setContact(1, false);
+    device.advance(DEFAULT_DEBOUNCE_TIME_MS + MARGIN_MS);
+    CHECK(shortSent(device) == Values{0});
+    device.setContact(0, false);
+    device.advance(DEFAULT_DEBOUNCE_TIME_MS + MARGIN_MS);
+    CHECK(shortSent(device) == Values{0, 1});
+    CHECK(device.sentCount() == 2);
+}
+
+TEST_CASE_METHOD(In2TestFixture, "Short long pair: A lock while the key is held stops the short keypress without long",
+                 "[short-long-pair]")
+{
+    const uint8_t key = GENERATE(0, 1);
+    In2Device device;
+    startDevice(device,
+                pairImage(RELEASED_PAIR.first, RELEASED_PAIR.second, ACTION_ON, ACTION_ON, ACTION_NONE, ACTION_NONE),
+                pairObjects());
+
+    device.setContact(key, true);
+    device.advance(LONG_MS + SHORT_MS);
+    lock(device, LOCKED);
+    lock(device, RELEASED);
+    device.setContact(key, false);
+    device.advance(DEFAULT_DEBOUNCE_TIME_MS + MARGIN_MS);
+    CHECK(device.sentCount() == 0);
+
+    device.holdKey(key, 10 * LONG_MS); // the next long keypress sends again
+    CHECK(shortSent(device) == Values{1});
 }
 
 TEST_CASE_METHOD(In2TestFixture, "Short long pair: Both keys held together run their own time", "[short-long-pair]")

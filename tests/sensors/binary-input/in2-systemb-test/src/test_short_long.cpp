@@ -21,6 +21,13 @@ namespace
     constexpr uint16_t TIME_ADDITIONAL = 0x8000; //!< the time octets of a channel with an additional object
     constexpr uint8_t TRIGGER_BOTH_EDGES = 2;    //!< "closing and opening": no input of this function
     constexpr uint8_t SUB_TYPE_NOT_KNOWN = 30;
+    constexpr uint8_t ACTION_NOT_KNOWN = 3;            //!< a code that no action has
+    constexpr uint16_t TIME_AS_LOADED_BY_ETS = 0x0000; //!< the ETS offers no time without a long action
+    constexpr uint16_t TIME_60_S = 0x003C;             //!< 60 seconds
+    constexpr unsigned SHORT_HELD_MS = 400;
+    constexpr unsigned BASIC_TIME_MS = 500; //!< the basic time for the long keypress
+    constexpr unsigned TEN_SECONDS_MS = 10000;
+    constexpr unsigned OVER_A_MINUTE_MS = 61000;
     constexpr unsigned LOCKED = 1;
     constexpr unsigned RELEASED = 0;
     constexpr uint8_t READ_STATUS_AT_START = 0x02; //!< bit 6 of the octet at offset 2004
@@ -323,15 +330,62 @@ TEST_CASE_METHOD(In2TestFixture, "Short long: Without an action for the long key
     device.holdKey(0, SHORT_MS);
     CHECK(shortSent(device) == Values{1});
     device.holdKey(0, LONG_MS + SHORT_MS);
-    if (subType == ShortLongSubType::RELEASED)
-    {
-        CHECK(shortSent(device) == Values{1}); // a keypress that is too long sends nothing
-    }
-    else
-    {
-        CHECK(shortSent(device) == Values{1, 1});
-    }
+    CHECK(shortSent(device) == Values{1, 1}); // without a long action the time does not matter
     CHECK(longSent(device).empty());
+}
+
+TEST_CASE_METHOD(In2TestFixture, "Short long: Without a long action the short keypress is sent at the release",
+                 "[short-long]")
+{
+    const ActionCase action = GENERATE(ActionCase{ACTION_ON, BIT_1, {1}}, ActionCase{ACTION_TOGGLE, BIT_1, {1}},
+                                       ActionCase{{ValueType::ONE_OCTET, {SOME_OCTET}}, BYTE_1, {SOME_OCTET}});
+    const uint16_t time = GENERATE(TIME_AS_LOADED_BY_ETS, TIME_60_S);
+    const unsigned heldMs = GENERATE(SHORT_HELD_MS, BASIC_TIME_MS, TEN_SECONDS_MS, OVER_A_MINUTE_MS);
+    ParameterImage image = imageOf(ShortLongSubType::RELEASED, action.setup, ACTION_NONE);
+    image.setChannelWord(0, ChannelOffset::TIME, time);
+    In2Device device;
+    startDevice(device, image, shortLongObjects(action.objectType));
+
+    device.setContact(0, true);
+    device.advance(heldMs);
+    CHECK(device.sentCount() == 0); // nothing while the key is held
+    device.setContact(0, false);
+    device.advance(DEFAULT_DEBOUNCE_TIME_MS + MARGIN_MS);
+    CHECK(device.writtenData(channelObject(0, OBJECT_SWITCH)) == Telegrams{action.octets});
+    CHECK(device.sentCount() == 1);
+}
+
+TEST_CASE_METHOD(In2TestFixture, "Short long: A long action that sends nothing still ends the short keypress",
+                 "[short-long]")
+{
+    // an unknown code, and a value that does not fit the object of the long keypress
+    const ActionSetup longAction = GENERATE(ActionSetup{ACTION_NOT_KNOWN, {}}, ActionSetup{ValueType::ONE_OCTET, {1}});
+    In2Device device;
+    startDevice(device, imageOf(ShortLongSubType::RELEASED, ACTION_ON, longAction), shortLongObjects(BIT_1, BIT_2));
+
+    device.holdKey(0, SHORT_MS);
+    CHECK(shortSent(device) == Values{1});
+    device.holdKey(0, LONG_MS + SHORT_MS);
+    CHECK(shortSent(device) == Values{1}); // a keypress that is too long sends nothing, as before
+    CHECK(device.sentCount() == 1);
+}
+
+TEST_CASE_METHOD(In2TestFixture, "Short long: A lock while the key is held stops the short keypress without long",
+                 "[short-long]")
+{
+    In2Device device;
+    startDevice(device, imageOf(ShortLongSubType::RELEASED, ACTION_ON, ACTION_NONE), shortLongObjects());
+
+    device.setContact(0, true);
+    device.advance(LONG_MS + SHORT_MS);
+    lock(device, LOCKED);
+    lock(device, RELEASED);
+    device.setContact(0, false);
+    device.advance(DEFAULT_DEBOUNCE_TIME_MS + MARGIN_MS);
+    CHECK(device.sentCount() == 0);
+
+    device.holdKey(0, TEN_SECONDS_MS); // the next long keypress sends again
+    CHECK(shortSent(device) == Values{1});
 }
 
 TEST_CASE_METHOD(In2TestFixture, "Short long: A value goes only on an object of its type", "[short-long]")

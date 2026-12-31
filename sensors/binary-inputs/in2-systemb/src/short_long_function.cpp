@@ -67,6 +67,7 @@ void ShortLongFunction::configure(ComObjects& comObjectsInstance, const Applicat
                      (subType == ShortLongSetting::SUB_TYPE_PAIR_RELEASED_FIRST) ||
                      (subType == ShortLongSetting::SUB_TYPE_PAIR_RELEASED_SECOND);
     configureActions(comObjectsInstance, parameters, parameterChannel);
+    longIgnored = shortOnRelease && !hasLongAction(parameters, parameterChannel);
     if (kind == Kind::Second)
     {
         // The two inputs toggle the same states
@@ -104,6 +105,18 @@ ShortLongFunction::Kind ShortLongFunction::kindOf(const ApplicationParameters& p
         return Kind::Second;
     }
     return Kind::None;
+}
+
+bool ShortLongFunction::hasLongAction(const ApplicationParameters& parameters, const uint8_t parameterChannel) const
+{
+    const bool ownNone = parameters.channelOctet(parameterChannel, LONG_ACTION_OFFSET) == KeyAction::CODE_NONE;
+    if (kind == Kind::Single)
+    {
+        return !ownNone;
+    }
+    // The inputs of a pair lose the long keypress together, only if neither has a long action
+    const bool otherNone = parameters.channelOctet(parameterChannel, SECOND_LONG_ACTION_OFFSET) == KeyAction::CODE_NONE;
+    return !(ownNone && otherNone);
 }
 
 void ShortLongFunction::configureActions(ComObjects& comObjectsInstance, const ApplicationParameters& parameters,
@@ -185,7 +198,7 @@ void ShortLongFunction::release()
 
 void ShortLongFunction::poll()
 {
-    if ((kind == Kind::None) || (stages.next() != KeyStages::Stage::Long))
+    if ((kind == Kind::None) || longIgnored || (stages.next() != KeyStages::Stage::Long))
     {
         return;
     }
