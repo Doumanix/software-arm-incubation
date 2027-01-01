@@ -92,9 +92,11 @@ host_test_add_cases(${TARGET} out8
     "OUT8 - Switch-off during the switch-on delay"
     "OUT8 - Opener after bus voltage return"
     "OUT8 - Feedback after bus voltage return"
+    "OUT8 - Logic after bus voltage return"
     "OUT8 - Forced positioning after the timed function"
     "OUT8 - Switch-on delay runs once"
     "OUT8 - Logic truth table"
+    "OUT8 - A running delay ends with the case"
 )
 
 # The same application with bus voltage monitoring (build variable BUSFAIL): the monitor and the bus fail storage of
@@ -161,6 +163,7 @@ endforeach()
 host_test_add_cases(${TARGET_BUSFAIL} out8_busfail
     "OUT8 BUSFAIL - Cold start reports no return"
     "OUT8 BUSFAIL - Failure and return restore the relays"
+    "OUT8 BUSFAIL - Return without start delay"
     "OUT8 BUSFAIL - The ADC interrupt only reports the return"
     "OUT8 BUSFAIL - Failure before the return is taken up"
     "OUT8 BUSFAIL - A falling voltage defers the return"
