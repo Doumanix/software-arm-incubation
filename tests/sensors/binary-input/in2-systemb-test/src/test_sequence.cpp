@@ -44,6 +44,18 @@ namespace
         return {atMs, channelObject(channel, step), STEP_DATA[step]};
     }
 
+    /// The four telegrams of sampleSequence(1, 1, 1, 1) on @p channel for a contact change @p changeMs after the start
+    /// of the recorder: one a second, each the trigger time after the change and the delay later
+    Telegrams oneSecondRun(const unsigned changeMs, const uint8_t channel)
+    {
+        Telegrams run;
+        for (uint8_t step = 0; step < SEQUENCE_STEPS; step++)
+        {
+            run.push_back(telegram(changeMs + TRIGGER_MS + (step + 1) * MS_PER_SECOND, channel, step));
+        }
+        return run;
+    }
+
     /// Loads @p image and the objects of the steps of @p setup of @p channel and starts the device without a start-up
     /// delay, the contacts are open
     void startSequence(In2Device& device, ParameterImage& image, const uint8_t channel, const SequenceSetup& setup)
@@ -303,7 +315,7 @@ TEST_CASE_METHOD(In2TestFixture, "Sequence: A new download in the middle of a ru
     afterDownload.run(TRIGGER_MS);
     device.setContact(FIRST_CHANNEL, true);
     afterDownload.run(TRIGGER_MS + 4 * MS_PER_SECOND);
-    CHECK(afterDownload.telegrams().size() == SEQUENCE_STEPS);
+    CHECK(afterDownload.telegrams() == oneSecondRun(10 * MS_PER_SECOND + TRIGGER_MS, FIRST_CHANNEL));
 }
 
 TEST_CASE_METHOD(In2TestFixture, "Sequence: While locked the contact change does nothing and the release sends nothing",
@@ -327,7 +339,7 @@ TEST_CASE_METHOD(In2TestFixture, "Sequence: While locked the contact change does
     recorder.run(TRIGGER_MS);
     device.setContact(FIRST_CHANNEL, true);
     recorder.run(TRIGGER_MS + 4 * MS_PER_SECOND);
-    CHECK(recorder.telegrams().size() == SEQUENCE_STEPS);
+    CHECK(recorder.telegrams() == oneSecondRun(10 * MS_PER_SECOND + TRIGGER_MS, FIRST_CHANNEL));
 }
 
 TEST_CASE_METHOD(In2TestFixture, "Sequence: A lock in the middle of a run ends it and the release sends nothing",

@@ -87,7 +87,9 @@ void InputApplication::configure()
     readLogicInputs = ApplicationParameters::bitSet(parameters.octet(START_OPTIONS_OFFSET), READ_LOGIC_INPUTS_Pos);
     for (uint8_t channel = 0; channel < CHANNEL_COUNT; channel++)
     {
-        inputs[channel].begin(INPUT_PINS[channel], parameters.octet(DEBOUNCE_TIME_OFFSET));
+        counters[channel].configure(*bcu.comObjects, parameters, channel);
+        inputs[channel].begin(INPUT_PINS[channel],
+                              counters[channel].debounceTime(parameters.octet(DEBOUNCE_TIME_OFFSET)));
         switches[channel].configure(*bcu.comObjects, parameters, channel);
         const uint8_t partner = pairPartner(channel);
         dimmers[channel].configure(*bcu.comObjects, parameters, channel, dimmers[partner]);
@@ -125,6 +127,7 @@ void InputApplication::start()
         shortLongs[channel].start(readToggleStatus);
         valueStates[channel].start(inputs[channel].closed());
         valueToggles[channel].start(readToggleStatus);
+        counters[channel].start();
         valueShifts[channel].start(readToggleStatus);
     }
     ContactStates closed;
@@ -156,12 +159,14 @@ void InputApplication::pollInputs()
     {
         const Edge edge = inputs[channel].poll();
         changed[channel] = edge != Edge::None;
+        counters[channel].edge(edge); // counts from the start of the parameters, also in the start-up delay
         if (started)
         {
             switches[channel].edge(edge);
             switches[channel].poll();
             dimmers[channel].poll(); // before edge(): a key that is released stops the dimming in the next pass
             dimmers[channel].edge(edge);
+            counters[channel].poll();
             blinds[channel].poll();
             blinds[channel].edge(edge);
             scenes[channel].poll(); // before edge(), like the dimming
@@ -202,6 +207,7 @@ void InputApplication::routeUpdatedObjects()
             switches[channel].objectUpdated(channelObject);
             dimmers[channel].objectUpdated(channelObject);
             blinds[channel].objectUpdated(channelObject);
+            counters[channel].objectUpdated(channelObject);
             scenes[channel].objectUpdated(channelObject);
             sequences[channel].objectUpdated(channelObject);
             shortLongs[channel].objectUpdated(channelObject);

@@ -332,6 +332,62 @@ each loads and runs, also after a new download and a restart.
   locks) ends a run that is going on, a contact change does nothing while locked, and nothing is sent when the lock
   ends (assumption). A restart and a new download end a run. The setting 6 belongs to no other function of main type
   0, so no other function sends for such a channel.
+- Function "Counting" of an input (main type 4, setting 0), evaluated from the loaded octets. Every contact change that
+  octet 38 names is one impulse: closing (1), opening (0), or both (2, every change counts). The impulses are counted
+  from the moment the parameters are read, also during the start-up delay, and nothing is sent before the delay is
+  over (assumption). The input has its own debounce time (octet 39) that replaces the general one; the logics see the
+  contact with this time. After a download or a restart the count begins at 0. The impulses are one 64 bit number of
+  the function; keeping them over a power failure, a restart or a download is a known gap.
+  - 1 bit counter (octet 33 = 0, object 1 of the channel). Every N impulses (octet 28) the object is sent: with the
+    threshold 1 (octet 10) ON ("pulse telegram"), with any other threshold ON if more impulses than the threshold
+    have been counted ("more than", not "from"), else OFF. The only difference between the pulse telegram and the simple
+    counter is the threshold 1 in the memory, so a simple counter with the threshold 1 behaves like the pulse telegram
+    (assumption). Between two telegrams the object holds the current state and can be read.
+  - Meter reading (object 1 of the channel, the octet 33 names the type: 2 is 1 octet (DPT 5.005), 14 and 5 are 2
+    octets unsigned and signed, 4 is DPT 9, 13 and 8 are 4 octets unsigned and signed, 9 is DPT 14): impulses *
+    multiplier / (impulses per unit * divisor), with the multiplier at octet 8, the divisor at octet 10 (both 16 bit)
+    and the impulses per unit at octet 4 (32 bit). Whole number types cut off what is behind the point, DPT 9 rounds
+    the exact value once to the 11 bit mantissa (half up; below 20.48 that is to hundredths), DPT 14 keeps the
+    fraction. The impulses are a 64 bit number and the products of the parameters are calculated wider, so nothing
+    overflows and no rounding adds up. A value that does not fit the type is the greatest value of the type (the least
+    one for a negative number); for DPT 9 that is 7FFEh, as 7FFFh means "invalid"; the count goes on
+    (assumption). `floatToDpt9()` of the library is not used for this: it cuts off instead of rounding and turns
+    its upper limit into 7FFFh. The object is sent every N impulses (octet 28); between two telegrams it holds the
+    current reading and can be read.
+  - A telegram on object 1 (not with 1 bit) sets the reading: the count becomes the number of impulses that reads as
+    the value (the fewest for a whole number type, the nearest one for DPT 9 and DPT 14, so a fraction of less than an
+    impulse is lost) and counting to N begins again (assumption). Nothing is sent. Negative values are accepted by the
+    types with a sign. A value that is not a number (NaN, infinite, DPT 9 7FFFh) or too big for the calculation is
+    dropped and the object shows the count again.
+  - Cyclic sending (octet 32 bits 6 and 7 both set, seconds at octet 30, 16 bit): sends the reading, for the 1 bit
+    counter its state, every cycle from the end of the start-up delay, independent of N. Not with the threshold 1, as
+    that is the pulse telegram. While locked the cycle runs and sends nothing.
+  - Momentary value (power, flow; object 2 of the channel, with a meter reading only): octet 12 names the type like
+    octet 33, 0 is none. The value is the impulses per hour * multiplier (octet 16) / (impulses per unit * divisor
+    (octet 18)), calculated every refresh time (octet 40, seconds), as these rules (assumptions where the manual of the
+    former series says nothing; it calculates with every impulse and sends at most once a minute, and reads a value
+    as 0 when the impulses are more than 10 minutes apart):
+    - with impulses in the window: their number divided by the time from the last impulse before the window to the last
+      impulse in the window. The first impulse after the start has none before it, so the value is 0 until the second;
+    - without impulses: the value falls to at most "one impulse in the time since the last one"; when the last impulse
+      is more than 10 minutes back it is 0 and the reference is forgotten: the next impulse counts like the first one
+      after the start, the value stays 0 until the second (this also covers a pause of more than 49 days, which a
+      32 bit millisecond counter cannot measure). Impulses in one window further apart than 10 minutes (octet 40)
+      are calculated as before;
+    - it is sent when it differs from the value sent last by at least the percentage of octet 42, measured from the
+      value sent last (from 0: every change), and by the cyclic sending of the counter;
+    - the object always holds the value of the last calculation and can be read. Setting and resetting the meter
+      reading do not change it. The lock only stops sending. The times are differences of `millis()`, so its overflow
+      changes nothing.
+    A type that is not known, a multiplier, a divisor or a refresh time of 0 silences only the momentary value; a group
+    object of another type than needed gets no value and sends nothing.
+  - Object 3 (reset, value 1) sets the count to 0 and starts counting to N again (assumption); it sends nothing, a 0
+    does nothing.
+  - Lock object (object 6): while locked the impulses are counted and the reset works, but nothing is sent; after the
+    release nothing follows at once, the next N-th impulse sends (assumption).
+  - Silent are an unknown code in octet 3, 33 or 38 and the value 0 in N, in the impulses per unit (octet 4, 32 bit), in
+    the multiplier (octet 8) or, not with 1 bit, in the divisor (octet 10). A group object of another type than
+    the setting needs gets no value and sends nothing. Another channel goes on.
 - The eight logics (one `LogicFunction` instance each) combine the contacts of the device and two external objects
   with AND or OR (octets 1580 + 51 * n and 1615 + 53 * n, objects 192 + 3 * n to 194 + 3 * n, ETS numbers 193 to 216;
   logic n counts from 0). They know nothing of the functions of the channels: the debounced contact counts whether
@@ -397,7 +453,8 @@ with delay, cycle and the action after bus power return, and switching as a pair
 object, and the functions "Dimming" and "Blinds/Shutter" (one input and two inputs as a pair), the function "Scene" of
 one input, and the function "Values" with "Send values" (one input and two inputs as a pair), "Send values by
 state" (one input), "Toggle values" (one input and two inputs as a pair), "Shift value" (two inputs as a pair) and
-"Tap several times" (one input), and "Switch/Send values short/long" (one input and two inputs as a pair). The group
+"Tap several times" (one input), and "Switch/Send values short/long" (one input and two inputs as a pair), and the
+counter of "Counting" (one input: 1 bit, or meter reading with a momentary value). The group
 control with the long and the extra long keypress of "Switch" and "Send values" works for one input and for a pair.
 The eight logics work with the contacts of the device (2, 4 or 6) and two external objects each.
 The function "Sequence" sends up to four values one after another for one input.
@@ -410,7 +467,8 @@ Not supported, the channel stays silent or the setting has no effect:
 - a dim command that runs is not stopped when a download ends the application;
 - "Scene" with the setting "save scene" for both contact changes: its behaviour is not known;
 - if two keys of a pair of values close in the same pass of the main loop, only the last value goes on the bus;
-- all other functions of the product (counters), the LEDs and the ECO mode;
+- keeping the count over a power failure, a restart or a download;
+- the LEDs and the ECO mode;
 - the inputs of devices with more than 6 channels (contacts G to P of the logics).
 
 The firmware evaluates the loaded octets. Where the product database only names codes, the behaviour is a reading of
