@@ -57,15 +57,15 @@ namespace
 } // namespace
 
 void CounterFunction::configure(ComObjects& comObjectsInstance, const ApplicationParameters& parameters,
-                                const uint8_t channel)
+                                const uint8_t channel, CounterBackup& backupInstance)
 {
     comObjects = &comObjectsInstance;
+    backup = &backupInstance;
+    channelIndex = channel;
     firstObject = channel * OBJECTS_PER_CHANNEL;
     ownDebounce = false;
     active = false;
     started = false;
-    sinceSend = 0;
-    impulses = 0;
     cycle.stop();
     cycleMs = 0;
     rate.stop();
@@ -109,6 +109,15 @@ void CounterFunction::configure(ComObjects& comObjectsInstance, const Applicatio
     {
         rate.configure(*comObjects, parameters, channel, firstObject + OBJECT_MOMENTARY, pulses);
     }
+
+    // The count stays over a download; the impulses are kept, so the reading follows new units, multiplier and type
+    impulses = backup->impulses(channel);
+    sinceSend = backup->sinceSend(channel);
+    if (sinceSend >= sendEvery)
+    {
+        sinceSend = 0; // N is smaller now
+    }
+    remember(CounterBackup::Cause::Other);
     storeState();
 }
 
@@ -182,12 +191,17 @@ void CounterFunction::count()
         impulses++;
     }
     sinceSend++;
-    if (sinceSend < sendEvery)
+    const bool reached = sinceSend >= sendEvery;
+    if (reached)
+    {
+        sinceSend = 0;
+    }
+    remember(CounterBackup::Cause::Impulse);
+    if (!reached)
     {
         storeState();
         return;
     }
-    sinceSend = 0;
     send();
 }
 
@@ -195,6 +209,7 @@ void CounterFunction::reset()
 {
     impulses = 0;
     sinceSend = 0;
+    remember(CounterBackup::Cause::Other);
     storeState();
 }
 
@@ -210,6 +225,7 @@ void CounterFunction::setReading()
         impulses = newImpulses;
         sinceSend = 0;
     }
+    remember(CounterBackup::Cause::Other);
     storeState(); // the object reads as the count does: a dropped value is not kept
 }
 
@@ -250,6 +266,11 @@ bool CounterFunction::objectFits() const
 bool CounterFunction::canSend() const
 {
     return started && !lock.locked();
+}
+
+void CounterFunction::remember(const CounterBackup::Cause cause)
+{
+    backup->update(channelIndex, impulses, sinceSend, cause);
 }
 
 void CounterFunction::storeState()

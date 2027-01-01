@@ -9,9 +9,13 @@
 #include "in2_device.h"
 
 #include "config.h"
+#include "wait_hook.h"
 
 #include <sblib/digital_pin.h>
 #include <sblib/eibSYSTEMB.h>
+#include <sblib/internal/iap.h>
+#include <sblib/main.h>
+
 
 #include <algorithm>
 #include <iterator>
@@ -20,6 +24,8 @@
 
 extern SYSTEMB bcu;
 extern void loop_noapp();
+extern unsigned int wfiSystemTimeInc;
+extern void setMillis(unsigned int newSystemTime);
 
 namespace
 {
@@ -30,6 +36,16 @@ namespace
     constexpr unsigned START_MARGIN_MS = 2;
     /// A change that lasts the debounce time and this margin is surely accepted
     constexpr unsigned DEBOUNCE_MARGIN_MS = 4;
+
+    // A T_CONNECT frame from a device to the own address: control field, source 1.1.20, hop count 6, TPCI
+    // (KNX 03_03_03)
+    constexpr uint8_t CONTROL_SYSTEM_PRIORITY = 0xB0;
+    constexpr uint8_t SOURCE_HIGH = 0x11;
+    constexpr uint8_t SOURCE_LOW = 0x14;
+    constexpr uint8_t HOP_COUNT_6_NO_DATA = 0x60;
+    constexpr uint8_t TPCI_CONNECT = 0x80;
+    constexpr uint8_t CONNECT_FRAME_LENGTH = 8;
+    constexpr uint8_t CHECKSUM_START = 0xFF;
 
     /// The pins of the host emulation the contacts of the channels are connected to, as the tests expect them
     constexpr int CONTACT_PINS[] = {PIO2_3, PIO2_2, PIO2_4, PIO2_5, PIO2_7, PIO2_8};
@@ -193,7 +209,82 @@ void In2Device::advance(const unsigned milliseconds, const unsigned stepMs)
     while (passed < milliseconds)
     {
         const unsigned step = std::min(stepMs, milliseconds - passed);
+        letBusRest();
         advanceTime(step);
         passed += step;
     }
+}
+
+void In2Device::letBusRest()
+{
+    if (!busPaused && !bcu.bus->idle())
+    {
+        startBus();
+    }
+}
+
+void In2Device::restart()
+{
+    // The steps of ScenarioDevice::startKeepingSent() without the new flash: the counts stay in it
+    bcuUnderTest = &bcu;
+    busPaused = false;
+    const std::vector<uint8_t> image = userEepromContent();
+    for (size_t index = 0; index < image.size(); index++)
+    {
+        (*bcu.userEeprom)[bcu.userEeprom->startAddr() + index] = image[index];
+    }
+    memcpy(FLASH_BASE_ADDRESS + iapFlashSize() - FLASH_SECTOR_SIZE, bcu.userEeprom->mirror(), image.size());
+    bcu.begin(MANUFACTURER_ID, APPLICATION_NUMBER, APPLICATION_VERSION);
+    startBus();
+
+    setMillis(0);
+    wfiSystemTimeInc = 1; // delay() of the application start needs a running time
+    setup();
+    wfiSystemTimeInc = 0;
+    startBus();
+    settle();
+}
+
+void In2Device::restartFirmware()
+{
+    // The emulated bus has no timer interrupt. While Bus::end() waits for one after the flush has resumed the bus, the
+    // hook gives it that interrupt, as startBus() does after setup().
+    const WaitHook busInterrupt(
+            [this](const bool)
+            {
+                startBus();
+                return false;
+            });
+    bcu.softSystemReset(); // the reset itself is not emulated
+    restart();
+}
+
+void In2Device::pauseBus()
+{
+    bcu.bus->pause();
+    busPaused = true;
+}
+
+bool In2Device::busIdle() const
+{
+    return bcu.bus->idle();
+}
+
+void In2Device::openConnection()
+{
+    const uint16_t own = bcu.ownAddress();
+    const uint8_t frame[CONNECT_FRAME_LENGTH - 1] = {
+            CONTROL_SYSTEM_PRIORITY, SOURCE_HIGH,         SOURCE_LOW,  highOctet(own),
+            lowOctet(own),           HOP_COUNT_6_NO_DATA, TPCI_CONNECT};
+    uint8_t checksum = CHECKSUM_START;
+    for (const uint8_t octet: frame)
+    {
+        checksum ^= octet;
+    }
+    uint8_t* telegram = bcu.bus->telegram;
+    std::copy(std::begin(frame), std::end(frame), telegram);
+    telegram[CONNECT_FRAME_LENGTH - 1] = checksum;
+    bcu.bus->telegramLen = CONNECT_FRAME_LENGTH;
+    bcu.processTelegram(telegram, CONNECT_FRAME_LENGTH);
+    settle();
 }

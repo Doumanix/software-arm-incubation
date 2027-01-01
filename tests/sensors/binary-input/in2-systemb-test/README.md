@@ -48,6 +48,10 @@ time pass and check the telegrams it sends.
 | src/test_counter_state.cpp | "Counting" with a meter reading: cyclic sending, start, lock, download, silent settings |
 | src/test_counter_rate.cpp | "Counting", the momentary value (`[counter-rate]`): units, first impulse, falling, percentage, overflow of the time |
 | src/test_counter_variant.cpp | "Counting" on the last input of the device (`[counter]`, in all programs) |
+| src/test_counter_journal.cpp | The journal of the counts in the flash (`[counter]`): entries, rounds, errors, power failures, on the emulated flash |
+| src/test_counter_backup.cpp | The times at which the counts are saved (`[counter]`), with the time set by the test, also over the overflow of `millis()` |
+| src/test_counter_persistence.cpp | "Counting" (`[counter]`): the counts over a power failure, a restart of the firmware and a download |
+| src/counter_journal_region.cpp | the flash area of the counter journal on the emulated flash |
 | src/value_cases.h/.cpp | the values of every type and the settings that mute "Values", for its tests |
 | src/variant_table.h | what the tests expect of the variant (device type, hardware type, number of inputs), from the table of the tests |
 | src/test_variant.cpp | only in the programs for four and six inputs: number and position of the channels, hardware type, device types, last pair, memory |

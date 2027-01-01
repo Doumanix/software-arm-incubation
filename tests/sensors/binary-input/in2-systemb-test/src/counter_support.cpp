@@ -134,3 +134,10 @@ std::vector<uint8_t> readCounterObject(In2Device& device, const uint8_t channel,
     REQUIRE(answers.size() == 1);
     return answers.front();
 }
+
+void downloadCounterOctet(In2Device& device, const uint8_t channel, const uint32_t offset, const uint8_t value)
+{
+    device.changeParameter(ParameterOffset::CHANNELS + channel * ParameterOffset::CHANNEL_SIZE + offset, value);
+    device.stopApplication();
+    device.advance(1);
+}

@@ -240,10 +240,12 @@ TEST_CASE_METHOD(In2TestFixture, "Resetting works while the counter is locked", 
     CHECK(counterWrites(device, 0, OBJECT_COUNTER) == Telegrams{OFF});
 }
 
-TEST_CASE_METHOD(In2TestFixture, "A download or a restart starts counting at 0", "[counter]")
+TEST_CASE_METHOD(In2TestFixture, "A download or a restart goes on counting where it was", "[counter]")
 {
     constexpr unsigned THRESHOLD_TWO = 2;
+    constexpr uint8_t NEW_DEBOUNCE_MS = 5; //!< a partial download that has no effect on the count
     const bool download = GENERATE(false, true);
+    INFO("partial download: " << download);
     ParameterImage image;
     setCounter(image, 0, bitSetup(THRESHOLD_TWO, 1));
     In2Device device;
@@ -253,11 +255,12 @@ TEST_CASE_METHOD(In2TestFixture, "A download or a restart starts counting at 0",
 
     if (download)
     {
-        device.download(image, counterObjects(BIT_1));
+        downloadCounterOctet(device, 0, CounterOffset::DEBOUNCE_TIME, NEW_DEBOUNCE_MS);
     }
-    device.powerUp();
+    device.restartFirmware();
+    device.clearSent();
     sendImpulses(device, 0, THRESHOLD_TWO);
-    CHECK(counterWrites(device, 0, OBJECT_COUNTER) == Telegrams{OFF, OFF});
+    CHECK(counterWrites(device, 0, OBJECT_COUNTER) == Telegrams{ON, ON});
 }
 
 TEST_CASE_METHOD(In2TestFixture, "A wrong setting silences the counter, another channel goes on", "[counter]")

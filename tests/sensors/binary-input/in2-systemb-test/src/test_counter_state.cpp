@@ -180,9 +180,10 @@ TEST_CASE_METHOD(In2TestFixture, "A locked meter sends nothing at the N-th impul
     CHECK(counterWrites(device, CHANNEL, OBJECT_COUNTER) == Telegrams{meter(EVERY + EVERY)});
 }
 
-TEST_CASE_METHOD(In2TestFixture, "A download or a restart starts the meter at 0", "[counter]")
+TEST_CASE_METHOD(In2TestFixture, "A download or a restart keeps the meter", "[counter]")
 {
     constexpr unsigned IMPULSES = 5;
+    constexpr uint8_t NEW_DEBOUNCE_MS = 5; //!< a partial download that has no effect on the count
     const bool download = GENERATE(false, true);
     ParameterImage image;
     setCounter(image, CHANNEL, meterSetup(0));
@@ -193,10 +194,10 @@ TEST_CASE_METHOD(In2TestFixture, "A download or a restart starts the meter at 0"
 
     if (download)
     {
-        device.download(image, counterObjects(BYTE_4));
+        downloadCounterOctet(device, CHANNEL, CounterOffset::DEBOUNCE_TIME, NEW_DEBOUNCE_MS);
     }
-    device.powerUp();
-    CHECK(readCounterObject(device, CHANNEL, OBJECT_COUNTER) == meter(0));
+    device.restartFirmware();
+    CHECK(readCounterObject(device, CHANNEL, OBJECT_COUNTER) == meter(IMPULSES));
 }
 
 TEST_CASE_METHOD(In2TestFixture, "A wrong setting silences the meter, another channel goes on", "[counter]")

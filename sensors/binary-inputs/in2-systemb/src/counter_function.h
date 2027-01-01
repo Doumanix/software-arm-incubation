@@ -9,6 +9,7 @@
 #define IN2_SYSTEMB_COUNTER_FUNCTION_H_
 
 #include "channel_lock.h"
+#include "counter_backup.h"
 #include "counter_rate.h"
 #include "counter_value.h"
 #include "input_channel.h"
@@ -48,12 +49,14 @@ class CounterFunction
 {
 public:
     /**
-     * @brief Reads the parameters of @p channel and forgets the count.
+     * @brief Reads the parameters of @p channel; the count is the one in @p backup, which outlives this function.
      * @param comObjectsInstance  the group objects
      * @param parameters          the loaded parameters
      * @param channel             the channel, from 0
+     * @param backup              the counts of all channels
      */
-    void configure(ComObjects& comObjectsInstance, const ApplicationParameters& parameters, uint8_t channel);
+    void configure(ComObjects& comObjectsInstance, const ApplicationParameters& parameters, uint8_t channel,
+                   CounterBackup& backup);
 
     /// The debounce time of the input: the own time of a counting input, else @p generalMs
     [[nodiscard]] uint32_t debounceTime(uint32_t generalMs) const;
@@ -76,6 +79,7 @@ private:
     void setReading();
     void sendCyclic();
     void storeState();
+    void remember(CounterBackup::Cause cause);
     void send();
     [[nodiscard]] uint32_t stateRaw() const;
     [[nodiscard]] bool bitState() const;
@@ -84,6 +88,8 @@ private:
 
     ComObjects* comObjects = nullptr;
     int firstObject = 0;
+    CounterBackup* backup = nullptr;
+    uint8_t channelIndex = 0;
     bool ownDebounce = false;  //!< the input counts: it has its own debounce time
     uint32_t debounceMs = 0;   //!< the own debounce time
     bool active = false;       //!< the parameters are valid, the function counts
@@ -96,10 +102,10 @@ private:
     uint32_t multiplier = 0;
     uint32_t divisor = 0;   //!< divisor of the meter reading, with 1 bit the threshold
     uint32_t sendEvery = 0; //!< N: the object is sent every N impulses
-    uint32_t sinceSend = 0; //!< impulses since the last time N was reached
+    uint32_t sinceSend = 0; //!< impulses since the last time N was reached, kept in the backup
     uint32_t cycleMs = 0;   //!< time of the cyclic sending, 0: not cyclic
     Timeout cycle;
-    int64_t impulses = 0; //!< the impulses since the parameters were read or the count was reset
+    int64_t impulses = 0; //!< the impulses since the count was reset, kept in the backup
     CounterRate rate;     //!< the momentary value
     ChannelLock lock;
 };

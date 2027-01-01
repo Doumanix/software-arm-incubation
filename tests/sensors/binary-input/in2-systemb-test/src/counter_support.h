@@ -112,6 +112,10 @@ void writeCounterData(In2Device& device, uint8_t channel, uint16_t relativeObjec
 /// The data octets of the write telegrams the object @p relativeObject of @p channel has sent
 std::vector<std::vector<uint8_t>> counterWrites(const In2Device& device, uint8_t channel, uint16_t relativeObject);
 
+/// A partial download: the octet at @p offset of the parameters of @p channel changes to @p value, the application does
+/// not run while the download goes on, and reads the parameters again afterwards (without a restart)
+void downloadCounterOctet(In2Device& device, uint8_t channel, uint32_t offset, uint8_t value);
+
 /// Reads the object @p relativeObject of @p channel from the bus: the data octets of the response; the telegrams sent
 /// so far are dropped
 std::vector<uint8_t> readCounterObject(In2Device& device, uint8_t channel, uint16_t relativeObject);

@@ -131,6 +131,24 @@ public:
     /// As powerUp(), the telegrams of the start stay observable
     void powerUpKeepingSent();
 
+    /// A new device on the same flash, as after a power failure: the counts in the flash stay, the telegrams sent so
+    /// far stay observable
+    void restart();
+
+    /// The firmware restarts, as after A_Restart or the end of a download: what it saves before a restart goes into
+    /// the flash (BcuDefault::softSystemReset()), then restart()
+    void restartFirmware();
+
+    /// Pauses the bus: it is not at rest until the device resumes it
+    void pauseBus();
+
+    /// The bus is at rest (Bus::idle())
+    [[nodiscard]] bool busIdle() const;
+
+    /// A device opens a connection to the device (T_CONNECT); it ends after TL4_CONNECTION_TIMEOUT_MS without a
+    /// telegram
+    void openConnection();
+
     /// Sets the contact of @p channel: the level of its pin changes at once
     void setContact(uint8_t channel, bool closed);
 
@@ -159,6 +177,12 @@ public:
 private:
     /// The content of the user EEPROM, which the device keeps over a power-up
     static std::vector<uint8_t> userEepromContent();
+
+    /// After a frame the bus is at rest once 50 bit times have passed, and after Bus::resume() it starts again; the
+    /// emulated bus has no timer interrupt for that
+    void letBusRest();
+
+    bool busPaused = false; //!< pauseBus() paused it, letBusRest() leaves it alone
 };
 
 #endif /* IN2_TEST_DEVICE_H_ */
