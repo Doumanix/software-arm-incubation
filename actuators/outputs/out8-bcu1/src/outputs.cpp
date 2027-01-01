@@ -13,6 +13,10 @@
 
 #include "outputs.h"
 
+#ifdef BUSFAIL
+#   include "bus_return.h"
+#endif
+
 #ifndef BI_STABLE
     Outputs relays;
 #endif
@@ -54,6 +58,10 @@ void Outputs::begin(unsigned int initial, unsigned int inverted, unsigned int ch
 
 #ifdef HAND_ACTUATION
     _handAct = nullptr;
+#endif
+
+#ifdef BUSFAIL
+    stopped = false;
 #endif
 
 #ifdef ZERO_DETECT
@@ -161,7 +169,11 @@ void Outputs::updateOutputs(unsigned int delayms)
 {
     for(unsigned int i = 0; i < _channelcount; i++)
     {
+#ifdef BUSFAIL
+        if (updateOutputUnlessStopped(i) && pendingChanges() && (delayms > PWM_TIMEOUT))
+#else
         if (updateOutput(i) && pendingChanges() && (delayms > PWM_TIMEOUT))
+#endif
         {
             delay(PWM_TIMEOUT);
             checkPWM();
@@ -169,6 +181,27 @@ void Outputs::updateOutputs(unsigned int delayms)
         }
     }
 }
+
+#ifdef BUSFAIL
+unsigned int Outputs::updateOutputUnlessStopped(const unsigned int channel)
+{
+    // Check and switch in one section: a bus voltage failure comes before it (the outputs stay off) or after it
+    // (switches them off), never in between
+    const uint32_t primask = busReturnLock();
+    unsigned int switched = false;
+    if (!stopped)
+    {
+        switched = updateOutput(channel);
+    }
+    busReturnUnlock(primask);
+    return switched;
+}
+
+void Outputs::stop()
+{
+    stopped = true;
+}
+#endif
 
 unsigned int Outputs::channelCount()
 {
