@@ -60,6 +60,8 @@ set(IN2_SYSTEMB_SRC
     ${CMAKE_CURRENT_LIST_DIR}/src/key_stages.cpp
     ${CMAKE_CURRENT_LIST_DIR}/src/contact_state_sequence.cpp
     ${CMAKE_CURRENT_LIST_DIR}/src/counter_function.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/src/counter_journal.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/src/counter_journal_region.cpp
     ${CMAKE_CURRENT_LIST_DIR}/src/counter_rate.cpp
     ${CMAKE_CURRENT_LIST_DIR}/src/counter_value.cpp
     ${CMAKE_CURRENT_LIST_DIR}/src/dim_function.cpp

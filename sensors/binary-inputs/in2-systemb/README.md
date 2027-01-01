@@ -453,6 +453,31 @@ each loads and runs, also after a new download and a restart.
     its telegram on to every other object of that address when it is sent (`ComObjectsSYSTEMB::processAssociation()`
     skips only the sending object), so the external object evaluates it like a telegram from the bus.
 
+## Counter journal
+
+The counts of the counting inputs go into a journal of their own in the flash (see "Counting" under Behaviour). It is
+the front of the persistent storage of the sblib: from `__sblib_storage_start` up to the region of the user EEPROM
+(`eepromStoreRegion().start`), at present three flash sectors of 4 KiB. The application checks the limit when it
+starts; with less than two sectors it counts on without saving. The last five sectors (user EEPROM, `EepromPageStore`)
+are never touched. The function `counterJournalRegion()` gives the area; the host tests define their own for the
+emulated flash.
+
+- One entry is one flash page of 256 octets: identification, format version, length, a running number (32 bit), the
+  data and a CRC-32 over all of it. The data are the values of six channels (64 bit impulses and 32 bit impulses since
+  the last sending), so all three variants have one format.
+- Entries are appended page by page through the region and round again, 48 entries per round with three sectors. A
+  sector is erased only when the next entry needs it, and never the sector of the newest valid entry. An entry is
+  programmed only into a blank page. The erase and the programming are two steps in different passes of the main loop.
+- At the start the valid entry with the highest running number counts. Torn entries and foreign content (another
+  program used the area) are passed over.
+- If an erase or a programming fails, the next page or the next sector is tried, at most once round the region for one
+  saving; then the saving is given up until the next time. The counter keeps counting.
+- After a power failure at any point the new or the previous data is read (host tests cut the power in front of and
+  inside every flash operation of more than two rounds).
+- The erase of a sector takes about 36 ms with interrupts disabled (measured values of the sblib: 37.9 to 39.4 ms): a
+  telegram or an impulse shorter than about 40 ms that arrives in this time can be lost. The journal erases a sector
+  once in 16 savings.
+
 ## Build
 
 ```

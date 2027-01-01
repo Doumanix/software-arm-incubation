@@ -72,6 +72,7 @@ set(IN2_TEST_SRC
     src/test_counter_state.cpp
     src/test_counter_rate.cpp
     src/test_counter_variant.cpp
+    src/test_counter_journal.cpp
 )
 
 # Application sources: all sources of the application folder
@@ -84,6 +85,7 @@ set(IN2_APP_SRC
     ${IN2_APP_DIR}/src/key_stages.cpp
     ${IN2_APP_DIR}/src/contact_state_sequence.cpp
     ${IN2_APP_DIR}/src/counter_function.cpp
+    ${IN2_APP_DIR}/src/counter_journal.cpp
     ${IN2_APP_DIR}/src/counter_rate.cpp
     ${IN2_APP_DIR}/src/counter_value.cpp
     ${IN2_APP_DIR}/src/dim_function.cpp
