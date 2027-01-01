@@ -18,6 +18,7 @@ namespace
     constexpr uint8_t CYCLIC_BITS = 0x03; //!< bit 7 (01h) and bit 6 (02h) of the octet at CounterOffset::OPTIONS
     constexpr unsigned WORD_BITS = 16;
     constexpr unsigned IMPULSE_MS = 15; //!< the contact stays closed and open this long, more than the debounce time
+    constexpr unsigned STEP_MS = 5;     //!< the application runs in steps of 5 ms, half the debounce time of an input
 
     /// Flags of a group object that is read, written, sends and is sent (R, W, C, T) with the low priority
     constexpr uint8_t FLAGS_READ_WRITE_COMM_TRANS =
@@ -87,9 +88,9 @@ void startCounterDevice(In2Device& device, ParameterImage& image, const std::vec
 void pulseContact(In2Device& device, const uint8_t channel, const unsigned lastingMs)
 {
     device.setContact(channel, true);
-    device.advance(lastingMs);
+    device.advance(lastingMs, STEP_MS);
     device.setContact(channel, false);
-    device.advance(lastingMs);
+    device.advance(lastingMs, STEP_MS);
 }
 
 void sendImpulses(In2Device& device, const uint8_t channel, const unsigned count)

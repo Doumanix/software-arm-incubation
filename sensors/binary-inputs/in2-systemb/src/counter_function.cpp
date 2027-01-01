@@ -1,5 +1,5 @@
 /*
- *  counter_function.cpp - The function "Counting" of an input: impulses and the one bit counter.
+ *  counter_function.cpp - The function "Counting" of an input: impulses, meter reading and the 1 bit counter.
  *
  *  This program is free software; you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License version 3 as
@@ -14,16 +14,21 @@ namespace
 {
     // Octets of the parameters of a channel
     constexpr uint32_t PULSES_OFFSET = 4;      //!< 32 bit, impulses per unit
-    constexpr uint32_t MULTIPLIER_OFFSET = 8;  //!< 16 bit, multiplier of the counter
-    constexpr uint32_t THRESHOLD_OFFSET = 10;  //!< 16 bit, the threshold of the one bit counter
+    constexpr uint32_t MULTIPLIER_OFFSET = 8;  //!< 16 bit, multiplier of the meter reading
+    constexpr uint32_t DIVISOR_OFFSET = 10;    //!< 16 bit, divisor of the meter reading, the threshold of 1 bit
     constexpr uint32_t SEND_EVERY_OFFSET = 28; //!< 16 bit, N
+    constexpr uint32_t CYCLE_TIME_OFFSET = 30; //!< 16 bit, seconds
+    constexpr uint32_t OPTIONS_OFFSET = 32;    //!< bit field: cyclic sending
     constexpr uint32_t OBJECT_TYPE_OFFSET = 33;
     constexpr uint32_t COUNT_ON_OFFSET = 38;
     constexpr uint32_t DEBOUNCE_OFFSET = 39; //!< 8 bit, milliseconds
 
+    /// Cyclic sending is on if both of these bits of the octet at OPTIONS_OFFSET are set
+    constexpr uint8_t CYCLIC_TIMER_Pos = 6;
+    constexpr uint8_t CYCLIC_Pos = 7;
+
     constexpr uint8_t MAIN_TYPE_COUNTER = 4;
     constexpr uint8_t SUB_TYPE_COUNTER = 0;
-    constexpr uint8_t OBJECT_TYPE_BIT = 0;
 
     constexpr uint8_t COUNT_ON_OPENING = 0;
     constexpr uint8_t COUNT_ON_CLOSING = 1;
@@ -32,7 +37,6 @@ namespace
     /// With this threshold the one bit counter sends ON every N impulses ("pulse telegram")
     constexpr uint32_t PULSE_TELEGRAM_THRESHOLD = 1;
 
-    constexpr unsigned int OCTET_BITS = 8;
     constexpr unsigned int WORD_BITS = 16;
     constexpr uint32_t WORD_OCTETS = 2;
 
@@ -49,22 +53,6 @@ namespace
         const uint32_t high = parameters.channelWord(channel, offset);
         return (high << WORD_BITS) | parameters.channelWord(channel, offset + WORD_OCTETS);
     }
-
-    /// Puts @p raw into the value of @p object without sending it: the octets go in the order of the object
-    void storeValue(ComObjects& comObjects, const int object, uint32_t raw)
-    {
-        uint8_t* value = comObjects.objectValuePtr(object);
-        if (value == nullptr)
-        {
-            return;
-        }
-        const int size = comObjects.objectSize(object);
-        for (int index = 0; index < size; index++)
-        {
-            value[index] = static_cast<uint8_t>(raw);
-            raw >>= OCTET_BITS;
-        }
-    }
 } // namespace
 
 void CounterFunction::configure(ComObjects& comObjectsInstance, const ApplicationParameters& parameters,
@@ -77,6 +65,8 @@ void CounterFunction::configure(ComObjects& comObjectsInstance, const Applicatio
     started = false;
     sinceSend = 0;
     impulses = 0;
+    cycle.stop();
+    cycleMs = 0;
     lock.reset();
 
     if ((parameters.channelOctet(channel, CHANNEL_MAIN_TYPE_OFFSET) != MAIN_TYPE_COUNTER) ||
@@ -92,16 +82,28 @@ void CounterFunction::configure(ComObjects& comObjectsInstance, const Applicatio
     countOpening = (countOn == COUNT_ON_OPENING) || (countOn == COUNT_ON_BOTH);
     const bool knownCountOn = countClosing || countOpening;
 
+    const uint8_t typeCode = parameters.channelOctet(channel, OBJECT_TYPE_OFFSET);
+    bitCounter = typeCode == CounterValue::CODE_BIT_1;
+    const bool knownType = bitCounter || value.configure(typeCode);
+
     sendEvery = parameters.channelWord(channel, SEND_EVERY_OFFSET);
-    threshold = parameters.channelWord(channel, THRESHOLD_OFFSET);
-    const bool complete = (sendEvery != 0) && (channelLong(parameters, channel, PULSES_OFFSET) != 0) &&
-                          (parameters.channelWord(channel, MULTIPLIER_OFFSET) != 0);
-    const bool knownType = parameters.channelOctet(channel, OBJECT_TYPE_OFFSET) == OBJECT_TYPE_BIT;
+    pulses = channelLong(parameters, channel, PULSES_OFFSET);
+    multiplier = parameters.channelWord(channel, MULTIPLIER_OFFSET);
+    divisor = parameters.channelWord(channel, DIVISOR_OFFSET);
+    const bool divisorSet = bitCounter || (divisor != 0); // with 1 bit it is the threshold, 0 is a threshold
+    const bool complete = (sendEvery != 0) && (pulses != 0) && (multiplier != 0) && divisorSet;
     active = knownCountOn && knownType && complete;
-    if (active)
+    if (!active)
     {
-        storeState();
+        return;
     }
+
+    const uint8_t options = parameters.channelOctet(channel, OPTIONS_OFFSET);
+    if (ApplicationParameters::bitSet(options, CYCLIC_TIMER_Pos) && ApplicationParameters::bitSet(options, CYCLIC_Pos))
+    {
+        cycleMs = parameters.channelWord(channel, CYCLE_TIME_OFFSET) * MILLISECONDS_PER_SECOND;
+    }
+    storeState();
 }
 
 uint32_t CounterFunction::debounceTime(const uint32_t generalMs) const
@@ -116,6 +118,7 @@ uint32_t CounterFunction::debounceTime(const uint32_t generalMs) const
 void CounterFunction::start()
 {
     started = true;
+    cycle.start(cycleMs);
 }
 
 void CounterFunction::edge(const Edge input)
@@ -124,6 +127,19 @@ void CounterFunction::edge(const Edge input)
     if (active && counts)
     {
         count();
+    }
+}
+
+void CounterFunction::poll()
+{
+    const bool pulseTelegram = bitCounter && (divisor == PULSE_TELEGRAM_THRESHOLD);
+    if (active && cycle.expired())
+    {
+        cycle.start(cycleMs);
+        if (!pulseTelegram)
+        {
+            send();
+        }
     }
 }
 
@@ -139,6 +155,11 @@ void CounterFunction::objectUpdated(const uint8_t channelObject)
         static_cast<void>(lock.set(locked)); // nothing is done when the state changes
         return;
     }
+    const bool sets = (channelObject == OBJECT_COUNTER) && !bitCounter;
+    if (sets)
+    {
+        setReading();
+    }
     const bool resets = (channelObject == OBJECT_RESET) && (comObjects->objectRead(firstObject + OBJECT_RESET) != 0);
     if (resets)
     {
@@ -152,10 +173,10 @@ void CounterFunction::count()
     {
         impulses++;
     }
-    storeState();
     sinceSend++;
     if (sinceSend < sendEvery)
     {
+        storeState();
         return;
     }
     sinceSend = 0;
@@ -169,13 +190,53 @@ void CounterFunction::reset()
     storeState();
 }
 
+void CounterFunction::setReading()
+{
+    if (!objectFits())
+    {
+        return;
+    }
+    int64_t newImpulses = 0;
+    if (value.impulses(comObjects->objectRead(firstObject + OBJECT_COUNTER), pulses, multiplier, divisor, newImpulses))
+    {
+        impulses = newImpulses;
+        sinceSend = 0;
+    }
+    storeState(); // the object reads as the count does: a dropped value is not kept
+}
+
 bool CounterFunction::bitState() const
 {
-    if (threshold == PULSE_TELEGRAM_THRESHOLD)
+    if (divisor == PULSE_TELEGRAM_THRESHOLD)
     {
         return true;
     }
-    return impulses > static_cast<int64_t>(threshold);
+    return impulses > static_cast<int64_t>(divisor);
+}
+
+uint32_t CounterFunction::stateRaw() const
+{
+    if (bitCounter)
+    {
+        return bitState();
+    }
+    const bool negative = impulses < 0;
+    uint64_t magnitude = static_cast<uint64_t>(impulses);
+    if (negative)
+    {
+        magnitude = static_cast<uint64_t>(-impulses);
+    }
+    return value.raw(negative, magnitude, multiplier, pulses, divisor);
+}
+
+bool CounterFunction::objectFits() const
+{
+    const int object = firstObject + OBJECT_COUNTER;
+    if (bitCounter)
+    {
+        return comObjects->objectType(object) == BIT_1;
+    }
+    return value.fits(*comObjects, object);
 }
 
 bool CounterFunction::canSend() const
@@ -185,19 +246,17 @@ bool CounterFunction::canSend() const
 
 void CounterFunction::storeState()
 {
-    const int object = firstObject + OBJECT_COUNTER;
-    if (comObjects->objectType(object) != BIT_1)
+    if (objectFits()) // else the group object does not fit the setting: nothing goes into it and nothing is sent
     {
-        return; // the group object does not fit the setting: nothing goes into it and nothing is sent
+        CounterValue::store(*comObjects, firstObject + OBJECT_COUNTER, stateRaw());
     }
-    storeValue(*comObjects, object, bitState());
 }
 
 void CounterFunction::send()
 {
-    const int object = firstObject + OBJECT_COUNTER;
-    if (canSend() && (comObjects->objectType(object) == BIT_1))
+    storeState();
+    if (canSend() && objectFits())
     {
-        comObjects->objectWritten(object);
+        comObjects->objectWritten(firstObject + OBJECT_COUNTER);
     }
 }

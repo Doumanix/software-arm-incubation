@@ -166,6 +166,7 @@ void InputApplication::pollInputs()
             switches[channel].poll();
             dimmers[channel].poll(); // before edge(): a key that is released stops the dimming in the next pass
             dimmers[channel].edge(edge);
+            counters[channel].poll();
             blinds[channel].poll();
             blinds[channel].edge(edge);
             scenes[channel].poll(); // before edge(), like the dimming

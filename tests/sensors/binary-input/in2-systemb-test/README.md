@@ -44,6 +44,8 @@ time pass and check the telegrams it sends.
 | src/test_group_control.cpp | The group control "long" and "extra long" of "Switch" and "Send values", one input and a pair |
 | src/counter_support.h/.cpp | the image, objects and helpers of the tests of "Counting" |
 | src/test_counter.cpp | "Counting" (`[counter]`): impulses, own debounce time, the 1 bit counter, reset, lock, start, silent settings |
+| src/test_counter_value.cpp | "Counting", the meter reading: types, units, fractions, greatest values, setting and resetting |
+| src/test_counter_state.cpp | "Counting" with a meter reading: cyclic sending, start, lock, download, silent settings |
 | src/test_counter_variant.cpp | "Counting" on the last input of the device (`[counter]`, in all programs) |
 | src/value_cases.h/.cpp | the values of every type and the settings that mute "Values", for its tests |
 | src/variant_table.h | what the tests expect of the variant (device type, hardware type, number of inputs), from the table of the tests |

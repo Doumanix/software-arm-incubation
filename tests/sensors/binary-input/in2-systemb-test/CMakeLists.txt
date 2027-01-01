@@ -67,6 +67,8 @@ set(IN2_TEST_SRC
     src/counter_support.h
     src/counter_support.cpp
     src/test_counter.cpp
+    src/test_counter_value.cpp
+    src/test_counter_state.cpp
     src/test_counter_variant.cpp
 )
 
@@ -80,6 +82,7 @@ set(IN2_APP_SRC
     ${IN2_APP_DIR}/src/key_stages.cpp
     ${IN2_APP_DIR}/src/contact_state_sequence.cpp
     ${IN2_APP_DIR}/src/counter_function.cpp
+    ${IN2_APP_DIR}/src/counter_value.cpp
     ${IN2_APP_DIR}/src/dim_function.cpp
     ${IN2_APP_DIR}/src/group_control.cpp
     ${IN2_APP_DIR}/src/input_application.cpp

@@ -343,13 +343,32 @@ each loads and runs, also after a new download and a restart.
     have been counted ("more than", not "from"), else OFF. The only difference between the pulse telegram and the simple
     counter is the threshold 1 in the memory, so a simple counter with the threshold 1 behaves like the pulse telegram
     (assumption). Between two telegrams the object holds the current state and can be read.
+  - Meter reading (object 1 of the channel, the octet 33 names the type: 2 is 1 octet (DPT 5.005), 14 and 5 are 2
+    octets unsigned and signed, 4 is DPT 9, 13 and 8 are 4 octets unsigned and signed, 9 is DPT 14): impulses *
+    multiplier / (impulses per unit * divisor), with the multiplier at octet 8, the divisor at octet 10 (both 16 bit)
+    and the impulses per unit at octet 4 (32 bit). Whole number types cut off what is behind the point, DPT 9 rounds
+    the exact value once to the 11 bit mantissa (half up; below 20.48 that is to hundredths), DPT 14 keeps the
+    fraction. The impulses are a 64 bit number and the products of the parameters are calculated wider, so nothing
+    overflows and no rounding adds up. A value that does not fit the type is the greatest value of the type (the least
+    one for a negative number); for DPT 9 that is 7FFEh, as 7FFFh means "invalid"; the count goes on
+    (assumption). `floatToDpt9()` of the library is not used for this: it cuts off instead of rounding and turns
+    its upper limit into 7FFFh. The object is sent every N impulses (octet 28); between two telegrams it holds the
+    current reading and can be read.
+  - A telegram on object 1 (not with 1 bit) sets the reading: the count becomes the number of impulses that reads as
+    the value (the fewest for a whole number type, the nearest one for DPT 9 and DPT 14, so a fraction of less than an
+    impulse is lost) and counting to N begins again (assumption). Nothing is sent. Negative values are accepted by the
+    types with a sign. A value that is not a number (NaN, infinite, DPT 9 7FFFh) or too big for the calculation is
+    dropped and the object shows the count again.
+  - Cyclic sending (octet 32 bits 6 and 7 both set, seconds at octet 30, 16 bit): sends the reading, for the 1 bit
+    counter its state, every cycle from the end of the start-up delay, independent of N. Not with the threshold 1, as
+    that is the pulse telegram. While locked the cycle runs and sends nothing.
   - Object 3 (reset, value 1) sets the count to 0 and starts counting to N again (assumption); it sends nothing, a 0
     does nothing.
   - Lock object (object 6): while locked the impulses are counted and the reset works, but nothing is sent; after the
     release nothing follows at once, the next N-th impulse sends (assumption).
-  - Silent are an unknown code in octet 3, 33 or 38 and the value 0 in N, in the impulses per unit (octet 4, 32 bit) or
-    in the multiplier (octet 8). A group object of another type than the setting needs gets no value and sends
-    nothing. Another channel goes on.
+  - Silent are an unknown code in octet 3, 33 or 38 and the value 0 in N, in the impulses per unit (octet 4, 32 bit), in
+    the multiplier (octet 8) or, not with 1 bit, in the divisor (octet 10). A group object of another type than
+    the setting needs gets no value and sends nothing. Another channel goes on.
 - The eight logics (one `LogicFunction` instance each) combine the contacts of the device and two external objects
   with AND or OR (octets 1580 + 51 * n and 1615 + 53 * n, objects 192 + 3 * n to 194 + 3 * n, ETS numbers 193 to 216;
   logic n counts from 0). They know nothing of the functions of the channels: the debounced contact counts whether
@@ -416,7 +435,7 @@ object, and the functions "Dimming" and "Blinds/Shutter" (one input and two inpu
 one input, and the function "Values" with "Send values" (one input and two inputs as a pair), "Send values by
 state" (one input), "Toggle values" (one input and two inputs as a pair), "Shift value" (two inputs as a pair) and
 "Tap several times" (one input), and "Switch/Send values short/long" (one input and two inputs as a pair), and the
-1 bit counter of "Counting" (one input). The group
+counter of "Counting" (one input, 1 bit or meter reading). The group
 control with the long and the extra long keypress of "Switch" and "Send values" works for one input and for a pair.
 The eight logics work with the contacts of the device (2, 4 or 6) and two external objects each.
 The function "Sequence" sends up to four values one after another for one input.
@@ -429,7 +448,7 @@ Not supported, the channel stays silent or the setting has no effect:
 - a dim command that runs is not stopped when a download ends the application;
 - "Scene" with the setting "save scene" for both contact changes: its behaviour is not known;
 - if two keys of a pair of values close in the same pass of the main loop, only the last value goes on the bus;
-- the counter with a meter reading and a momentary value (not yet);
+- the momentary value of the counter (not yet);
 - keeping the count over a power failure, a restart or a download;
 - the LEDs and the ECO mode;
 - the inputs of devices with more than 6 channels (contacts G to P of the logics).
