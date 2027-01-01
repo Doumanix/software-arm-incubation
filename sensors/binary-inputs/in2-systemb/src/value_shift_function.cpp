@@ -9,6 +9,7 @@
 #include "value_shift_function.h"
 
 #include "channel_pair.h"
+#include "level_step.h"
 
 namespace
 {
@@ -158,29 +159,15 @@ void ValueShiftFunction::poll()
 
 void ValueShiftFunction::shift()
 {
-    // The value is calculated wider than the octet: it never wraps around. A value outside of the limits (from the
-    // status object) comes back between them with the next step.
-    int next = holder->level;
-    int limit = lowerLimit;
+    // A value outside of the limits (from the status object) comes back between them with the next step
+    uint8_t limit = lowerLimit;
     if (kind == Kind::Up)
     {
-        next += step;
         limit = upperLimit;
     }
-    else
-    {
-        next -= step;
-    }
-    if (next > upperLimit)
-    {
-        next = upperLimit;
-    }
-    if (next < lowerLimit)
-    {
-        next = lowerLimit;
-    }
+    const uint8_t next = steppedLevel(holder->level, step, kind == Kind::Up, lowerLimit, upperLimit);
 
-    holder->level = static_cast<uint8_t>(next);
+    holder->level = next;
     if (comObjects->objectType(firstObject + OBJECT_VALUE) == BYTE_1)
     {
         comObjects->objectWrite(firstObject + OBJECT_VALUE, holder->level);
