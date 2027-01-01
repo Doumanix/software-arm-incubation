@@ -9,6 +9,7 @@
 #define IN2_SYSTEMB_COUNTER_FUNCTION_H_
 
 #include "channel_lock.h"
+#include "counter_rate.h"
 #include "counter_value.h"
 #include "input_channel.h"
 #include "parameters.h"
@@ -32,6 +33,9 @@
  *
  *          The 1 bit counter sends every N impulses: ON if more impulses than the threshold are counted, else OFF.
  *          With the threshold 1 it sends ON every N impulses ("pulse telegram"). It cannot be set.
+ *
+ *          A meter reading can have a momentary value (object 2, see CounterRate), which counts the impulses too
+ *          and is also sent by the cyclic sending.
  *
  *          Cyclic sending repeats the reading (the state of the 1 bit counter, not the pulse telegram) from the end of
  *          the start-up delay, independent of N. The lock object (value 1: locked) stops sending only: the impulses go
@@ -70,6 +74,7 @@ private:
     void count();
     void reset();
     void setReading();
+    void sendCyclic();
     void storeState();
     void send();
     [[nodiscard]] uint32_t stateRaw() const;
@@ -95,6 +100,7 @@ private:
     uint32_t cycleMs = 0;   //!< time of the cyclic sending, 0: not cyclic
     Timeout cycle;
     int64_t impulses = 0; //!< the impulses since the parameters were read or the count was reset
+    CounterRate rate;     //!< the momentary value
     ChannelLock lock;
 };
 

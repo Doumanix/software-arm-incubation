@@ -44,6 +44,7 @@ namespace
 
     // Objects of the channel
     constexpr uint8_t OBJECT_COUNTER = 0;
+    constexpr uint8_t OBJECT_MOMENTARY = 1;
     constexpr uint8_t OBJECT_RESET = 2;
     constexpr uint8_t OBJECT_LOCK = 5;
 
@@ -67,6 +68,7 @@ void CounterFunction::configure(ComObjects& comObjectsInstance, const Applicatio
     impulses = 0;
     cycle.stop();
     cycleMs = 0;
+    rate.stop();
     lock.reset();
 
     if ((parameters.channelOctet(channel, CHANNEL_MAIN_TYPE_OFFSET) != MAIN_TYPE_COUNTER) ||
@@ -103,6 +105,10 @@ void CounterFunction::configure(ComObjects& comObjectsInstance, const Applicatio
     {
         cycleMs = parameters.channelWord(channel, CYCLE_TIME_OFFSET) * MILLISECONDS_PER_SECOND;
     }
+    if (!bitCounter)
+    {
+        rate.configure(*comObjects, parameters, channel, firstObject + OBJECT_MOMENTARY, pulses);
+    }
     storeState();
 }
 
@@ -119,6 +125,7 @@ void CounterFunction::start()
 {
     started = true;
     cycle.start(cycleMs);
+    rate.start();
 }
 
 void CounterFunction::edge(const Edge input)
@@ -132,14 +139,14 @@ void CounterFunction::edge(const Edge input)
 
 void CounterFunction::poll()
 {
-    const bool pulseTelegram = bitCounter && (divisor == PULSE_TELEGRAM_THRESHOLD);
-    if (active && cycle.expired())
+    if (!active)
     {
-        cycle.start(cycleMs);
-        if (!pulseTelegram)
-        {
-            send();
-        }
+        return;
+    }
+    rate.poll(canSend());
+    if (cycle.expired())
+    {
+        sendCyclic();
     }
 }
 
@@ -169,6 +176,7 @@ void CounterFunction::objectUpdated(const uint8_t channelObject)
 
 void CounterFunction::count()
 {
+    rate.impulse();
     if (impulses < IMPULSES_MAX)
     {
         impulses++;
@@ -258,5 +266,19 @@ void CounterFunction::send()
     if (canSend() && objectFits())
     {
         comObjects->objectWritten(firstObject + OBJECT_COUNTER);
+    }
+}
+
+void CounterFunction::sendCyclic()
+{
+    cycle.start(cycleMs);
+    if (bitCounter && (divisor == PULSE_TELEGRAM_THRESHOLD))
+    {
+        return; // the pulse telegram has no state to repeat
+    }
+    send();
+    if (canSend())
+    {
+        rate.sendCurrent();
     }
 }

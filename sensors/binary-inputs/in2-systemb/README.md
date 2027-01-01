@@ -362,6 +362,25 @@ each loads and runs, also after a new download and a restart.
   - Cyclic sending (octet 32 bits 6 and 7 both set, seconds at octet 30, 16 bit): sends the reading, for the 1 bit
     counter its state, every cycle from the end of the start-up delay, independent of N. Not with the threshold 1, as
     that is the pulse telegram. While locked the cycle runs and sends nothing.
+  - Momentary value (power, flow; object 2 of the channel, with a meter reading only): octet 12 names the type like
+    octet 33, 0 is none. The value is the impulses per hour * multiplier (octet 16) / (impulses per unit * divisor
+    (octet 18)), calculated every refresh time (octet 40, seconds), as these rules (assumptions where the manual of the
+    former series says nothing; it calculates with every impulse and sends at most once a minute, and reads a value
+    as 0 when the impulses are more than 10 minutes apart):
+    - with impulses in the window: their number divided by the time from the last impulse before the window to the last
+      impulse in the window. The first impulse after the start has none before it, so the value is 0 until the second;
+    - without impulses: the value falls to at most "one impulse in the time since the last one"; when the last impulse
+      is more than 10 minutes back it is 0 and the reference is forgotten: the next impulse counts like the first one
+      after the start, the value stays 0 until the second (this also covers a pause of more than 49 days, which a
+      32 bit millisecond counter cannot measure). Impulses in one window further apart than 10 minutes (octet 40)
+      are calculated as before;
+    - it is sent when it differs from the value sent last by at least the percentage of octet 42, measured from the
+      value sent last (from 0: every change), and by the cyclic sending of the counter;
+    - the object always holds the value of the last calculation and can be read. Setting and resetting the meter
+      reading do not change it. The lock only stops sending. The times are differences of `millis()`, so its overflow
+      changes nothing.
+    A type that is not known, a multiplier, a divisor or a refresh time of 0 silences only the momentary value; a group
+    object of another type than needed gets no value and sends nothing.
   - Object 3 (reset, value 1) sets the count to 0 and starts counting to N again (assumption); it sends nothing, a 0
     does nothing.
   - Lock object (object 6): while locked the impulses are counted and the reset works, but nothing is sent; after the
@@ -435,7 +454,7 @@ object, and the functions "Dimming" and "Blinds/Shutter" (one input and two inpu
 one input, and the function "Values" with "Send values" (one input and two inputs as a pair), "Send values by
 state" (one input), "Toggle values" (one input and two inputs as a pair), "Shift value" (two inputs as a pair) and
 "Tap several times" (one input), and "Switch/Send values short/long" (one input and two inputs as a pair), and the
-counter of "Counting" (one input, 1 bit or meter reading). The group
+counter of "Counting" (one input: 1 bit, or meter reading with a momentary value). The group
 control with the long and the extra long keypress of "Switch" and "Send values" works for one input and for a pair.
 The eight logics work with the contacts of the device (2, 4 or 6) and two external objects each.
 The function "Sequence" sends up to four values one after another for one input.
@@ -448,7 +467,6 @@ Not supported, the channel stays silent or the setting has no effect:
 - a dim command that runs is not stopped when a download ends the application;
 - "Scene" with the setting "save scene" for both contact changes: its behaviour is not known;
 - if two keys of a pair of values close in the same pass of the main loop, only the last value goes on the bus;
-- the momentary value of the counter (not yet);
 - keeping the count over a power failure, a restart or a download;
 - the LEDs and the ECO mode;
 - the inputs of devices with more than 6 channels (contacts G to P of the logics).
