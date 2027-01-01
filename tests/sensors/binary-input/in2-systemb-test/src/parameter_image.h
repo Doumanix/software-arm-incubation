@@ -217,8 +217,7 @@ enum class DimInput : uint8_t
     Single,          //!< one input, the direction follows the state
     SingleThreshold, //!< one input, the direction follows the status of the dim value
     PairBrighter,    //!< input of a pair: ON and brighter
-    PairDarker,      //!< input of a pair: OFF and darker
-    Steps            //!< "dimming with steps"
+    PairDarker       //!< input of a pair: OFF and darker
 };
 
 /// The settings of the function "Blinds/Shutter" (octet SUB_TYPE) the ETS product knows

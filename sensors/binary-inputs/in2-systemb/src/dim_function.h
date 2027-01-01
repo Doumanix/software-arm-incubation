@@ -22,7 +22,7 @@
  * @brief The function "Dimming" of one input, as the ETS has loaded it.
  * @details The function evaluates the octets of the parameter segment, not the selection of the ETS. A channel that is
  *          set to another function, or to a setting this class does not know, stays silent. That includes "dimming
- *          with steps".
+ *          with steps" (DimStepsFunction).
  *
  *          A short keypress, released before the time for the long keypress has passed, switches when the key is
  *          released. A long keypress sends one dim command when the time has passed and the stop command when the key

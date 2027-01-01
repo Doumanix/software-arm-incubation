@@ -93,6 +93,7 @@ void InputApplication::configure()
         switches[channel].configure(*bcu.comObjects, parameters, channel);
         const uint8_t partner = pairPartner(channel);
         dimmers[channel].configure(*bcu.comObjects, parameters, channel, dimmers[partner]);
+        dimSteps[channel].configure(*bcu.comObjects, parameters, channel);
         blinds[channel].configure(*bcu.comObjects, parameters, channel, blinds[partner]);
         scenes[channel].configure(*bcu.comObjects, parameters, channel);
         sequences[channel].configure(*bcu.comObjects, parameters, channel);
@@ -123,6 +124,7 @@ void InputApplication::start()
     {
         switches[channel].start(readToggleStatus, inputs[channel].closed());
         dimmers[channel].start(readToggleStatus);
+        dimSteps[channel].start(readToggleStatus);
         blinds[channel].start(readToggleStatus);
         shortLongs[channel].start(readToggleStatus);
         valueStates[channel].start(inputs[channel].closed());
@@ -167,6 +169,8 @@ void InputApplication::pollInputs()
             dimmers[channel].poll(); // before edge(): a key that is released stops the dimming in the next pass
             dimmers[channel].edge(edge);
             counters[channel].poll();
+            dimSteps[channel].poll(); // before edge(), like the dimming
+            dimSteps[channel].edge(edge);
             blinds[channel].poll();
             blinds[channel].edge(edge);
             scenes[channel].poll(); // before edge(), like the dimming
@@ -206,6 +210,7 @@ void InputApplication::routeUpdatedObjects()
             const uint8_t channelObject = static_cast<uint8_t>(object % OBJECTS_PER_CHANNEL);
             switches[channel].objectUpdated(channelObject);
             dimmers[channel].objectUpdated(channelObject);
+            dimSteps[channel].objectUpdated(channelObject);
             blinds[channel].objectUpdated(channelObject);
             counters[channel].objectUpdated(channelObject);
             scenes[channel].objectUpdated(channelObject);

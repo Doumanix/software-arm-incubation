@@ -18,13 +18,11 @@ namespace
     // Values of the parameters of a channel, from the parameter list of the ETS product
     constexpr uint8_t MAIN_TYPE_SWITCH = 0;
     constexpr uint8_t MAIN_TYPE_DIMMING = 1;
-    constexpr uint8_t MAIN_TYPE_DIM_STEPS = 5;
     constexpr uint8_t MAIN_TYPE_BLINDS = 2;
     constexpr uint8_t SUB_TYPE_DIM_SINGLE = 0;
     constexpr uint8_t SUB_TYPE_DIM_THRESHOLD = 8;
     constexpr uint8_t SUB_TYPE_PAIR_DARKER = 1;
     constexpr uint8_t SUB_TYPE_PAIR_BRIGHTER = 2;
-    constexpr uint8_t SUB_TYPE_DIM_STEPS = 1;
     constexpr uint8_t DEFAULT_DARKER_COMMAND = 1;
     constexpr uint8_t DEFAULT_BRIGHTER_COMMAND = 9;
     constexpr uint8_t DEFAULT_DIM_THRESHOLD = 127;
@@ -321,7 +319,7 @@ void ParameterImage::setBlinds(const uint8_t channel, const uint8_t subType)
 
 void ParameterImage::setDimming(const uint8_t channel, const DimInput input)
 {
-    uint8_t mainType = MAIN_TYPE_DIMMING;
+    const uint8_t mainType = MAIN_TYPE_DIMMING;
     uint8_t subType = SUB_TYPE_DIM_SINGLE;
     if (input == DimInput::SingleThreshold)
     {
@@ -335,11 +333,6 @@ void ParameterImage::setDimming(const uint8_t channel, const DimInput input)
     else if (input == DimInput::PairDarker)
     {
         subType = SUB_TYPE_PAIR_DARKER;
-    }
-    else if (input == DimInput::Steps)
-    {
-        mainType = MAIN_TYPE_DIM_STEPS;
-        subType = SUB_TYPE_DIM_STEPS;
     }
 
     setChannelOctet(channel, ChannelOffset::MAIN_TYPE, mainType);

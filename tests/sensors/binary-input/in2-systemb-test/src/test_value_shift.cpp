@@ -346,19 +346,6 @@ TEST_CASE_METHOD(In2TestFixture, "Shift: A setting that is not known stays silen
     CHECK(device.sentCount() == 0);
 }
 
-TEST_CASE_METHOD(In2TestFixture, "Shift: One input alone (dimming in steps) stays silent", "[shift]")
-{
-    const uint8_t channel = GENERATE(0, 1);
-    ParameterImage image = shiftPair(10, 0, 100);
-    image.setChannelOctet(static_cast<uint8_t>(1 - channel), ChannelOffset::MAIN_TYPE, MAIN_TYPE_DIMMING);
-    In2Device device;
-    startShift(device, image);
-
-    up(device);
-    down(device);
-    CHECK(values(device).empty());
-}
-
 TEST_CASE_METHOD(In2TestFixture, "Shift: A value goes only on an object of 1 octet", "[shift]")
 {
     In2Device device;

@@ -338,6 +338,43 @@ TEST_CASE_METHOD(In2TestFixture, "Variant: The last pair works as a pair", "[var
     CHECK(device.sentCount() == 2);
 }
 
+TEST_CASE_METHOD(In2TestFixture, "Variant: Dimming with steps works on the last input", "[dimming]")
+{
+    constexpr uint8_t MAIN_TYPE_STEPS = 5;
+    constexpr uint8_t SUB_TYPE_STEPS = 1;
+    constexpr uint32_t STEP_OFFSET = 4;
+    constexpr uint32_t UPPER_LIMIT_OFFSET = 16;
+    constexpr uint32_t OBJECT_TYPE_OFFSET = 33;
+    constexpr uint8_t TYPE_ONE_OCTET = 2;
+    constexpr uint8_t STEP = 100;
+    constexpr uint8_t UPPER_LIMIT = 255;
+    constexpr uint16_t OBJECT_STEPS_VALUE = 4;
+    constexpr uint16_t OBJECT_STEPS_STATUS = 3;
+
+    ParameterImage image;
+    image.setChannelOctet(LAST_CHANNEL, ChannelOffset::MAIN_TYPE, MAIN_TYPE_STEPS);
+    image.setChannelOctet(LAST_CHANNEL, ChannelOffset::SUB_TYPE, SUB_TYPE_STEPS);
+    image.setChannelOctet(LAST_CHANNEL, STEP_OFFSET, STEP);
+    image.setChannelOctet(LAST_CHANNEL, UPPER_LIMIT_OFFSET, UPPER_LIMIT);
+    image.setChannelOctet(LAST_CHANNEL, OBJECT_TYPE_OFFSET, TYPE_ONE_OCTET);
+    std::vector<GroupObjectSetup> objects;
+    appendObject(objects, LAST_CHANNEL, OBJECT_STEPS_STATUS, FLAGS_WRITE_COMM_TRANS_UPDATE, BYTE_1);
+    appendObject(objects, LAST_CHANNEL, OBJECT_STEPS_VALUE, FLAGS_COMM_TRANS, BYTE_1);
+    In2Device device;
+    device.download(image, objects);
+    device.startUp();
+
+    for (uint8_t channel = 0; channel < LAST_CHANNEL; channel++)
+    {
+        device.holdKey(channel, LONG_KEYPRESS_MS);
+    }
+    CHECK(device.sentCount() == 0);
+    device.holdKey(LAST_CHANNEL, SHORT_KEYPRESS_MS);
+    device.holdKey(LAST_CHANNEL, LONG_KEYPRESS_MS);
+    CHECK(device.written(channelObject(LAST_CHANNEL, OBJECT_STEPS_VALUE)) == Values{UPPER_LIMIT, UPPER_LIMIT - STEP});
+    CHECK(device.sentCount() == 2);
+}
+
 TEST_CASE_METHOD(In2TestFixture, "Variant: Two inputs that are no pair stay silent", "[variant]")
 {
     const Kind kind = GENERATE(Kind::Dimming, Kind::Blinds, Kind::Switching);

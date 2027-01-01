@@ -324,22 +324,6 @@ TEST_CASE_METHOD(In2TestFixture, "The status for toggling is requested at the st
     }
 }
 
-TEST_CASE_METHOD(In2TestFixture, "Dimming with steps stays silent", "[dimming]")
-{
-    ParameterImage image;
-    image.setDimming(0, DimInput::Steps);
-    image.setDimming(1, DimInput::Single);
-    In2Device device;
-    device.download(image, singleDimmingObjects());
-    device.startUp();
-
-    holdKey(device, 0, SHORT_KEYPRESS_MS);
-    holdKey(device, 0, LONG_KEYPRESS_MS + SHORT_KEYPRESS_MS);
-    CHECK(device.sentCount() == 0);
-    holdKey(device, 1, SHORT_KEYPRESS_MS);
-    CHECK(switched(device, 1) == Values{1});
-}
-
 TEST_CASE_METHOD(In2TestFixture, "One input switches and the other dims", "[dimming]")
 {
     const uint8_t switching = GENERATE(0, 1);
