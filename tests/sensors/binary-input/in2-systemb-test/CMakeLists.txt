@@ -43,6 +43,7 @@ set(IN2_TEST_SRC
     src/test_dimming.cpp
     src/test_dimming_lock.cpp
     src/test_dimming_pair.cpp
+    src/test_dimming_steps.cpp
     src/test_blinds.cpp
     src/test_blinds_lock.cpp
     src/test_blinds_pair.cpp
@@ -86,6 +87,7 @@ set(IN2_APP_SRC
     ${IN2_APP_DIR}/src/counter_rate.cpp
     ${IN2_APP_DIR}/src/counter_value.cpp
     ${IN2_APP_DIR}/src/dim_function.cpp
+    ${IN2_APP_DIR}/src/dim_steps_function.cpp
     ${IN2_APP_DIR}/src/group_control.cpp
     ${IN2_APP_DIR}/src/input_application.cpp
     ${IN2_APP_DIR}/src/input_channel.cpp

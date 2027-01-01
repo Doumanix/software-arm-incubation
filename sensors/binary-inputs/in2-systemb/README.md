@@ -234,11 +234,32 @@ each loads and runs, also after a new download and a restart.
   The parameter for the status at the start requests the status object, once. If the bits for the timers (octet at
   offset 32, bits 6 and 7) are both set, a key that is held sends the next step every time of the octets at offset 30
   (coded as the time for the long keypress), until the limit is sent or the key is released; if they are not both set,
-  there is no repetition. A step of 0 and a lower limit above the upper one stay silent, as does one input alone with
-  this function ("dimming in steps": its behaviour is not known). The value goes only on an object of 1 octet. The
+  there is no repetition. A step of 0 and a lower limit above the upper one stay silent. The value goes only on an
+  object of 1 octet. The
   lock object (object 6) always works: nothing is sent while the channel is locked, a repetition ends, the status
   object is followed while locked. A key that is held at the start does nothing. If both keys close in the same pass
   of the main loop, only the last value goes on the bus.
+- Function "Dimming", subfunction "dimming with steps", of one input (main type 5 with the setting 1, evaluated from
+  the loaded octets). It is every channel with the setting 1 except the first input of a "Shift value" pair: an even
+  channel whose next channel has the setting 0 stays that pair; the next channel with the setting 1 is this function
+  too, and so is a channel whose partner is set to another function. Each channel has its own value and sends it on
+  object 5 (1 octet) with the step (offset 4), the lower limit (offset 12) and the upper limit (offset 16); the status
+  is object 4, the lock object 6. A step of 0, a lower limit that is not below the upper one and an object type other
+  than 2 (1 octet) at offset 33 stay silent; a value goes only on an object of 1 octet. The contact that closes presses
+  the key and the contact that opens releases it; the offset 38 is not offered by the ETS and is not read, as for
+  dimming. A short keypress, released before the time for the long keypress (offset 30, coded as for the other
+  functions) has passed, toggles when the key is released: above the lower limit it sends the lower limit, otherwise
+  the upper limit. A long keypress sends a step when the time has passed and again after the same time, as long as the
+  key is held; every step sends the new value, it never leaves the octet and stops at the limit, which is sent once,
+  and the repetition ends there (assumption: the ETS offers no time for the repetition, so the time for the long
+  keypress is used). Releasing the key after a long keypress sends nothing. The direction is brighter at the lower
+  limit and darker at the upper limit; between them it is the opposite of the last long keypress, darker the first time
+  after the start (assumption). A short keypress does not change it. The value starts as the lower limit; the status
+  object sets it, also to a value outside of the limits, and the next step brings it back between them. While the key
+  is held the status does not change the value (assumption), so values of the actuator on the way do not shift the
+  steps. The parameter for the status at the start requests the status object, once. The lock object always works:
+  nothing is sent while the channel is locked, a key that is held counts as released and acts only after it is pressed
+  again, and the status is followed while locked. A key that is held at the start does nothing.
 - Function "Values", subfunction "Tap several times", of one input (main type 0, setting 27 for one object and 28 for
   an object each), evaluated from the loaded octets. The octet at offset 2 is the most keypresses minus 1 (2 or 3
   keypresses; any other number stays silent). The contact change at offset 38 is the contact that presses the key, 1
@@ -453,15 +474,15 @@ with delay, cycle and the action after bus power return, and switching as a pair
 object, and the functions "Dimming" and "Blinds/Shutter" (one input and two inputs as a pair), the function "Scene" of
 one input, and the function "Values" with "Send values" (one input and two inputs as a pair), "Send values by
 state" (one input), "Toggle values" (one input and two inputs as a pair), "Shift value" (two inputs as a pair) and
-"Tap several times" (one input), and "Switch/Send values short/long" (one input and two inputs as a pair), and the
-counter of "Counting" (one input: 1 bit, or meter reading with a momentary value). The group
-control with the long and the extra long keypress of "Switch" and "Send values" works for one input and for a pair.
+"Tap several times" (one input), "Dimming" with steps (one input), and "Switch/Send values short/long" (one input
+and two inputs as a pair), and the counter of "Counting" (one input: 1 bit, or meter reading with a momentary value).
+The group control with the long and the extra long keypress of "Switch" and "Send values" works for one input and for
+a pair.
 The eight logics work with the contacts of the device (2, 4 or 6) and two external objects each.
 The function "Sequence" sends up to four values one after another for one input.
 
 Not supported, the channel stays silent or the setting has no effect:
 
-- dimming with steps: its behaviour is not known;
 - if two keys of a blinds pair send a telegram on the same object in the same pass of the main loop, only the last
   value goes on the bus;
 - a dim command that runs is not stopped when a download ends the application;

@@ -206,10 +206,8 @@ TEST_CASE_METHOD(In2TestFixture, "An incomplete pair stays silent", "[dimming-pa
             Combination{DimInput::PairDarker, DimInput::PairDarker, false, false},
             Combination{DimInput::PairBrighter, DimInput::Single, false, true},
             Combination{DimInput::PairDarker, DimInput::SingleThreshold, false, true},
-            Combination{DimInput::PairDarker, DimInput::Steps, false, false},
             Combination{DimInput::Single, DimInput::PairDarker, true, false},
-            Combination{DimInput::SingleThreshold, DimInput::PairBrighter, true, false},
-            Combination{DimInput::Steps, DimInput::PairBrighter, false, false});
+            Combination{DimInput::SingleThreshold, DimInput::PairBrighter, true, false});
     ParameterImage image;
     image.setDimming(0, combination.first);
     image.setDimming(1, combination.second);

@@ -24,8 +24,8 @@
  *          even channel with the setting 1) moves it up, the second input (the next channel with the setting 0) moves
  *          it down. Both use the parameters, the objects and the lock of the first channel and one value. A keypress
  *          moves the value at once and sends it on object 0; it stops at the limits and never leaves the 1 octet. At a
- *          limit the limit is sent again. The step 0 and a lower limit above the upper one make the pair silent. One
- *          input with this function ("dimming in steps") is not known and stays silent.
+ *          limit the limit is sent again. The step 0 and a lower limit above the upper one make the pair silent. The
+ *          setting 1 of an input that is not the first input of such a pair is "dimming in steps" (DimStepsFunction).
  *
  *          The value starts as the lower limit. The status object (object 3) sets it, also to a value outside of the
  *          limits; the next step moves it back between them.
