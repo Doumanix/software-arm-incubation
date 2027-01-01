@@ -65,6 +65,10 @@ namespace ChannelOffset
     constexpr uint32_t EXTRA_LONG_CODE = 34;         //!< group control: the action of the extra long keypress
     constexpr uint32_t SECOND_EXTRA_LONG_CODE = 35;  //!< group control of a pair: that of the second input
     constexpr uint32_t EXTRA_LONG_TIME = 36;         //!< group control: time for the extra long keypress, 0: none
+    constexpr uint32_t LED_SELECTION = 0;            //!< "LED output": 1 with the main type 255, else 0
+    constexpr uint32_t LED_ACTIVE_AT = 4;            //!< "LED output": the value of the object that drives the LED
+    constexpr uint32_t LED_BEHAVIOUR = 8;            //!< "LED output": steady, blinking or pulse
+    constexpr uint32_t LED_UNDEFINED = 12;           //!< "LED output": the LED as long as the object has no value
 } // namespace ChannelOffset
 
 /// The octet that names the type of a value of the function "Values" (offset VALUE_TYPE and the like)
@@ -259,6 +263,26 @@ namespace ShortLongSubType
     constexpr uint8_t PAIR_PRESSED_SECOND = 26;
 } // namespace ShortLongSubType
 
+/// Codes of the parameters of the function "LED output", from the parameter list of the ETS product
+namespace LedCode
+{
+    constexpr uint8_t ACTIVE_AT_ONE = 0;
+    constexpr uint8_t ACTIVE_AT_ZERO = 1;
+    constexpr uint8_t BEHAVIOUR_STEADY = 0;
+    constexpr uint8_t BEHAVIOUR_BLINKING = 1;
+    constexpr uint8_t BEHAVIOUR_PULSE = 2;
+    constexpr uint8_t UNDEFINED_OFF = 0;
+    constexpr uint8_t UNDEFINED_PULSE = 1;
+} // namespace LedCode
+
+/// The settings of the function "LED output": the octets the ETS writes
+struct LedSetup
+{
+    uint8_t activeAt = LedCode::ACTIVE_AT_ONE;
+    uint8_t behaviour = LedCode::BEHAVIOUR_STEADY;
+    uint8_t undefined = LedCode::UNDEFINED_OFF;
+};
+
 /// The codes of the actions of a keypress; the octets at the offsets 20 to 23, 34 and 35 hold them
 namespace ActionCode
 {
@@ -359,6 +383,10 @@ public:
 
     /// The two channels are the inputs of a pair of the function "Switch/Send values short/long"
     void setShortLongPair(const ShortLongPairSetup& setup);
+
+    /// The channel is set to the function "LED output" with @p setup; the octets of the other functions have the
+    /// defaults of the product
+    void setLed(uint8_t channel, const LedSetup& setup);
 
     /// The logic @p logic (from 0) is set as @p setup
     void setLogic(uint8_t logic, const LogicSetup& setup);

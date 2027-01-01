@@ -26,6 +26,10 @@ InputApplication::InputApplication(SYSTEMB& bcuInstance) :
 
 void InputApplication::begin()
 {
+    for (LedFunction& led: leds)
+    {
+        led.begin(); // a reset made the pins inputs
+    }
     stop();
     counterBackup.begin(counterJournalRegion());
     bcu.setUsrCallback(this);
@@ -45,6 +49,10 @@ void InputApplication::stop()
     started = false;
     startupDelay.stop();
     operationCycle.stop();
+    for (LedFunction& led: leds)
+    {
+        led.stop(); // the LEDs are off and their objects have no value
+    }
 }
 
 void InputApplication::loop()
@@ -56,6 +64,7 @@ void InputApplication::loop()
 
     pollInputs();
     routeUpdatedObjects();
+    pollLeds(); // the start-up delay does not hold the LEDs back
     saveCounters();
 
     if (!startOnce())
@@ -105,8 +114,12 @@ void InputApplication::configure()
     for (uint8_t channel = 0; channel < CHANNEL_COUNT; channel++)
     {
         counters[channel].configure(*bcu.comObjects, parameters, channel, counterBackup);
-        inputs[channel].begin(INPUT_PINS[channel],
-                              counters[channel].debounceTime(parameters.octet(DEBOUNCE_TIME_OFFSET)));
+        leds[channel].configure(*bcu.comObjects, parameters, channel, INPUT_PINS[channel]);
+        if (!leds[channel].selected())
+        {
+            inputs[channel].begin(INPUT_PINS[channel],
+                                  counters[channel].debounceTime(parameters.octet(DEBOUNCE_TIME_OFFSET)));
+        }
         switches[channel].configure(*bcu.comObjects, parameters, channel);
         const uint8_t partner = pairPartner(channel);
         dimmers[channel].configure(*bcu.comObjects, parameters, channel, dimmers[partner]);
@@ -139,12 +152,12 @@ void InputApplication::start()
     started = true;
     for (uint8_t channel = 0; channel < CHANNEL_COUNT; channel++)
     {
-        switches[channel].start(readToggleStatus, inputs[channel].closed());
+        switches[channel].start(readToggleStatus, contactClosed(channel));
         dimmers[channel].start(readToggleStatus);
         dimSteps[channel].start(readToggleStatus);
         blinds[channel].start(readToggleStatus);
         shortLongs[channel].start(readToggleStatus);
-        valueStates[channel].start(inputs[channel].closed());
+        valueStates[channel].start(contactClosed(channel));
         valueToggles[channel].start(readToggleStatus);
         counters[channel].start();
         valueShifts[channel].start(readToggleStatus);
@@ -162,11 +175,33 @@ void InputApplication::start()
     sendInOperation();
 }
 
+Edge InputApplication::pollInput(const uint8_t channel)
+{
+    if (leds[channel].selected())
+    {
+        return Edge::None; // an LED output has no contact
+    }
+    return inputs[channel].poll();
+}
+
+bool InputApplication::contactClosed(const uint8_t channel) const
+{
+    return !leds[channel].selected() && inputs[channel].closed();
+}
+
+void InputApplication::pollLeds()
+{
+    for (LedFunction& led: leds)
+    {
+        led.poll();
+    }
+}
+
 void InputApplication::readContacts(ContactStates& closed) const
 {
     for (uint8_t channel = 0; channel < CHANNEL_COUNT; channel++)
     {
-        closed[channel] = inputs[channel].closed();
+        closed[channel] = contactClosed(channel);
     }
 }
 
@@ -176,7 +211,7 @@ void InputApplication::pollInputs()
     ContactStates changed = {};
     for (uint8_t channel = 0; channel < CHANNEL_COUNT; channel++)
     {
-        const Edge edge = inputs[channel].poll();
+        const Edge edge = pollInput(channel);
         changed[channel] = edge != Edge::None;
         counters[channel].edge(edge); // counts from the start of the parameters, also in the start-up delay
         if (started)
@@ -239,6 +274,7 @@ void InputApplication::routeUpdatedObjects()
             valueStates[channel].objectUpdated(channelObject);
             valueToggles[channel].objectUpdated(channelObject);
             valueShifts[channel].objectUpdated(channelObject);
+            leds[channel].objectUpdated(channelObject);
         }
         routeLogicObject(object);
         object = bcu.comObjects->nextUpdatedObject();

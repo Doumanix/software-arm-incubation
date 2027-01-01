@@ -71,6 +71,15 @@ namespace
 
     // The function "Sequence": main type, setting and the octets of the steps, from the parameter list of the product
     constexpr uint8_t SUB_TYPE_SEQUENCE = 6;
+
+    // The function "LED output" leaves the octets of the other functions at the defaults of the product
+    constexpr uint8_t LED_SELECTED = 1;
+    constexpr uint8_t LED_MAIN_TYPE = 255;
+    constexpr uint8_t DEFAULT_SUB_TYPE_FIRST_INPUTS = 0x1D; //!< of the inputs 0 and 1
+    constexpr uint8_t DEFAULT_SUB_TYPE_OTHER_INPUTS = 0x05;
+    constexpr uint8_t DEFAULT_OPTIONS = 0x40;
+    constexpr uint8_t DEFAULT_TRIGGER = 1;
+    constexpr uint8_t FIRST_INPUTS = 2;
     constexpr uint32_t SEQUENCE_TYPE_OFFSETS[SEQUENCE_STEPS] = {20, 21, 22, 23};
     constexpr uint32_t SEQUENCE_VALUE_OFFSETS[SEQUENCE_STEPS] = {4, 8, 12, 16};
     constexpr uint32_t SEQUENCE_DELAY_OFFSETS[SEQUENCE_STEPS] = {40, 42, 28, 26};
@@ -121,6 +130,24 @@ ParameterImage::ParameterImage() :
     {
         setLogic(logic, LogicSetup{LogicCode::OPERATION_OFF, LogicCode::SEND_NEVER});
     }
+}
+
+void ParameterImage::setLed(const uint8_t channel, const LedSetup& setup)
+{
+    uint8_t subType = DEFAULT_SUB_TYPE_OTHER_INPUTS;
+    if (channel < FIRST_INPUTS)
+    {
+        subType = DEFAULT_SUB_TYPE_FIRST_INPUTS;
+    }
+    setChannelOctet(channel, ChannelOffset::SUB_TYPE, subType);
+    setChannelOctet(channel, ChannelOffset::OPTIONS, DEFAULT_OPTIONS);
+    setChannelOctet(channel, ChannelOffset::TRIGGER, DEFAULT_TRIGGER);
+
+    setChannelOctet(channel, ChannelOffset::LED_SELECTION, LED_SELECTED);
+    setChannelOctet(channel, ChannelOffset::MAIN_TYPE, LED_MAIN_TYPE);
+    setChannelOctet(channel, ChannelOffset::LED_ACTIVE_AT, setup.activeAt);
+    setChannelOctet(channel, ChannelOffset::LED_BEHAVIOUR, setup.behaviour);
+    setChannelOctet(channel, ChannelOffset::LED_UNDEFINED, setup.undefined);
 }
 
 void ParameterImage::setLogic(const uint8_t logic, const LogicSetup& setup)

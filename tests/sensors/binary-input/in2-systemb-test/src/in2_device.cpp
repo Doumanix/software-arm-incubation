@@ -47,6 +47,7 @@ namespace
     constexpr uint8_t CONNECT_FRAME_LENGTH = 8;
     constexpr uint8_t CHECKSUM_START = 0xFF;
 
+    constexpr uint32_t PULL_UP_MODE_MASK = 0x18; //!< the MODE field of the IOCON register of a pin
     /// The pins of the host emulation the contacts of the channels are connected to, as the tests expect them
     constexpr int CONTACT_PINS[] = {PIO2_3, PIO2_2, PIO2_4, PIO2_5, PIO2_7, PIO2_8};
     static_assert(std::size(CONTACT_PINS) >= CHANNELS, "a pin of the host emulation for every channel");
@@ -158,6 +159,23 @@ void In2Device::powerUpKeepingSent()
 void In2Device::setContact(const uint8_t channel, const bool closed)
 {
     digitalWrite(CONTACT_PINS[channel], !closed); // the contact connects the pin to GND
+}
+
+bool In2Device::pinIsOutput(const uint8_t channel) const
+{
+    const int pin = CONTACT_PINS[channel];
+    return (gpioPorts[digitalPinToPort(pin)]->DIR & digitalPinToBitMask(pin)) != 0;
+}
+
+bool In2Device::pinHasPullUp(const uint8_t channel) const
+{
+    const uint32_t iocon = *ioconPointer(static_cast<PortPin>(CONTACT_PINS[channel]));
+    return (iocon & PULL_UP_MODE_MASK) == PULL_UP;
+}
+
+bool In2Device::pinHigh(const uint8_t channel) const
+{
+    return digitalRead(CONTACT_PINS[channel]);
 }
 
 void In2Device::holdKey(const uint8_t channel, const unsigned heldMs)

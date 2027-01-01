@@ -52,6 +52,11 @@ time pass and check the telegrams it sends.
 | src/test_counter_backup.cpp | The times at which the counts are saved (`[counter]`), with the time set by the test, also over the overflow of `millis()` |
 | src/test_counter_persistence.cpp | "Counting" (`[counter]`): the counts over a power failure, a restart of the firmware and a download |
 | src/counter_journal_region.cpp | the flash area of the counter journal on the emulated flash |
+| src/led_support.h/.cpp | the image, objects and helpers of the tests of "LED output" |
+| src/test_led.cpp | "LED output" (`[switch]`): steady, blinking, pulse, the undefined state, start-up delay, codes that are not known |
+| src/test_led_pin.cpp | "LED output" (`[switch]`): the pin is an input until the function is chosen, low level at the start, stop, download, change of the function |
+| src/test_led_contact.cpp | "LED output" (`[switch]`): no contact for the logics, the next channel, a pair with an LED output |
+| src/test_led_variant.cpp | "LED output" on the last input of the device (`[switch]`, only in the programs for four and six inputs) |
 | src/value_cases.h/.cpp | the values of every type and the settings that mute "Values", for its tests |
 | src/variant_table.h | what the tests expect of the variant (device type, hardware type, number of inputs), from the table of the tests |
 | src/test_variant.cpp | only in the programs for four and six inputs: number and position of the channels, hardware type, device types, last pair, memory |

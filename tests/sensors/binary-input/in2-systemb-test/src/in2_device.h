@@ -149,6 +149,12 @@ public:
     /// telegram
     void openConnection();
 
+    /// true if the pin of @p channel is an output
+    [[nodiscard]] bool pinIsOutput(uint8_t channel) const;
+    /// true if the pin of @p channel has the pull-up
+    [[nodiscard]] bool pinHasPullUp(uint8_t channel) const;
+    /// true if the pin of @p channel is at the high level
+    [[nodiscard]] bool pinHigh(uint8_t channel) const;
     /// Sets the contact of @p channel: the level of its pin changes at once
     void setContact(uint8_t channel, bool closed);
 
