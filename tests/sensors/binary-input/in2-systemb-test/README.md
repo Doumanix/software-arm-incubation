@@ -42,6 +42,9 @@ time pass and check the telegrams it sends.
 | src/test_short_long.cpp | "Switch/Send values short/long" of one input: codes, both settings, time, toggling, status, lock |
 | src/test_short_long_pair.cpp | "Switch/Send values short/long" of two inputs as a pair: values, toggling, incomplete pairs, lock, download |
 | src/test_group_control.cpp | The group control "long" and "extra long" of "Switch" and "Send values", one input and a pair |
+| src/counter_support.h/.cpp | the image, objects and helpers of the tests of "Counting" |
+| src/test_counter.cpp | "Counting" (`[counter]`): impulses, own debounce time, the 1 bit counter, reset, lock, start, silent settings |
+| src/test_counter_variant.cpp | "Counting" on the last input of the device (`[counter]`, in all programs) |
 | src/value_cases.h/.cpp | the values of every type and the settings that mute "Values", for its tests |
 | src/variant_table.h | what the tests expect of the variant (device type, hardware type, number of inputs), from the table of the tests |
 | src/test_variant.cpp | only in the programs for four and six inputs: number and position of the channels, hardware type, device types, last pair, memory |

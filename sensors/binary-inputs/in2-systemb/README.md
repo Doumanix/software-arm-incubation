@@ -332,6 +332,24 @@ each loads and runs, also after a new download and a restart.
   locks) ends a run that is going on, a contact change does nothing while locked, and nothing is sent when the lock
   ends (assumption). A restart and a new download end a run. The setting 6 belongs to no other function of main type
   0, so no other function sends for such a channel.
+- Function "Counting" of an input (main type 4, setting 0), evaluated from the loaded octets. Every contact change that
+  octet 38 names is one impulse: closing (1), opening (0), or both (2, every change counts). The impulses are counted
+  from the moment the parameters are read, also during the start-up delay, and nothing is sent before the delay is
+  over (assumption). The input has its own debounce time (octet 39) that replaces the general one; the logics see the
+  contact with this time. After a download or a restart the count begins at 0. The impulses are one 64 bit number of
+  the function; keeping them over a power failure, a restart or a download is a known gap.
+  - 1 bit counter (octet 33 = 0, object 1 of the channel). Every N impulses (octet 28) the object is sent: with the
+    threshold 1 (octet 10) ON ("pulse telegram"), with any other threshold ON if more impulses than the threshold
+    have been counted ("more than", not "from"), else OFF. The only difference between the pulse telegram and the simple
+    counter is the threshold 1 in the memory, so a simple counter with the threshold 1 behaves like the pulse telegram
+    (assumption). Between two telegrams the object holds the current state and can be read.
+  - Object 3 (reset, value 1) sets the count to 0 and starts counting to N again (assumption); it sends nothing, a 0
+    does nothing.
+  - Lock object (object 6): while locked the impulses are counted and the reset works, but nothing is sent; after the
+    release nothing follows at once, the next N-th impulse sends (assumption).
+  - Silent are an unknown code in octet 3, 33 or 38 and the value 0 in N, in the impulses per unit (octet 4, 32 bit) or
+    in the multiplier (octet 8). A group object of another type than the setting needs gets no value and sends
+    nothing. Another channel goes on.
 - The eight logics (one `LogicFunction` instance each) combine the contacts of the device and two external objects
   with AND or OR (octets 1580 + 51 * n and 1615 + 53 * n, objects 192 + 3 * n to 194 + 3 * n, ETS numbers 193 to 216;
   logic n counts from 0). They know nothing of the functions of the channels: the debounced contact counts whether
@@ -397,7 +415,8 @@ with delay, cycle and the action after bus power return, and switching as a pair
 object, and the functions "Dimming" and "Blinds/Shutter" (one input and two inputs as a pair), the function "Scene" of
 one input, and the function "Values" with "Send values" (one input and two inputs as a pair), "Send values by
 state" (one input), "Toggle values" (one input and two inputs as a pair), "Shift value" (two inputs as a pair) and
-"Tap several times" (one input), and "Switch/Send values short/long" (one input and two inputs as a pair). The group
+"Tap several times" (one input), and "Switch/Send values short/long" (one input and two inputs as a pair), and the
+1 bit counter of "Counting" (one input). The group
 control with the long and the extra long keypress of "Switch" and "Send values" works for one input and for a pair.
 The eight logics work with the contacts of the device (2, 4 or 6) and two external objects each.
 The function "Sequence" sends up to four values one after another for one input.
@@ -410,7 +429,9 @@ Not supported, the channel stays silent or the setting has no effect:
 - a dim command that runs is not stopped when a download ends the application;
 - "Scene" with the setting "save scene" for both contact changes: its behaviour is not known;
 - if two keys of a pair of values close in the same pass of the main loop, only the last value goes on the bus;
-- all other functions of the product (counters), the LEDs and the ECO mode;
+- the counter with a meter reading and a momentary value (not yet);
+- keeping the count over a power failure, a restart or a download;
+- the LEDs and the ECO mode;
 - the inputs of devices with more than 6 channels (contacts G to P of the logics).
 
 The firmware evaluates the loaded octets. Where the product database only names codes, the behaviour is a reading of

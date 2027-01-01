@@ -10,6 +10,7 @@
 
 #include "blind_function.h"
 #include "config.h"
+#include "counter_function.h"
 #include "dim_function.h"
 #include "input_channel.h"
 #include "logic_function.h"
@@ -74,6 +75,7 @@ private:
     SwitchFunction switches[CHANNEL_COUNT];
     DimFunction dimmers[CHANNEL_COUNT];
     BlindFunction blinds[CHANNEL_COUNT];
+    CounterFunction counters[CHANNEL_COUNT];
     SceneFunction scenes[CHANNEL_COUNT];
     SequenceFunction sequences[CHANNEL_COUNT];
     ShortLongFunction shortLongs[CHANNEL_COUNT];
