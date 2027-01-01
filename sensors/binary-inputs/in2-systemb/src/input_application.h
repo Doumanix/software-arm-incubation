@@ -15,6 +15,7 @@
 #include "logic_function.h"
 #include "parameters.h"
 #include "scene_function.h"
+#include "sequence_function.h"
 #include "short_long_function.h"
 #include "switch_function.h"
 #include "switch_pair_function.h"
@@ -74,6 +75,7 @@ private:
     DimFunction dimmers[CHANNEL_COUNT];
     BlindFunction blinds[CHANNEL_COUNT];
     SceneFunction scenes[CHANNEL_COUNT];
+    SequenceFunction sequences[CHANNEL_COUNT];
     ShortLongFunction shortLongs[CHANNEL_COUNT];
     SwitchPairFunction switchPairs[CHANNEL_COUNT];
     TapFunction taps[CHANNEL_COUNT];

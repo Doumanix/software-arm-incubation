@@ -61,6 +61,9 @@ set(IN2_TEST_SRC
     src/test_short_long_pair.cpp
     src/test_group_control.cpp
     src/test_blinds_group.cpp
+    src/sequence_support.h
+    src/sequence_support.cpp
+    src/test_sequence.cpp
 )
 
 # Application sources: all sources of the application folder
@@ -81,6 +84,7 @@ set(IN2_APP_SRC
     ${IN2_APP_DIR}/src/parameters.cpp
     ${IN2_APP_DIR}/src/press_trigger.cpp
     ${IN2_APP_DIR}/src/scene_function.cpp
+    ${IN2_APP_DIR}/src/sequence_function.cpp
     ${IN2_APP_DIR}/src/short_long_function.cpp
     ${IN2_APP_DIR}/src/short_long_setting.cpp
     ${IN2_APP_DIR}/src/switch_function.cpp
@@ -130,6 +134,9 @@ set(IN2_VARIANT_TEST_SRC
     src/logic_support.h
     src/logic_support.cpp
     src/test_logic_variant.cpp
+    src/sequence_support.h
+    src/sequence_support.cpp
+    src/test_sequence_variant.cpp
 )
 
 function(in2_add_variant_test inputs)
