@@ -716,6 +716,11 @@ void stopOutputs()
 void stopApplication()
 #endif
 {
+#ifdef BUSFAIL
+    // First keep the outputs off: this runs in the ADC interrupt, the main loop may be in the middle of a switching
+    relays.stop();
+#endif
+
     // stop all running timers
     for (unsigned int i = 0; i < (sizeof(channel_timeout)/sizeof(channel_timeout[0])); i++)
     {

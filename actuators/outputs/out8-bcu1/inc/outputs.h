@@ -81,6 +81,14 @@ public:
     void zeroDetectHandler(void);
 #endif
 
+#ifdef BUSFAIL
+    /**
+     * @brief Keeps every output off until the next begin(), also in a switching that an interrupt has paused.
+     * @details For the ADC interrupt of a bus voltage failure, before it switches the outputs off.
+     */
+    void stop();
+#endif
+
 protected:
     unsigned int _channelcount;
     unsigned int _relayState;
@@ -101,6 +109,17 @@ protected:
 
 #ifdef ZERO_DETECT
     unsigned int _state;
+#endif
+
+#ifdef BUSFAIL
+private:
+    /**
+     * @brief updateOutput() with the interrupts masked, nothing after stop().
+     * @return true in case a switching action was started which drained the bus
+     */
+    unsigned int updateOutputUnlessStopped(unsigned int channel);
+
+    volatile bool stopped = false;
 #endif
 };
 

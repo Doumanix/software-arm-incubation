@@ -92,9 +92,11 @@ host_test_add_cases(${TARGET} out8
     "OUT8 - Switch-off during the switch-on delay"
     "OUT8 - Opener after bus voltage return"
     "OUT8 - Feedback after bus voltage return"
+    "OUT8 - Logic after bus voltage return"
     "OUT8 - Forced positioning after the timed function"
     "OUT8 - Switch-on delay runs once"
     "OUT8 - Logic truth table"
+    "OUT8 - A running delay ends with the case"
 )
 
 # The same application with bus voltage monitoring (build variable BUSFAIL): the monitor and the bus fail storage of
@@ -118,10 +120,24 @@ set(OUT8_BUSFAIL_TEST_SRC
     src/out8_scenario.cpp
     busfail/busfail_device.h
     busfail/busfail_device.cpp
-    busfail/bus_voltage_failure.cpp
+    busfail/failure_while_switching.cpp
 )
 
 host_test_add_executable(${TARGET_BUSFAIL}
+    ${OUT8_BUSFAIL_TEST_SRC}
+    busfail/bus_voltage_failure.cpp
+    ${HOST_TEST_SCENARIO_SOURCES}
+    ${OUT8_APP_SRC}
+    ${SB_COMMON_DIR}/bus_voltage/bus_voltage.cpp
+    ${SB_COMMON_DIR}/bus_voltage/app_nov_settings.cpp
+)
+
+# The same with bistable relays (build variable BI_STABLE, as o8_4t_bf_ha_bi without HAND_ACTUATION), only with the
+# cases of busfail/failure_while_switching.cpp: they watch the relay driver pins, the other cases read the contacts of
+# monostable relays.
+set(TARGET_BUSFAIL_BI out8-bcu1-busfail-bi-test_${SBLIB_ARCHITECTURE})
+
+host_test_add_executable(${TARGET_BUSFAIL_BI}
     ${OUT8_BUSFAIL_TEST_SRC}
     ${HOST_TEST_SCENARIO_SOURCES}
     ${OUT8_APP_SRC}
@@ -129,38 +145,43 @@ host_test_add_executable(${TARGET_BUSFAIL}
     ${SB_COMMON_DIR}/bus_voltage/app_nov_settings.cpp
 )
 
-target_include_directories(${TARGET_BUSFAIL} PRIVATE
-    ${CMAKE_CURRENT_SOURCE_DIR}/src
-    ${CMAKE_CURRENT_SOURCE_DIR}/busfail
-    ${OUT8_APP_DIR}/inc
-    ${OUT8_APP_DIR}/src
-    ${SB_COMMON_DIR}/hand-actuation
-    ${SB_COMMON_DIR}/bus_voltage
-    ${SBLIB_TEST_PATH}/cpu-emu
-)
+foreach(_target ${TARGET_BUSFAIL} ${TARGET_BUSFAIL_BI})
+    target_include_directories(${_target} PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/src
+        ${CMAKE_CURRENT_SOURCE_DIR}/busfail
+        ${OUT8_APP_DIR}/inc
+        ${OUT8_APP_DIR}/src
+        ${SB_COMMON_DIR}/hand-actuation
+        ${SB_COMMON_DIR}/bus_voltage
+        ${SBLIB_TEST_PATH}/cpu-emu
+    )
 
-target_compile_definitions(${TARGET_BUSFAIL} PRIVATE
-    OUT8
-    BCU_TYPE=10
-    __LPC11XX__
-    BUSFAIL
-)
+    target_compile_definitions(${_target} PRIVATE
+        OUT8
+        BCU_TYPE=10
+        __LPC11XX__
+        BUSFAIL
+    )
 
-foreach(_wrapped
-        _ZN18NonVolatileSetting13RecallAppDataEPhj
-        _ZN18NonVolatileSetting13StoreApplDataEPhj
-        _ZN4BCU15beginEiii
-        _ZN3Bus5beginEt
-        _ZN7BcuBase15stopImmediatelyEv
-        _ZN7Outputs5beginEjjj
-        _ZN10BusVoltage6enableEv
-        _ZN10ComObjects12_objectWriteEiji)
-    target_link_options(${TARGET_BUSFAIL} PRIVATE "-Wl,--wrap=${_wrapped}")
+    foreach(_wrapped
+            _ZN18NonVolatileSetting13RecallAppDataEPhj
+            _ZN18NonVolatileSetting13StoreApplDataEPhj
+            _ZN4BCU15beginEiii
+            _ZN3Bus5beginEt
+            _ZN7BcuBase15stopImmediatelyEv
+            _ZN7Outputs5beginEjjj
+            _ZN10BusVoltage6enableEv
+            _ZN10ComObjects12_objectWriteEiji)
+        target_link_options(${_target} PRIVATE "-Wl,--wrap=${_wrapped}")
+    endforeach()
 endforeach()
+
+target_compile_definitions(${TARGET_BUSFAIL_BI} PRIVATE BI_STABLE)
 
 host_test_add_cases(${TARGET_BUSFAIL} out8_busfail
     "OUT8 BUSFAIL - Cold start reports no return"
     "OUT8 BUSFAIL - Failure and return restore the relays"
+    "OUT8 BUSFAIL - Return without start delay"
     "OUT8 BUSFAIL - The ADC interrupt only reports the return"
     "OUT8 BUSFAIL - Failure before the return is taken up"
     "OUT8 BUSFAIL - A falling voltage defers the return"
@@ -174,4 +195,11 @@ host_test_add_cases(${TARGET_BUSFAIL} out8_busfail
     "OUT8 BUSFAIL - Feedback at the cold start"
     "OUT8 BUSFAIL - Feedback after the return"
     "OUT8 BUSFAIL - Failure before the relay release sends no feedback"
+    "OUT8 BUSFAIL - Failure in the pause between two outputs"
+    "OUT8 BUSFAIL - Failure before an output is switched"
+)
+
+host_test_add_cases(${TARGET_BUSFAIL_BI} out8_busfail_bi
+    "OUT8 BUSFAIL - Failure in the pause between two outputs"
+    "OUT8 BUSFAIL - Failure before an output is switched"
 )
