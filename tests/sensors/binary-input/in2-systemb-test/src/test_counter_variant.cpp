@@ -31,3 +31,20 @@ TEST_CASE_METHOD(In2TestFixture, "The last input of the device counts and sends 
     CHECK(counterWrites(device, LAST_CHANNEL, OBJECT_COUNTER) == std::vector<std::vector<uint8_t>>{{1}});
     CHECK(device.sentCount() == 1);
 }
+
+TEST_CASE_METHOD(In2TestFixture, "The last input of the device keeps its count over a restart", "[counter]")
+{
+    constexpr uint8_t IMPULSES = 4;
+    constexpr uint16_t NEVER = 1000; //!< N that the test does not reach
+    CounterSetup setup;
+    setup.type = CounterType::FOUR_OCTETS_UNSIGNED;
+    setup.sendEvery = NEVER;
+    ParameterImage image;
+    setCounter(image, LAST_CHANNEL, setup);
+    In2Device device;
+    startCounterDevice(device, image, counterObjects(BYTE_4));
+    sendImpulses(device, LAST_CHANNEL, IMPULSES);
+
+    device.restartFirmware();
+    CHECK(readCounterObject(device, LAST_CHANNEL, OBJECT_COUNTER) == std::vector<uint8_t>{0, 0, 0, IMPULSES});
+}

@@ -357,8 +357,8 @@ each loads and runs, also after a new download and a restart.
   octet 38 names is one impulse: closing (1), opening (0), or both (2, every change counts). The impulses are counted
   from the moment the parameters are read, also during the start-up delay, and nothing is sent before the delay is
   over (assumption). The input has its own debounce time (octet 39) that replaces the general one; the logics see the
-  contact with this time. After a download or a restart the count begins at 0. The impulses are one 64 bit number of
-  the function; keeping them over a power failure, a restart or a download is a known gap.
+  contact with this time. The impulses are one 64 bit number of the function; the count is kept over a power failure, a
+  restart and a download (see "Keeping the count").
   - 1 bit counter (octet 33 = 0, object 1 of the channel). Every N impulses (octet 28) the object is sent: with the
     threshold 1 (octet 10) ON ("pulse telegram"), with any other threshold ON if more impulses than the threshold
     have been counted ("more than", not "from"), else OFF. The only difference between the pulse telegram and the simple
@@ -478,6 +478,60 @@ emulated flash.
   telegram or an impulse shorter than about 40 ms that arrives in this time can be lost. The journal erases a sector
   once in 16 savings.
 
+
+### Keeping the count
+
+The count of every counting input (the impulses and the impulses since the object was sent last) is kept over a power
+failure, a restart of the firmware and a new download. Only the object "reset" (value 1) clears it, a telegram on the
+meter reading sets it, as before. The counts live outside of the counting functions, so a download does not touch
+them.
+
+- The impulses are kept, not the converted value (assumption): a download that changes the impulses per unit, the
+  multiplier, the divisor or the type of the object converts the count again. If the impulses since the last sending
+  are not below N after a download, they begin at 0. The momentary value is not kept.
+- A channel that does not count any more (another function, a wrong setting) keeps its old count; when it counts again
+  it goes on there (assumption). The Master Reset does not clear the counts (assumption): only the object does.
+- After the start and after a download the reading is in the object at once and can be read; nothing is sent because of
+  it.
+- The behaviour follows the counter memory of the predecessor series of the reference device, which restores the counts
+  after a bus voltage failure and after a new programming and clears them only by the reset object (assumption for the
+  details above).
+
+When the counts are saved (only if a value changed):
+
+- at the latest 5 minutes after the first change that is not saved (assumption); 1 minute after a reset or a setting by
+  the bus and after a download (assumption). The time also protects the flash from a flood of telegrams.
+- at once before every restart of the firmware (`UsrCallbackType::reset`, also after a download). If that fails, the
+  device restarts anyway.
+- When a saving is due it waits for the next counted impulse, at most 10 s: the erase of a sector blocks the fewest
+  right after an impulse. It also waits until the bus is at rest (`Bus::idle()`) and no connection is open, for
+  every flash step. That does not delay it without end: the minute counts for the whole saving, after it the steps
+  that are left follow without waiting. Every flash step runs with the bus paused (`Bus::pause()`, `Bus::resume()`),
+  also with a quiet bus, as the flash of the user EEPROM does. The application assumes that nothing else pauses the
+  bus in the main loop, as `resume()` ends any pause.
+- While a download runs the values stay in the RAM, the times go on afterwards. Nothing is saved from an interrupt.
+
+What a power failure costs: the test board does not measure the bus voltage (`PIN_VBUS` is `GPIO_NC`), a failure comes
+without warning. The impulses since the last saving are lost, at most about 6 minutes of them (5 minutes, the wait for
+an impulse of 10 s and the wait for the bus of up to 1 minute).
+
+A restart that does not go through `BcuDefault::softSystemReset()` saves nothing first: a power failure, the
+watchdog, `fatalError()` and `BcuDefault::end()` (`UsrCallbackType::bcu_end`, to which the application does not
+react). The impulses since the last saving are lost there too, as after a power failure.
+
+Wear of the flash: a round of three sectors holds 48 entries, each sector is erased once per round. With a change
+that never stops, one saving every 5 minutes, a round takes 4 hours; with 100,000 erase cycles per sector (assumed) that
+is about 45 years. A reset or a setting by the bus every minute (the shortest time) would take 48 minutes per round and
+still about 9 years.
+
+While a sector is erased (about 36 ms, interrupts disabled) an impulse shorter than about 40 ms can be lost; the bus is
+paused for the flash steps, and the pause begins between two frames, so no frame is cut; a telegram that arrives in
+that time is not acknowledged and the sender repeats it. The saving waits for an impulse and a quiet bus to make this
+rare; it erases once in 16 savings. The programming of a page takes about 0.75 ms.
+
+Assumption: the application uses no `MemMapper`, so nothing else lies in the front of the persistent storage; the
+library examples put a `MemMapper` there, and one in this application would overlap the journal.
+
 ## Build
 
 ```
@@ -513,7 +567,6 @@ Not supported, the channel stays silent or the setting has no effect:
 - a dim command that runs is not stopped when a download ends the application;
 - "Scene" with the setting "save scene" for both contact changes: its behaviour is not known;
 - if two keys of a pair of values close in the same pass of the main loop, only the last value goes on the bus;
-- keeping the count over a power failure, a restart or a download;
 - the LEDs and the ECO mode;
 - the inputs of devices with more than 6 channels (contacts G to P of the logics).
 

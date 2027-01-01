@@ -10,6 +10,7 @@
 
 #include "blind_function.h"
 #include "config.h"
+#include "counter_backup.h"
 #include "counter_function.h"
 #include "dim_function.h"
 #include "dim_steps_function.h"
@@ -28,19 +29,24 @@
 #include "value_toggle_function.h"
 
 #include <sblib/timeout.h>
+#include <sblib/usr_callback.h>
 
 /**
  * @brief The application the ETS loads into the device.
  * @details It sends nothing as long as the ETS has not loaded a valid application (ApplicationParameters). The
  *          parameters are read when the application runs for the first time after the start or a download, the start-up
  *          delay begins then.
+ *
+ *          The counts of the counting inputs are kept over a power failure, a restart and a download (CounterBackup).
+ *          They are saved in the flash from the loop and, as a UsrCallback, before the firmware restarts.
  */
-class InputApplication
+class InputApplication : public UsrCallback
 {
 public:
     explicit InputApplication(SYSTEMB& bcuInstance);
 
-    /// The device starts: forgets all state, the parameters are read when the application runs
+    /// The device starts: forgets all state but the counts saved in the flash, the parameters are read when the
+    /// application runs
     void begin();
 
     /// Runs the application, call it in every loop while the application is running
@@ -48,6 +54,9 @@ public:
 
     /// The application does not run, e.g. during a download: the parameters are read again when it runs
     void stop();
+
+    /// Saves the counts before the firmware restarts (UsrCallbackType::reset), the bus is paused then
+    void Notify(UsrCallbackType type) override;
 
 private:
     /// Reads the parameters if that is not done; false while there is no valid application
@@ -62,6 +71,8 @@ private:
     void readContacts(ContactStates& closed) const;
     void evaluateLogics(const ContactStates& changed);
     void sendInOperation();
+    /// Saves the changed counts when it is due, one flash operation in a pass
+    void saveCounters();
 
     SYSTEMB& bcu;
     ApplicationParameters parameters;
@@ -72,6 +83,7 @@ private:
     Timeout startupDelay;
     Timeout operationCycle;
     uint32_t operationCycleMs = 0;
+    CounterBackup counterBackup;
     InputChannel inputs[CHANNEL_COUNT];
     SwitchFunction switches[CHANNEL_COUNT];
     DimFunction dimmers[CHANNEL_COUNT];

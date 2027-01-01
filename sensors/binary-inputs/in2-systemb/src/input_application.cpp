@@ -8,6 +8,12 @@
 
 #include "input_application.h"
 
+#include "counter_journal.h"
+
+#if !defined(SBLIB_BUS_SEND_RESULT)
+#   error "in2-systemb: the sblib must be built with SBLIB_BUS_SEND_RESULT (Bus::idle())"
+#endif
+
 namespace
 {
     constexpr unsigned int IN_OPERATION_VALUE = 1; //!< the object "In operation" is sent with the value 1
@@ -21,6 +27,16 @@ InputApplication::InputApplication(SYSTEMB& bcuInstance) :
 void InputApplication::begin()
 {
     stop();
+    counterBackup.begin(counterJournalRegion());
+    bcu.setUsrCallback(this);
+}
+
+void InputApplication::Notify(const UsrCallbackType type)
+{
+    if (type == UsrCallbackType::reset)
+    {
+        counterBackup.saveNow(); // a failure does not stop the restart
+    }
 }
 
 void InputApplication::stop()
@@ -40,6 +56,7 @@ void InputApplication::loop()
 
     pollInputs();
     routeUpdatedObjects();
+    saveCounters();
 
     if (!startOnce())
     {
@@ -87,7 +104,7 @@ void InputApplication::configure()
     readLogicInputs = ApplicationParameters::bitSet(parameters.octet(START_OPTIONS_OFFSET), READ_LOGIC_INPUTS_Pos);
     for (uint8_t channel = 0; channel < CHANNEL_COUNT; channel++)
     {
-        counters[channel].configure(*bcu.comObjects, parameters, channel);
+        counters[channel].configure(*bcu.comObjects, parameters, channel, counterBackup);
         inputs[channel].begin(INPUT_PINS[channel],
                               counters[channel].debounceTime(parameters.octet(DEBOUNCE_TIME_OFFSET)));
         switches[channel].configure(*bcu.comObjects, parameters, channel);
@@ -252,4 +269,18 @@ void InputApplication::sendInOperation()
 {
     bcu.comObjects->objectWrite(OBJECT_IN_OPERATION, IN_OPERATION_VALUE);
     operationCycle.start(operationCycleMs);
+}
+
+void InputApplication::saveCounters()
+{
+    const bool busQuiet = bcu.bus->idle() && !bcu.directConnection();
+    if (!counterBackup.poll(busQuiet))
+    {
+        return;
+    }
+    // Like the flash of the user EEPROM in BcuDefault::flushUserMemory(): the erase blocks the interrupts for about
+    // 36 ms, so the bus is paused. Nothing else pauses it for longer in this loop, so resume() ends only this pause.
+    bcu.bus->pause();
+    counterBackup.step();
+    bcu.bus->resume();
 }

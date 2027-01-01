@@ -18,6 +18,10 @@ endif()
 # SYSTEM B (4096 octets, one flash sector). The sblib reads this variable when it is added below.
 set(SBLIB_SYSTEMB_USER_EEPROM_SIZE 4096 CACHE STRING "Size of the System B user EEPROM in octets" FORCE)
 
+# The counts are saved when the bus is at rest (Bus::idle()), which the sblib offers with this option. The sblib reads it
+# when it is added below.
+set(SBLIB_BUS_SEND_RESULT ON CACHE BOOL "Bus::sendStatus() and Bus::idle() for the application" FORCE)
+
 include(${SBLIB_REPO}/cmake/rp2350/pico_sdk_setup.cmake)
 
 project(in2-systemb LANGUAGES C CXX ASM VERSION 0.01)
@@ -59,6 +63,7 @@ set(IN2_SYSTEMB_SRC
     ${CMAKE_CURRENT_LIST_DIR}/src/key_action.cpp
     ${CMAKE_CURRENT_LIST_DIR}/src/key_stages.cpp
     ${CMAKE_CURRENT_LIST_DIR}/src/contact_state_sequence.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/src/counter_backup.cpp
     ${CMAKE_CURRENT_LIST_DIR}/src/counter_function.cpp
     ${CMAKE_CURRENT_LIST_DIR}/src/counter_journal.cpp
     ${CMAKE_CURRENT_LIST_DIR}/src/counter_journal_region.cpp

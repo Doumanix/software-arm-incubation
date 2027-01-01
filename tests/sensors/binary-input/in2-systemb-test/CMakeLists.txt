@@ -9,6 +9,10 @@ project(in2-systemb-test LANGUAGES CXX)
 # added by the common part below.
 set(SBLIB_SYSTEMB_USER_EEPROM_SIZE 4096 CACHE STRING "Size of the System B user EEPROM in octets" FORCE)
 
+# The application waits for the bus to rest (Bus::idle()) before it saves the counts: the sblib offers that with this
+# option. Like the variable above it is read when the sblib is added by the common part below.
+set(SBLIB_BUS_SEND_RESULT ON CACHE BOOL "Bus::sendStatus() and Bus::idle() for the application" FORCE)
+
 # Common part of the host tests: sblib, Catch, sblib-test_<arch>, architecture, TARGET
 include(${CMAKE_CURRENT_SOURCE_DIR}/../../../common/host_test.cmake)
 
@@ -73,6 +77,9 @@ set(IN2_TEST_SRC
     src/test_counter_rate.cpp
     src/test_counter_variant.cpp
     src/test_counter_journal.cpp
+    src/test_counter_backup.cpp
+    src/test_counter_persistence.cpp
+    src/counter_journal_region.cpp
 )
 
 # Application sources: all sources of the application folder
@@ -85,6 +92,7 @@ set(IN2_APP_SRC
     ${IN2_APP_DIR}/src/key_stages.cpp
     ${IN2_APP_DIR}/src/contact_state_sequence.cpp
     ${IN2_APP_DIR}/src/counter_function.cpp
+    ${IN2_APP_DIR}/src/counter_backup.cpp
     ${IN2_APP_DIR}/src/counter_journal.cpp
     ${IN2_APP_DIR}/src/counter_rate.cpp
     ${IN2_APP_DIR}/src/counter_value.cpp
@@ -154,6 +162,7 @@ set(IN2_VARIANT_TEST_SRC
     src/counter_support.h
     src/counter_support.cpp
     src/test_counter_variant.cpp
+    src/counter_journal_region.cpp
 )
 
 function(in2_add_variant_test inputs)

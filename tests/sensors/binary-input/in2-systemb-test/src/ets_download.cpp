@@ -9,10 +9,12 @@
 #include "ets_download.h"
 
 #include "config.h"
+#include "counter_journal.h"
 #include "host_test.h"
 
 #include <algorithm>
 #include <array>
+#include <vector>
 
 #include <catch.hpp> // If possible, include catch.hpp as last header
 
@@ -199,6 +201,16 @@ namespace
         unsigned int sequence = 0;
     };
 
+    /// What the journal of the counts held before the download. The Test_Case starts with a blank flash, a device keeps
+    /// its flash over a download.
+    std::vector<uint8_t> journalBeforeDownload;
+
+    void restoreJournal()
+    {
+        const CounterJournalRegion region = counterJournalRegion();
+        std::copy(journalBeforeDownload.begin(), journalBeforeDownload.end(), region.start);
+    }
+
     /// Setup of the Test_Case: the own address and the verify mode, in which a memory write is answered with its data
     void downloadSetup(Telegram* steps, const uint16_t stepCount)
     {
@@ -213,9 +225,11 @@ namespace
     void runLikeEts(SYSTEMB& device, const char* name, DownloadBuilder& builder)
     {
         std::vector<Telegram> steps = builder.steps();
-        Test_Case test_case = {name,    MANUFACTURER_ID, APPLICATION_NUMBER, APPLICATION_VERSION, 0,
-                               nullptr, downloadSetup,   nullptr,            nullptr,             nullptr,
-                               steps.data()};
+        const CounterJournalRegion region = counterJournalRegion();
+        journalBeforeDownload.assign(region.start, region.start + region.sectorCount * FLASH_SECTOR_SIZE);
+        Test_Case test_case = {name,    MANUFACTURER_ID, APPLICATION_NUMBER, APPLICATION_VERSION,
+                               0,       restoreJournal,  downloadSetup,      nullptr,
+                               nullptr, nullptr,         steps.data()};
         executeTestOnBcu(&device, &test_case);
     }
 
