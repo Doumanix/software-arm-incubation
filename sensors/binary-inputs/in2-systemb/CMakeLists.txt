@@ -68,6 +68,7 @@ set(IN2_SYSTEMB_SRC
     ${CMAKE_CURRENT_LIST_DIR}/src/parameters.cpp
     ${CMAKE_CURRENT_LIST_DIR}/src/press_trigger.cpp
     ${CMAKE_CURRENT_LIST_DIR}/src/scene_function.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/src/sequence_function.cpp
     ${CMAKE_CURRENT_LIST_DIR}/src/short_long_function.cpp
     ${CMAKE_CURRENT_LIST_DIR}/src/short_long_setting.cpp
     ${CMAKE_CURRENT_LIST_DIR}/src/switch_function.cpp

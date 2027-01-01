@@ -93,6 +93,26 @@ enum class ValueEdges : uint8_t
     Both
 };
 
+/// The octet at ChannelOffset::TRIGGER of the function "Sequence": the contact change that starts it
+namespace SequenceTrigger
+{
+    constexpr uint8_t OPENING = 0;
+    constexpr uint8_t CLOSING = 1;
+    constexpr uint8_t BOTH = 2;
+} // namespace SequenceTrigger
+
+/// A step of the function "Sequence": whether it is active, its value and its delay
+struct SequenceStep
+{
+    bool active;
+    ValueSetup value;      //!< type and field of the value, not used if the step is not active
+    uint16_t delaySeconds; //!< pure seconds, 0 to 65535; the ETS does not write it again if the step is not active
+};
+
+/// The four steps of a sequence
+constexpr uint8_t SEQUENCE_STEPS = 4;
+using SequenceSetup = std::array<SequenceStep, SEQUENCE_STEPS>;
+
 /// Codes of the parameters of the logics, from the parameter list of the ETS product
 namespace LogicCode
 {
@@ -325,6 +345,10 @@ public:
     /// The pair has an additional object that sends @p first for the first and @p second for the second input; @p time
     /// is the octet pair of the time for the long keypress, 8001h or 8000h for the additional object
     void setValuePairAdditional(uint16_t time, const ValueSetup& first, const ValueSetup& second);
+
+    /// The channel is set to the function "Sequence": @p trigger (SequenceTrigger) starts it, @p steps are its steps;
+    /// a step that is not active keeps the defaults of the product in the octet of its type
+    void setSequence(uint8_t channel, uint8_t trigger, const SequenceSetup& steps);
 
     /// The channel sends @p closed when its contact is closed and @p open when it is open (the function "Values", "send
     /// values by state"); the delay, the cycle and the action after bus power return are those of @p timing

@@ -314,6 +314,24 @@ each loads and runs, also after a new download and a restart.
   then not linked and nothing is sent. The lock object stops the group like any input: a key that is held counts as
   released, the open stages are dropped and the key acts after it is pressed again. No group control is known for the
   settings with both contact changes.
+- Function "Sequence" of one input (main type 0, setting 6, evaluated from the loaded octets): one keypress sends up to
+  four values one after another. The parameter "Send value when" (octet 38) names the contact change that starts it:
+  closing (1), opening (0) or both (2); any other value, and a channel without an active step, stay silent. Step n (1
+  to 4) sends its value on object n of the channel (ETS objects 1 to 4); it has the octets of the type (20 to 23, the
+  types of "Send values"), of the value (4, 8, 12 and 16) and of the delay (16 bit at 40, 42, 28 and 26). The delay is
+  in seconds from 0 to 65535, without the bit 15 for milliseconds of the other times. No octet says whether a step is
+  active: a step whose type octet keeps the default (4, 1, 0 or 255) is no value and is skipped together with its
+  delay. Each delay counts from the telegram of the previous active step, the first one from the contact change
+  (assumption: the defaults 0, 10, 1 and 1 s only then make a rising sequence). A delay of 0 sends at once, so several
+  steps go out in the same pass of the main loop: they are written in the order of the steps, but the sblib sends the
+  objects that wait in a ring, from the object behind the one it looked at last; on the bus the order follows the step
+  numbers, begins at any step and wraps (for example 3, 4, 1, 2). A step whose object has another size than
+  its type sends no telegram; the delays still count. A contact change that starts the sequence while it runs begins it
+  again and drops the steps of the old run that are not sent (assumption); with "both" the release does so too. The
+  other contact change does nothing with the settings 0 and 1. The lock object (object 6 of the channel, value 1
+  locks) ends a run that is going on, a contact change does nothing while locked, and nothing is sent when the lock
+  ends (assumption). A restart and a new download end a run. The setting 6 belongs to no other function of main type
+  0, so no other function sends for such a channel.
 - The eight logics (one `LogicFunction` instance each) combine the contacts of the device and two external objects
   with AND or OR (octets 1580 + 51 * n and 1615 + 53 * n, objects 192 + 3 * n to 194 + 3 * n, ETS numbers 193 to 216;
   logic n counts from 0). They know nothing of the functions of the channels: the debounced contact counts whether
@@ -382,6 +400,7 @@ state" (one input), "Toggle values" (one input and two inputs as a pair), "Shift
 "Tap several times" (one input), and "Switch/Send values short/long" (one input and two inputs as a pair). The group
 control with the long and the extra long keypress of "Switch" and "Send values" works for one input and for a pair.
 The eight logics work with the contacts of the device (2, 4 or 6) and two external objects each.
+The function "Sequence" sends up to four values one after another for one input.
 
 Not supported, the channel stays silent or the setting has no effect:
 
@@ -391,7 +410,7 @@ Not supported, the channel stays silent or the setting has no effect:
 - a dim command that runs is not stopped when a download ends the application;
 - "Scene" with the setting "save scene" for both contact changes: its behaviour is not known;
 - if two keys of a pair of values close in the same pass of the main loop, only the last value goes on the bus;
-- all other functions of the product (sequences, counters), the LEDs and the ECO mode;
+- all other functions of the product (counters), the LEDs and the ECO mode;
 - the inputs of devices with more than 6 channels (contacts G to P of the logics).
 
 The firmware evaluates the loaded octets. Where the product database only names codes, the behaviour is a reading of

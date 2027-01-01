@@ -71,6 +71,14 @@ namespace
     constexpr uint32_t VALUE_FIELD_SIZE = 4;     //!< the octets of the field of a value
     constexpr uint8_t VALUE_FIELD_UNUSED = 0xEE; //!< fills what the value does not use: it must not be read
 
+    // The function "Sequence": main type, setting and the octets of the steps, from the parameter list of the product
+    constexpr uint8_t SUB_TYPE_SEQUENCE = 6;
+    constexpr uint32_t SEQUENCE_TYPE_OFFSETS[SEQUENCE_STEPS] = {20, 21, 22, 23};
+    constexpr uint32_t SEQUENCE_VALUE_OFFSETS[SEQUENCE_STEPS] = {4, 8, 12, 16};
+    constexpr uint32_t SEQUENCE_DELAY_OFFSETS[SEQUENCE_STEPS] = {40, 42, 28, 26};
+    /// What the octet of the type of a step holds as long as the step is not active: the defaults of the product
+    constexpr uint8_t SEQUENCE_TYPE_DEFAULTS[SEQUENCE_STEPS] = {4, 1, 0, 255};
+
     // Octets inside the parameters of a logic
     constexpr uint32_t LOGIC_SEND_CONDITION = 1;
     constexpr uint32_t LOGIC_INVERT = 2;
@@ -454,4 +462,20 @@ void ParameterImage::setShortLongPair(const ShortLongPairSetup& setup)
     setValueField(*this, 0, ChannelOffset::ADDITIONAL_TYPE, ChannelOffset::ADDITIONAL_VALUE, setup.firstLong);
     setValueField(*this, 0, ChannelOffset::SECOND_ADDITIONAL_TYPE, ChannelOffset::SECOND_ADDITIONAL_VALUE,
                   setup.secondLong);
+}
+
+void ParameterImage::setSequence(const uint8_t channel, const uint8_t trigger, const SequenceSetup& steps)
+{
+    setChannelOctet(channel, ChannelOffset::MAIN_TYPE, MAIN_TYPE_VALUES);
+    setChannelOctet(channel, ChannelOffset::SUB_TYPE, SUB_TYPE_SEQUENCE);
+    setChannelOctet(channel, ChannelOffset::TRIGGER, trigger);
+    for (uint8_t step = 0; step < SEQUENCE_STEPS; step++)
+    {
+        setChannelOctet(channel, SEQUENCE_TYPE_OFFSETS[step], SEQUENCE_TYPE_DEFAULTS[step]);
+        if (steps[step].active)
+        {
+            setValueField(*this, channel, SEQUENCE_TYPE_OFFSETS[step], SEQUENCE_VALUE_OFFSETS[step], steps[step].value);
+        }
+        setChannelWord(channel, SEQUENCE_DELAY_OFFSETS[step], steps[step].delaySeconds);
+    }
 }
