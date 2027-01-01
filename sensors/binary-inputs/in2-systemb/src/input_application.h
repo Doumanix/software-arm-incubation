@@ -15,6 +15,7 @@
 #include "dim_function.h"
 #include "dim_steps_function.h"
 #include "input_channel.h"
+#include "led_function.h"
 #include "logic_function.h"
 #include "parameters.h"
 #include "scene_function.h"
@@ -66,6 +67,9 @@ private:
     void configure();
     void start();
     void pollInputs();
+    [[nodiscard]] Edge pollInput(uint8_t channel);
+    [[nodiscard]] bool contactClosed(uint8_t channel) const;
+    void pollLeds();
     void routeUpdatedObjects();
     void routeLogicObject(int object);
     void readContacts(ContactStates& closed) const;
@@ -85,6 +89,7 @@ private:
     uint32_t operationCycleMs = 0;
     CounterBackup counterBackup;
     InputChannel inputs[CHANNEL_COUNT];
+    LedFunction leds[CHANNEL_COUNT];
     SwitchFunction switches[CHANNEL_COUNT];
     DimFunction dimmers[CHANNEL_COUNT];
     DimStepsFunction dimSteps[CHANNEL_COUNT];

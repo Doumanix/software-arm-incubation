@@ -47,6 +47,7 @@ parameter octet 12 + 48 * n and at object 6 * n; the object "In operation" is th
 | Input 4 (4 and 6 inputs) | GPIO7 (pull-up, contact to GND) |
 | Input 5 (6 inputs) | GPIO10 (pull-up, contact to GND) |
 | Input 6 (6 inputs) | GPIO11 (pull-up, contact to GND) |
+| LED output | the pin of the channel that is set to "LED output" (see Behaviour), push-pull, high = driven |
 | Run LED | `PIN_RUN`: slow blink while the application runs, fast blink otherwise |
 
 ## Memory
@@ -453,6 +454,38 @@ each loads and runs, also after a new download and a restart.
     its telegram on to every other object of that address when it is sent (`ComObjectsSYSTEMB::processAssociation()`
     skips only the sending object), so the external object evaluates it like a telegram from the bus.
 
+- "LED output" (`LedFunction`): the pin of the channel drives an LED that shows the value of a 1 bit object. The
+  function is chosen if octet 0 of the channel is 1 and octet 1 is 255; octet 1 = 255 alone stays silent as before
+  (octet 0 is 0 with every other function).
+
+  | Octet | ETS text | Codes |
+  |---|---|---|
+  | 4 | Output active at | 0: the LED is driven at the value 1, 1: at the value 0 |
+  | 8 | LED behaviour | 0: steady, 1: blinking, 2: pulse 0.5 s |
+  | 12 | Behaviour on undefined object state | 0: off, 1: short flashing pulse |
+
+  - The object is the object 0 of the channel (1 bit, receive only). The channel never sends, not even a read
+    request, and has no lock object (octet 44 is not looked at). With an object that is not a 1 bit object the LED
+    stays off, and so it does with a code at octet 4, 8 or 12 that is not known.
+  - Steady: on as long as the value drives the LED, else off. Blinking: 500 ms on and 500 ms off, beginning with "on"
+    (assumption); a telegram with the state the LED already has does not disturb the rhythm (assumption). Pulse: 500 ms
+    on, then off; every telegram that drives the LED starts the pulse again, also with the same value (assumption), and
+    a telegram that does not drive it ends the pulse at once.
+  - The value is undefined after the start and after every download. With "short flashing pulse" the LED is on for
+    50 ms every 2 s from the start of the application (assumption); the first telegram ends this, also if it does not
+    drive the LED. The start-up delay does not hold the LED back: a telegram acts at once (assumption).
+  - The channel has no contact: it gives no edges and counts as an open contact for the logics (assumption), the
+    counter and the start of the other functions. A pair whose other input is an LED output is an incomplete pair.
+  - Open: the product database has a second, hidden parameter on octet 12 with the value 1. Which of the two wins
+    when the ETS loads them is not known before the test on the device; the firmware evaluates the octet as it is
+    loaded.
+  - Connection: a driven LED is the high level of the push-pull pin (GPIO of the channel, see Pins), the LED sits
+    between the pin and GND with a series resistor. The MDT device has the resistor built in, the test board has not:
+    add one. **Warning:** a contact to GND on a channel that is set to "LED output" short-circuits the output.
+  - The pin becomes an output only when the function is chosen and the parameters are valid, and at the low level at
+    once, so the LED does not flash. When a download gives the channel another function it is an input with pull-up
+    again. While the application does not run (`stop()`, a download) the LED is off.
+
 ## Counter journal
 
 The counts of the counting inputs go into a journal of their own in the flash (see "Counting" under Behaviour). It is
@@ -559,6 +592,7 @@ The group control with the long and the extra long keypress of "Switch" and "Sen
 a pair.
 The eight logics work with the contacts of the device (2, 4 or 6) and two external objects each.
 The function "Sequence" sends up to four values one after another for one input.
+The function "LED output" drives an LED on the pin of a channel.
 
 Not supported, the channel stays silent or the setting has no effect:
 
@@ -567,7 +601,7 @@ Not supported, the channel stays silent or the setting has no effect:
 - a dim command that runs is not stopped when a download ends the application;
 - "Scene" with the setting "save scene" for both contact changes: its behaviour is not known;
 - if two keys of a pair of values close in the same pass of the main loop, only the last value goes on the bus;
-- the LEDs and the ECO mode;
+- the ECO mode (a global parameter);
 - the inputs of devices with more than 6 channels (contacts G to P of the logics).
 
 The firmware evaluates the loaded octets. Where the product database only names codes, the behaviour is a reading of

@@ -69,6 +69,11 @@ set(IN2_TEST_SRC
     src/sequence_support.h
     src/sequence_support.cpp
     src/test_sequence.cpp
+    src/led_support.h
+    src/led_support.cpp
+    src/test_led.cpp
+    src/test_led_pin.cpp
+    src/test_led_contact.cpp
     src/counter_support.h
     src/counter_support.cpp
     src/test_counter.cpp
@@ -101,6 +106,7 @@ set(IN2_APP_SRC
     ${IN2_APP_DIR}/src/group_control.cpp
     ${IN2_APP_DIR}/src/input_application.cpp
     ${IN2_APP_DIR}/src/input_channel.cpp
+    ${IN2_APP_DIR}/src/led_function.cpp
     ${IN2_APP_DIR}/src/logic_function.cpp
     ${IN2_APP_DIR}/src/long_keypress.cpp
     ${IN2_APP_DIR}/src/parameters.cpp
@@ -159,6 +165,9 @@ set(IN2_VARIANT_TEST_SRC
     src/sequence_support.h
     src/sequence_support.cpp
     src/test_sequence_variant.cpp
+    src/led_support.h
+    src/led_support.cpp
+    src/test_led_variant.cpp
     src/counter_support.h
     src/counter_support.cpp
     src/test_counter_variant.cpp
