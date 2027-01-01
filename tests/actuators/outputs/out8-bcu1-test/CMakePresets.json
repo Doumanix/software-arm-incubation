@@ -17,7 +17,8 @@
             "hidden": false,
             "targets": [
                 "out8-bcu1-test_x64",
-                "out8-bcu1-busfail-test_x64"
+                "out8-bcu1-busfail-test_x64",
+                "out8-bcu1-busfail-bi-test_x64"
             ]
         },
         {
@@ -28,7 +29,8 @@
             "hidden": false,
             "targets": [
                 "out8-bcu1-test_x64",
-                "out8-bcu1-busfail-test_x64"
+                "out8-bcu1-busfail-test_x64",
+                "out8-bcu1-busfail-bi-test_x64"
             ]
         },
         {
@@ -39,7 +41,8 @@
             "hidden": false,
             "targets": [
                 "out8-bcu1-test_x86",
-                "out8-bcu1-busfail-test_x86"
+                "out8-bcu1-busfail-test_x86",
+                "out8-bcu1-busfail-bi-test_x86"
             ]
         }
     ]

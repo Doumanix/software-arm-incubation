@@ -8,7 +8,11 @@
 
 #include "out8.h"
 #include "app_out8.h"
-#include "outputs.h"
+#ifdef BI_STABLE
+#   include "outputsBiStable.h"
+#else
+#   include "outputs.h"
+#endif
 #include "catch.hpp"
 
 Out8TestFixture::Out8TestFixture()

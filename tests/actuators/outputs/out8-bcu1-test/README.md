@@ -66,6 +66,12 @@ of the device.
 | `Short dips` | dips below 20 ms are no failure; a dip in the return time starts it again |
 | `Damaged stored relay state` | a wrong check sum gives the default state, one start |
 | `Late main loop` | a main loop long after the return starts once |
+| `Failure in the pause between two outputs` | a failure in the wait after output 1: output 2 is not switched, no coil stays energised, the return restores both |
+| `Failure before an output is switched` | the same with the failure just before the section that switches output 2 |
+
+The third test program `out8-bcu1-busfail-bi-test_x64` builds the same sources with `BI_STABLE` as well and runs only
+the two cases of `busfail/failure_while_switching.cpp`: they watch the relay driver pins, a bistable relay closes with
+a pulse on its ON pin and opens with one on its OFF pin. The other cases read the contacts of monostable relays.
 
 ## Test data
 
